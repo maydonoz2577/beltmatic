@@ -3,22 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="Mobil tarayıcı uyumlu, tek dosyalık ve harici kütüphanesiz Beltmatic klonu — sonsuz grid, kaydırma ve iki parmakla yakınlaştırma.">
+  <meta name="description" content="Mobil tarayıcı uyumlu, tek dosyalık ve harici kütüphanesiz Beltmatic klonu — sonsuz grid, 1–4 sayı kaynakları, sürükleyerek bant döşeme ve bant üzerinde sayı akışı.">
   <meta name="theme-color" content="#f2f4f7">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Beltmatic — Grid</title>
+  <title>Beltmatic</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f2f4f7'/%3E%3Cpath d='M11 0v32M21 0v32M0 11h32M0 21h32' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%232563eb'/%3E%3C/svg%3E">
   <style>
     :root {
       --bg-canvas: #f2f4f7;
-      --surface-hud: rgba(255, 255, 255, 0.88);
+      --surface-hud: rgba(255, 255, 255, 0.9);
       --surface-hud-active: rgba(241, 245, 249, 0.96);
       --border-hud: rgba(15, 23, 42, 0.1);
       --text-primary: #1e293b;
       --text-secondary: #64748b;
       --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #e11d48;
+      --danger-hover: #be123c;
       --shadow-hud: 0 2px 10px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-dock: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -78,6 +82,14 @@
       cursor: grabbing;
     }
 
+    #grid-canvas.is-tool-belt {
+      cursor: crosshair;
+    }
+
+    #grid-canvas.is-tool-eraser {
+      cursor: not-allowed;
+    }
+
     .hud-status {
       position: fixed;
       top: calc(12px + env(safe-area-inset-top, 0px));
@@ -120,13 +132,13 @@
 
     .hud-reset-btn {
       position: fixed;
-      right: calc(14px + env(safe-area-inset-right, 0px));
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      height: 42px;
-      padding: 0 14px;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--border-hud);
       background: var(--surface-hud);
@@ -135,12 +147,12 @@
       -webkit-backdrop-filter: blur(10px);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       letter-spacing: -0.01em;
       cursor: pointer;
       touch-action: manipulation;
-      transition: transform 120ms ease, background-color 120ms ease, opacity 160ms ease;
+      transition: transform 120ms ease, background-color 120ms ease;
     }
 
     .hud-reset-btn:hover {
@@ -158,20 +170,98 @@
     }
 
     .hud-reset-btn svg {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       flex-shrink: 0;
       color: var(--accent);
+    }
+
+    .tool-menu {
+      position: fixed;
+      left: 50%;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--surface-hud);
+      border: 1px solid var(--border-hud);
+      box-shadow: var(--shadow-dock);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 10;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      min-width: 112px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 120ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .tool-btn:hover {
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tool-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tool-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn--belt[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .tool-btn--belt[aria-pressed="true"]:hover {
+      background: var(--accent-hover);
+    }
+
+    .tool-btn--eraser[aria-pressed="true"] {
+      background: var(--danger);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(225, 29, 72, 0.32);
+    }
+
+    .tool-btn--eraser[aria-pressed="true"]:hover {
+      background: var(--danger-hover);
     }
   </style>
 </head>
 <body>
   <main>
-    <h1 class="sr-only">Beltmatic Grid</h1>
+    <h1 class="sr-only">Beltmatic</h1>
 
     <canvas
       id="grid-canvas"
-      aria-label="Sonsuz oyun gridi. Kaydırmak için tek parmakla sürükleyin, yakınlaştırmak için iki parmağınızla kıstırın."
+      aria-label="Oyun gridi. Bant döşemek veya silmek için alttaki araçları seçip sürükleyin; iki parmakla yakınlaştırıp kaydırabilirsiniz."
     ></canvas>
 
     <div id="hud-status" class="hud-status" aria-live="off">
@@ -202,6 +292,37 @@
       </svg>
       <span>Merkezle</span>
     </button>
+
+    <nav id="tool-menu" class="tool-menu" aria-label="Araç menüsü">
+      <button
+        id="tool-belt-btn"
+        class="tool-btn tool-btn--belt"
+        type="button"
+        data-tool="belt"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="7" width="20" height="10" rx="3"></rect>
+          <polyline points="8 10 10.5 12 8 14"></polyline>
+          <polyline points="13.5 10 16 12 13.5 14"></polyline>
+        </svg>
+        <span>Bant</span>
+      </button>
+
+      <button
+        id="tool-eraser-btn"
+        class="tool-btn tool-btn--eraser"
+        type="button"
+        data-tool="eraser"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l9.9-9.9c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L15 18"></path>
+          <path d="M6.5 10.5L13.5 17.5"></path>
+        </svg>
+        <span>Silici</span>
+      </button>
+    </nav>
   </main>
 
   <script>
@@ -209,25 +330,49 @@
       "use strict";
 
       // =====================================================================
-      // Yapılandırma Sabitleri (Gelecek aşamalarda grid/dünya ortak kaynağı)
+      // Yapılandırma Sabitleri
       // =====================================================================
       const CONFIG = {
-        CELL_SIZE: 48,        // zoom = 1.0 iken bir hücrenin CSS piksel boyutu
-        CHUNK_CELLS: 8,       // Her 8 hücrede bir belirgin ana (chunk) çizgisi
-        MIN_ZOOM: 0.2,        // %20
-        MAX_ZOOM: 4.0,        // %400
+        CELL_SIZE: 48,
+        CHUNK_CELLS: 8,
+        MIN_ZOOM: 0.2,
+        MAX_ZOOM: 4.0,
         WHEEL_ZOOM_SENSITIVITY: 0.0015,
         RESET_DURATION_MS: 220,
+        BELT_SPEED: 1.5,          // Hücre / saniye
+        SPAWN_INTERVAL: 0.85,     // Kaynak çıkış aralığı (saniye)
+        INITIAL_SPAWN_DELAY: 0.15,
+        DRAG_COMMIT_PX: 8,
         COLORS: {
           background: "#f2f4f7",
-          minorLine: [215, 222, 232],   // #d7dee8
-          majorLine: [190, 200, 214],   // #bec8d6
-          axisLine: [165, 179, 199],    // #a5b3c7
-          originFill: "rgba(37, 99, 235, 0.07)",
-          originBorder: "rgba(37, 99, 235, 0.32)",
+          minorLine: [215, 222, 232],
+          majorLine: [190, 200, 214],
+          axisLine: [165, 179, 199],
+          originFill: "rgba(37, 99, 235, 0.06)",
+          originBorder: "rgba(37, 99, 235, 0.26)",
           originDot: "#2563eb",
+          beltBorder: "#8c9cb0",
+          beltTrack: "#d3dce6",
+          beltChevron: "rgba(71, 85, 105, 0.55)",
+          chipFill: "#ffffff",
+          chipShadow: "rgba(15, 23, 42, 0.16)",
+        },
+        SOURCE_STYLES: {
+          1: { fill: "#dbeafe", border: "#3b82f6", text: "#1d4ed8", spout: "#60a5fa" },
+          2: { fill: "#d1fae5", border: "#10b981", text: "#047857", spout: "#34d399" },
+          3: { fill: "#fef3c7", border: "#f59e0b", text: "#b45309", spout: "#fbbf24" },
+          4: { fill: "#ffe4e6", border: "#f43f5e", text: "#be123c", spout: "#fb7185" },
         },
       };
+
+      // Yön sabitleri: 0 = Yukarı, 1 = Sağ, 2 = Aşağı, 3 = Sol
+      const DIRS = [
+        { dx: 0, dy: -1, ex: 0.5, ey: 0.0 },
+        { dx: 1, dy: 0, ex: 1.0, ey: 0.5 },
+        { dx: 0, dy: 1, ex: 0.5, ey: 1.0 },
+        { dx: -1, dy: 0, ex: 0.0, ey: 0.5 },
+      ];
+      const OPPOSITE_DIR = [2, 3, 0, 1];
 
       // =====================================================================
       // DOM Referansları
@@ -238,6 +383,8 @@
       const hudYEl = document.getElementById("hud-y");
       const hudZoomEl = document.getElementById("hud-zoom");
       const resetBtn = document.getElementById("reset-view-btn");
+      const beltBtn = document.getElementById("tool-belt-btn");
+      const eraserBtn = document.getElementById("tool-eraser-btn");
 
       // =====================================================================
       // Kamera ve Koordinat Dönüşüm Sistemi
@@ -249,16 +396,19 @@
       };
 
       const camera = {
-        x: 0,     // Ekran merkezinin dünya X koordinatı (hücre cinsinden)
-        y: 0,     // Ekran merkezinin dünya Y koordinatı (hücre cinsinden)
-        zoom: 1,  // Ölçek çarpanı
+        x: 0,
+        y: 0,
+        zoom: 1,
       };
 
       function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
       }
 
-      /** Ekran (CSS px) -> Dünya (hücre birimi) dönüşümü */
+      function cellKey(gx, gy) {
+        return `${gx},${gy}`;
+      }
+
       function screenToWorld(sx, sy) {
         const scale = CONFIG.CELL_SIZE * camera.zoom;
         return {
@@ -267,7 +417,6 @@
         };
       }
 
-      /** Dünya (hücre birimi) -> Ekran (CSS px) dönüşümü */
       function worldToScreen(wx, wy) {
         const scale = CONFIG.CELL_SIZE * camera.zoom;
         return {
@@ -276,16 +425,377 @@
         };
       }
 
+      function screenToCell(sx, sy) {
+        const w = screenToWorld(sx, sy);
+        return {
+          x: Math.floor(w.x),
+          y: Math.floor(w.y),
+        };
+      }
+
       // =====================================================================
-      // Render Döngüsü (Dirty-Flag + rAF ile pil dostu yüksek FPS)
+      // Harita Kaynakları (1–4 arası sayı veren kalıcı hücreler)
+      // =====================================================================
+      // Başlangıç görünümünde (mobil ve masaüstü) her sayıdan bir kaynak görünür
+      const STARTER_SOURCES = new Map([
+        [cellKey(-2, -3), 1],
+        [cellKey(2, -3), 2],
+        [cellKey(-2, 3), 3],
+        [cellKey(2, 3), 4],
+      ]);
+
+      // Başlangıç çevresindeki temiz alan (rastgele kaynak üretilmez)
+      function isInStarterZone(gx, gy) {
+        return gx >= -5 && gx <= 5 && gy >= -6 && gy <= 6;
+      }
+
+      /** Deterministik tamsayı karması (sonsuz haritada sabit kaynak yerleşimi) */
+      function hashChunk(cx, cy, salt) {
+        let h = Math.imul(cx, 374761393) ^ Math.imul(cy, 668265263) ^ Math.imul(salt, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return (h ^ (h >>> 16)) >>> 0;
+      }
+
+      /** Belirli bir chunk içindeki deterministik kaynakları döner */
+      const chunkSourceCache = new Map();
+
+      function getChunkSources(cx, cy) {
+        const key = `${cx},${cy}`;
+        let list = chunkSourceCache.get(key);
+        if (list) return list;
+
+        list = [];
+        const baseX = cx * CONFIG.CHUNK_CELLS;
+        const baseY = cy * CONFIG.CHUNK_CELLS;
+
+        // Her 8x8 chunk içinde 1–2 adet 1..4 arası kaynak
+        const count = 1 + (hashChunk(cx, cy, 1) % 2);
+        const used = new Set();
+
+        for (let i = 0; i < count; i++) {
+          const lx = 1 + (hashChunk(cx, cy, 10 + i * 3) % (CONFIG.CHUNK_CELLS - 2));
+          const ly = 1 + (hashChunk(cx, cy, 11 + i * 3) % (CONFIG.CHUNK_CELLS - 2));
+          const gx = baseX + lx;
+          const gy = baseY + ly;
+          const k = cellKey(gx, gy);
+
+          if (used.has(k) || isInStarterZone(gx, gy)) continue;
+          used.add(k);
+
+          const value = 1 + (hashChunk(cx, cy, 12 + i * 3) % 4);
+          list.push({ x: gx, y: gy, value });
+        }
+
+        chunkSourceCache.set(key, list);
+        return list;
+      }
+
+      /** Verilen grid hücresindeki kaynak değerini (1..4) veya yoksa 0 döner */
+      function getSourceAt(gx, gy) {
+        const key = cellKey(gx, gy);
+        const starter = STARTER_SOURCES.get(key);
+        if (starter !== undefined) return starter;
+        if (isInStarterZone(gx, gy)) return 0;
+
+        const cx = Math.floor(gx / CONFIG.CHUNK_CELLS);
+        const cy = Math.floor(gy / CONFIG.CHUNK_CELLS);
+        const sources = getChunkSources(cx, cy);
+        for (let i = 0; i < sources.length; i++) {
+          if (sources[i].x === gx && sources[i].y === gy) {
+            return sources[i].value;
+          }
+        }
+        return 0;
+      }
+
+      // =====================================================================
+      // Bant ve Sayı Simülasyonu
+      // =====================================================================
+      // Map<"x,y", { x, y, dir, item: { value, progress, fromDir } | null, spawnCooldown: number, moved: boolean }>
+      const belts = new Map();
+      let beltAnimTime = 0;
+      let lastBeltDir = 1; // Varsayılan tek dokunuş yönü: Sağ
+
+      function getBeltAt(gx, gy) {
+        return belts.get(cellKey(gx, gy)) || null;
+      }
+
+      /** İki komşu hücre arasındaki yön indeksini (0..3) döner */
+      function directionBetween(ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        if (dx === 0 && dy === -1) return 0;
+        if (dx === 1 && dy === 0) return 1;
+        if (dx === 0 && dy === 1) return 2;
+        if (dx === -1 && dy === 0) return 3;
+        return -1;
+      }
+
+      /** Bu banta besleme yapan yukarı akış (upstream) bantlarının yönlerini döner */
+      function getIncomingBeltDirs(belt) {
+        const incoming = [];
+        for (let d = 0; d < 4; d++) {
+          if (d === belt.dir) continue;
+          const nb = getBeltAt(belt.x + DIRS[d].dx, belt.y + DIRS[d].dy);
+          if (nb && nb.dir === OPPOSITE_DIR[d]) {
+            incoming.push(d);
+          }
+        }
+        return incoming;
+      }
+
+      /**
+       * Bu bant bir kaynaktan besleniyorsa { value, fromDir } döner, değilse null.
+       * Yalnızca yukarı akış bandı olmayan ve kaynağa geri dönmeyen bantlar kaynaktan çeker.
+       */
+      function getAdjacentFeedingSource(belt) {
+        if (getIncomingBeltDirs(belt).length > 0) return null;
+
+        // Önce bandın tam arkasındaki hücreyi kontrol et, sonra diğer komşuları
+        const backDir = OPPOSITE_DIR[belt.dir];
+        const checkOrder = [backDir, (backDir + 1) % 4, (backDir + 3) % 4];
+
+        for (let i = 0; i < checkOrder.length; i++) {
+          const d = checkOrder[i];
+          if (d === belt.dir) continue;
+          const val = getSourceAt(belt.x + DIRS[d].dx, belt.y + DIRS[d].dy);
+          if (val > 0) {
+            return { value: val, fromDir: d };
+          }
+        }
+        return null;
+      }
+
+      /** Bandın görsel giriş yönünü belirler (düz veya 90° köşe çizimi için) */
+      function getVisualFromDir(belt) {
+        const backDir = OPPOSITE_DIR[belt.dir];
+        const incoming = getIncomingBeltDirs(belt);
+
+        if (incoming.length === 1) {
+          return incoming[0];
+        }
+        if (incoming.length > 1) {
+          return incoming.includes(backDir) ? backDir : incoming[0];
+        }
+
+        const source = getAdjacentFeedingSource(belt);
+        if (source) {
+          return source.fromDir;
+        }
+        return backDir;
+      }
+
+      function placeBelt(gx, gy, dir) {
+        if (getSourceAt(gx, gy) > 0) return null;
+        const key = cellKey(gx, gy);
+        const existing = belts.get(key);
+        lastBeltDir = dir;
+
+        if (existing) {
+          existing.dir = dir;
+          if (existing.item && existing.item.fromDir === dir) {
+            existing.item.fromDir = OPPOSITE_DIR[dir];
+          }
+          requestRender();
+          return existing;
+        }
+
+        const created = {
+          x: gx,
+          y: gy,
+          dir,
+          item: null,
+          spawnCooldown: CONFIG.INITIAL_SPAWN_DELAY,
+          moved: false,
+        };
+        belts.set(key, created);
+        requestRender();
+        return created;
+      }
+
+      function eraseBelt(gx, gy) {
+        const key = cellKey(gx, gy);
+        if (belts.delete(key)) {
+          requestRender();
+          return true;
+        }
+        return false;
+      }
+
+      /** Tek dokunuşla boş hücreye akıllı yönlü bant yerleştirir */
+      function placeSmartSingleBelt(gx, gy) {
+        if (getSourceAt(gx, gy) > 0) return null;
+        if (getBeltAt(gx, gy)) return getBeltAt(gx, gy);
+
+        // 1. Komşu bir kaynak varsa kaynaktan dışarı doğru yönel
+        for (let d = 0; d < 4; d++) {
+          if (getSourceAt(gx + DIRS[d].dx, gy + DIRS[d].dy) > 0) {
+            return placeBelt(gx, gy, OPPOSITE_DIR[d]);
+          }
+        }
+
+        // 2. Bu hücreye bakan bir komşu bant varsa aynı yönde devam et
+        for (let d = 0; d < 4; d++) {
+          const nb = getBeltAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
+          if (nb && nb.dir === OPPOSITE_DIR[d]) {
+            return placeBelt(gx, gy, nb.dir);
+          }
+        }
+
+        return placeBelt(gx, gy, lastBeltDir);
+      }
+
+      /** Sürükleme sırasında bir önceki hücreden ortogonal komşu hücreye bant bağlantısı kurar */
+      function stepBeltDrag(prevX, prevY, currX, currY) {
+        const stepDir = directionBetween(prevX, prevY, currX, currY);
+        if (stepDir === -1) return;
+
+        const prevIsSource = getSourceAt(prevX, prevY) > 0;
+        const currIsSource = getSourceAt(currX, currY) > 0;
+
+        // Hedef hücre kaynaksa üzerine bant koyma ve önceki bandı kaynağa çarpıtma
+        if (currIsSource) return;
+
+        if (!prevIsSource) {
+          placeBelt(prevX, prevY, stepDir);
+        }
+
+        const existingCurr = getBeltAt(currX, currY);
+        if (!existingCurr) {
+          placeBelt(currX, currY, stepDir);
+        } else if (existingCurr.dir === OPPOSITE_DIR[stepDir]) {
+          // Kafa kafaya çarpışmayı önlemek için yönü sürükleme yönüne çevir
+          placeBelt(currX, currY, stepDir);
+        } else {
+          lastBeltDir = stepDir;
+        }
+      }
+
+      /** İki hücre arasında boşluk bırakmadan ortogonal adımlarla yürür */
+      function walkCells(fromX, fromY, toX, toY, onStep) {
+        let cx = fromX;
+        let cy = fromY;
+
+        while (cx !== toX || cy !== toY) {
+          const dx = toX - cx;
+          const dy = toY - cy;
+          let nx = cx;
+          let ny = cy;
+
+          if (Math.abs(dx) >= Math.abs(dy)) {
+            nx += dx > 0 ? 1 : -1;
+          } else {
+            ny += dy > 0 ? 1 : -1;
+          }
+
+          onStep(cx, cy, nx, ny);
+          cx = nx;
+          cy = ny;
+        }
+      }
+
+      /** Simülasyon adımı: bantlardaki sayıları ilerletir ve kaynaklardan yeni sayı çıkarır */
+      function stepSimulation(dt) {
+        if (belts.size === 0) return;
+
+        beltAnimTime += dt;
+        const moveStep = CONFIG.BELT_SPEED * dt;
+
+        for (const belt of belts.values()) {
+          belt.moved = false;
+        }
+
+        function advanceBelt(belt, visiting) {
+          if (!belt.item || belt.moved) return;
+          visiting.add(belt);
+
+          const dirVec = DIRS[belt.dir];
+          const next = getBeltAt(belt.x + dirVec.dx, belt.y + dirVec.dy);
+          const canFeedNext = next !== null && next.dir !== OPPOSITE_DIR[belt.dir];
+
+          if (canFeedNext && next.item && !next.moved && !visiting.has(next)) {
+            advanceBelt(next, visiting);
+          }
+
+          if (canFeedNext && next.item === null) {
+            const nextProgress = belt.item.progress + moveStep;
+            if (nextProgress >= 1) {
+              next.item = {
+                value: belt.item.value,
+                progress: Math.min(nextProgress - 1, 0.49),
+                fromDir: OPPOSITE_DIR[belt.dir],
+              };
+              next.moved = true;
+              belt.item = null;
+            } else {
+              belt.item.progress = nextProgress;
+            }
+          } else {
+            // Önü kapalı veya bant sonu: hücre ortasında (0.5) düzenli bekle
+            belt.item.progress = Math.min(0.5, belt.item.progress + moveStep);
+          }
+
+          belt.moved = true;
+          visiting.delete(belt);
+        }
+
+        const visiting = new Set();
+        for (const belt of belts.values()) {
+          if (belt.item && !belt.moved) {
+            advanceBelt(belt, visiting);
+          }
+        }
+
+        // Kaynaklara bitişik besleme bantlarına sayı üret
+        for (const belt of belts.values()) {
+          if (belt.spawnCooldown > 0) {
+            belt.spawnCooldown = Math.max(0, belt.spawnCooldown - dt);
+          }
+
+          if (belt.item === null && belt.spawnCooldown <= 0) {
+            const source = getAdjacentFeedingSource(belt);
+            if (source) {
+              belt.item = {
+                value: source.value,
+                progress: 0,
+                fromDir: source.fromDir,
+              };
+              belt.spawnCooldown = CONFIG.SPAWN_INTERVAL;
+            }
+          }
+        }
+      }
+
+      // =====================================================================
+      // Araç Seçimi (Alt Menü: Yalnızca Bant ve Silici)
+      // =====================================================================
+      let activeTool = null; // null (kaydırma) | "belt" | "eraser"
+
+      function setActiveTool(nextTool) {
+        activeTool = activeTool === nextTool ? null : nextTool;
+
+        beltBtn.setAttribute("aria-pressed", String(activeTool === "belt"));
+        eraserBtn.setAttribute("aria-pressed", String(activeTool === "eraser"));
+
+        canvas.classList.toggle("is-tool-belt", activeTool === "belt");
+        canvas.classList.toggle("is-tool-eraser", activeTool === "eraser");
+      }
+
+      beltBtn.addEventListener("click", () => setActiveTool("belt"));
+      eraserBtn.addEventListener("click", () => setActiveTool("eraser"));
+
+      // =====================================================================
+      // Render Döngüsü (Simülasyon aktifken sürekli, boşta pil dostu)
       // =====================================================================
       let needsRender = true;
       let rafId = null;
+      let lastFrameTime = null;
       let resetAnim = null;
 
       function requestRender() {
         needsRender = true;
         if (rafId === null) {
+          lastFrameTime = null;
           rafId = window.requestAnimationFrame(frame);
         }
       }
@@ -297,10 +807,12 @@
       function frame(now) {
         rafId = null;
 
+        const dt = lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+
         if (resetAnim) {
           const elapsed = now - resetAnim.startTime;
           const t = clamp(elapsed / CONFIG.RESET_DURATION_MS, 0, 1);
-          // Ease-out cubic
           const ease = 1 - Math.pow(1 - t, 3);
 
           camera.x = resetAnim.fromX + (0 - resetAnim.fromX) * ease;
@@ -316,20 +828,207 @@
           }
         }
 
+        if (belts.size > 0) {
+          if (dt > 0) {
+            stepSimulation(dt);
+          }
+          needsRender = true;
+        }
+
         if (needsRender) {
           needsRender = false;
           render();
           updateHud();
         }
 
-        if (resetAnim) {
+        if (resetAnim || belts.size > 0) {
           rafId = window.requestAnimationFrame(frame);
+        } else {
+          lastFrameTime = null;
         }
       }
 
-      /** Fiziksel piksele hizalayarak keskin 1px çizgi koordinatı üretir */
       function snapToPixel(cssCoord, dpr) {
         return (Math.round(cssCoord * dpr) + 0.5) / dpr;
+      }
+
+      function drawRoundedRectPath(x, y, w, h, r) {
+        const radius = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      /** Kuadratik Bézier üzerinde konum (0..1) ve teğet açısını hesaplar */
+      function evalBeltCurve(fromDir, toDir, t) {
+        const entry = DIRS[fromDir];
+        const exit = DIRS[toDir];
+        const omt = 1 - t;
+
+        const lx = omt * omt * entry.ex + 2 * omt * t * 0.5 + t * t * exit.ex;
+        const ly = omt * omt * entry.ey + 2 * omt * t * 0.5 + t * t * exit.ey;
+
+        const dx = 2 * omt * (0.5 - entry.ex) + 2 * t * (exit.ex - 0.5);
+        const dy = 2 * omt * (0.5 - entry.ey) + 2 * t * (exit.ey - 0.5);
+
+        return { lx, ly, angle: Math.atan2(dy, dx) };
+      }
+
+      function renderBeltTile(belt, scale, halfW, halfH) {
+        const sx = (belt.x - camera.x) * scale + halfW;
+        const sy = (belt.y - camera.y) * scale + halfH;
+        const fromDir = getVisualFromDir(belt);
+        const toDir = belt.dir;
+
+        const entry = DIRS[fromDir];
+        const exit = DIRS[toDir];
+
+        const x0 = sx + entry.ex * scale;
+        const y0 = sy + entry.ey * scale;
+        const cx = sx + 0.5 * scale;
+        const cy = sy + 0.5 * scale;
+        const x1 = sx + exit.ex * scale;
+        const y1 = sy + exit.ey * scale;
+
+        const outerW = scale * 0.64;
+        const innerW = scale * 0.54;
+
+        ctx.lineCap = "butt";
+        ctx.lineJoin = "round";
+
+        // Dış kenar şeridi
+        ctx.strokeStyle = CONFIG.COLORS.beltBorder;
+        ctx.lineWidth = outerW;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.stroke();
+
+        // İç bant yüzeyi
+        ctx.strokeStyle = CONFIG.COLORS.beltTrack;
+        ctx.lineWidth = innerW;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.stroke();
+
+        // Hareketli yön okları (chevron)
+        if (scale >= 16) {
+          const phase = (beltAnimTime * CONFIG.BELT_SPEED) % 1;
+          const chevSize = scale * 0.14;
+
+          ctx.strokeStyle = CONFIG.COLORS.beltChevron;
+          ctx.lineWidth = Math.max(1.2, scale * 0.048);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          for (let i = 0; i < 2; i++) {
+            const t = (phase + i * 0.5) % 1;
+            const pt = evalBeltCurve(fromDir, toDir, t);
+            const px = sx + pt.lx * scale;
+            const py = sy + pt.ly * scale;
+            const cos = Math.cos(pt.angle);
+            const sin = Math.sin(pt.angle);
+
+            const tipX = px + cos * chevSize * 0.55;
+            const tipY = py + sin * chevSize * 0.55;
+            const backX = px - cos * chevSize * 0.45;
+            const backY = py - sin * chevSize * 0.45;
+            const wingX = -sin * chevSize * 0.72;
+            const wingY = cos * chevSize * 0.72;
+
+            ctx.beginPath();
+            ctx.moveTo(backX + wingX, backY + wingY);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(backX - wingX, backY - wingY);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function renderSourceTile(gx, gy, value, scale, halfW, halfH) {
+        const style = CONFIG.SOURCE_STYLES[value];
+        if (!style) return;
+
+        const sx = (gx - camera.x) * scale + halfW;
+        const sy = (gy - camera.y) * scale + halfH;
+        const pad = Math.max(1.5, scale * 0.08);
+        const size = scale - pad * 2;
+        const radius = Math.max(2, scale * 0.16);
+
+        // Kaynaktan çıkan bant varsa bağlantı ağzı çiz
+        for (let d = 0; d < 4; d++) {
+          const nb = getBeltAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
+          if (!nb) continue;
+          const feeding = getAdjacentFeedingSource(nb);
+          if (feeding && feeding.fromDir === OPPOSITE_DIR[d]) {
+            const spoutW = scale * 0.36;
+            const spoutH = pad + scale * 0.06;
+            ctx.fillStyle = style.spout;
+            if (d === 0) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy - 0.5, spoutW, spoutH);
+            else if (d === 1) ctx.fillRect(sx + scale - spoutH + 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
+            else if (d === 2) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy + scale - spoutH + 0.5, spoutW, spoutH);
+            else ctx.fillRect(sx - 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
+          }
+        }
+
+        drawRoundedRectPath(sx + pad, sy + pad, size, size, radius);
+        ctx.fillStyle = style.fill;
+        ctx.fill();
+
+        ctx.strokeStyle = style.border;
+        ctx.lineWidth = Math.max(1, scale * 0.045);
+        ctx.stroke();
+
+        if (scale >= 14) {
+          ctx.fillStyle = style.text;
+          ctx.font = `700 ${Math.round(scale * 0.46)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(value), sx + scale * 0.5, sy + scale * 0.52);
+        }
+      }
+
+      function renderBeltItem(belt, scale, halfW, halfH) {
+        const item = belt.item;
+        if (!item) return;
+
+        const style = CONFIG.SOURCE_STYLES[item.value];
+        const sx = (belt.x - camera.x) * scale + halfW;
+        const sy = (belt.y - camera.y) * scale + halfH;
+        const pt = evalBeltCurve(item.fromDir, belt.dir, item.progress);
+        const cx = sx + pt.lx * scale;
+        const cy = sy + pt.ly * scale;
+
+        const chipSize = scale * 0.5;
+        const halfChip = chipSize * 0.5;
+        const radius = Math.max(2, chipSize * 0.26);
+
+        // Yumuşak zemin gölgesi
+        drawRoundedRectPath(cx - halfChip, cy - halfChip + Math.max(1, scale * 0.03), chipSize, chipSize, radius);
+        ctx.fillStyle = CONFIG.COLORS.chipShadow;
+        ctx.fill();
+
+        // Sayı çipi
+        drawRoundedRectPath(cx - halfChip, cy - halfChip, chipSize, chipSize, radius);
+        ctx.fillStyle = CONFIG.COLORS.chipFill;
+        ctx.fill();
+
+        ctx.strokeStyle = style.border;
+        ctx.lineWidth = Math.max(1.2, scale * 0.042);
+        ctx.stroke();
+
+        if (scale >= 15) {
+          ctx.fillStyle = style.text;
+          ctx.font = `700 ${Math.round(scale * 0.31)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(item.value), cx, cy + scale * 0.02);
+        }
       }
 
       function render() {
@@ -350,10 +1049,9 @@
         const minWorldY = Math.floor(camera.y - halfH / scale) - 1;
         const maxWorldY = Math.ceil(camera.y + halfH / scale) + 1;
 
-        const lineWidth = 1 / dpr;
-        ctx.lineWidth = lineWidth;
+        ctx.lineWidth = 1 / dpr;
 
-        // 3. İnce hücre çizgileri (uzaklaştıkça yumuşak LOD sönümlemesi)
+        // 3. İnce hücre çizgileri (LOD sönümlemeli)
         const minorAlpha = clamp((scale - 10) / 18, 0, 1);
         if (minorAlpha > 0.02) {
           const [r, g, b] = CONFIG.COLORS.minorLine;
@@ -377,7 +1075,7 @@
           ctx.stroke();
         }
 
-        // 4. Ana (Chunk) çizgileri — her 8 hücrede bir
+        // 4. Ana (Chunk) çizgileri
         const chunk = CONFIG.CHUNK_CELLS;
         const firstMajorX = Math.floor(minWorldX / chunk) * chunk;
         const firstMajorY = Math.floor(minWorldY / chunk) * chunk;
@@ -433,33 +1131,74 @@
           originScreen.y >= -margin &&
           originScreen.y <= height + margin
         ) {
-          // (0, 0) hücresini hafifçe vurgula
-          const tileX = originScreen.x;
-          const tileY = originScreen.y;
           ctx.fillStyle = CONFIG.COLORS.originFill;
-          ctx.fillRect(tileX, tileY, scale, scale);
+          ctx.fillRect(originScreen.x, originScreen.y, scale, scale);
 
           if (scale >= 12) {
             ctx.strokeStyle = CONFIG.COLORS.originBorder;
             ctx.lineWidth = Math.max(1, 1.25 / Math.sqrt(dpr));
             ctx.strokeRect(
-              snapToPixel(tileX, dpr),
-              snapToPixel(tileY, dpr),
+              snapToPixel(originScreen.x, dpr),
+              snapToPixel(originScreen.y, dpr),
               Math.round(scale * dpr) / dpr,
               Math.round(scale * dpr) / dpr
             );
           }
 
-          // (0, 0) köşe noktası işaretçisi
           const dotRadius = clamp(3.5 * Math.sqrt(camera.zoom), 2.5, 5.5);
           ctx.fillStyle = CONFIG.COLORS.originDot;
           ctx.beginPath();
           ctx.arc(originScreen.x, originScreen.y, dotRadius, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        // 7. Görünür bantları çiz (önce tüm bant yolları)
+        const visibleBelts = [];
+        for (const belt of belts.values()) {
+          if (
+            belt.x >= minWorldX &&
+            belt.x <= maxWorldX &&
+            belt.y >= minWorldY &&
+            belt.y <= maxWorldY
+          ) {
+            visibleBelts.push(belt);
+            renderBeltTile(belt, scale, halfW, halfH);
+          }
+        }
+
+        // 8. Görünür kaynak hücrelerini çiz (başlangıç + deterministik chunk kaynakları)
+        for (const [k, value] of STARTER_SOURCES.entries()) {
+          const [gx, gy] = k.split(",").map(Number);
+          if (gx >= minWorldX && gx <= maxWorldX && gy >= minWorldY && gy <= maxWorldY) {
+            renderSourceTile(gx, gy, value, scale, halfW, halfH);
+          }
+        }
+
+        const minChunkX = Math.floor(minWorldX / chunk);
+        const maxChunkX = Math.floor(maxWorldX / chunk);
+        const minChunkY = Math.floor(minWorldY / chunk);
+        const maxChunkY = Math.floor(maxWorldY / chunk);
+
+        for (let cy = minChunkY; cy <= maxChunkY; cy++) {
+          for (let cx = minChunkX; cx <= maxChunkX; cx++) {
+            const chunkSources = getChunkSources(cx, cy);
+            for (let i = 0; i < chunkSources.length; i++) {
+              const s = chunkSources[i];
+              if (s.x >= minWorldX && s.x <= maxWorldX && s.y >= minWorldY && s.y <= maxWorldY) {
+                renderSourceTile(s.x, s.y, s.value, scale, halfW, halfH);
+              }
+            }
+          }
+        }
+
+        // 9. Bantlar üzerindeki hareketli sayı çiplerini en üstte çiz
+        for (let i = 0; i < visibleBelts.length; i++) {
+          if (visibleBelts[i].item) {
+            renderBeltItem(visibleBelts[i], scale, halfW, halfH);
+          }
+        }
       }
 
-      // HUD metnini yalnızca değişen değerlerde güncelle
       let lastHudX = "";
       let lastHudY = "";
       let lastHudZoom = "";
@@ -484,7 +1223,7 @@
       }
 
       // =====================================================================
-      // Boyutlandırma (Mobil adres çubuğu ve ekran döndürme uyumlu)
+      // Boyutlandırma
       // =====================================================================
       function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
@@ -512,15 +1251,12 @@
       }
 
       // =====================================================================
-      // Girdi Yönetimi: Tek Parmak Pan + İki Parmak Pinch-to-Zoom + Masaüstü
+      // Girdi Yönetimi: Kaydırma + Pinch-to-Zoom + Sürükleyerek Bant / Silici
       // =====================================================================
-      const activePointers = new Map(); // pointerId -> { x, y }
-
-      // Tek işaretçi (pan) başlangıç referansı
+      const activePointers = new Map(); // pointerId -> { x, y, forcePan }
       let panState = null;
-
-      // İki işaretçi (pinch-to-zoom + eşzamanlı pan) başlangıç referansı
       let pinchState = null;
+      let toolDragState = null; // { pointerId, tool, startX, startY, lastCell, committed }
 
       function getCanvasPoint(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
@@ -541,27 +1277,15 @@
         };
       }
 
-      /**
-       * Aktif işaretçi sayısına göre pan veya pinch referansını sıfırdan kurar.
-       * 2 parmaktan 1 parmağa (veya tersine) geçişte kamera sıçramasını engeller.
-       */
       function syncGestureMode() {
         const entries = Array.from(activePointers.entries());
 
-        if (entries.length === 1) {
-          const [id, pt] = entries[0];
-          pinchState = null;
-          panState = {
-            pointerId: id,
-            startScreenX: pt.x,
-            startScreenY: pt.y,
-            startCameraX: camera.x,
-            startCameraY: camera.y,
-          };
-          canvas.classList.add("is-panning");
-        } else if (entries.length >= 2) {
-          const [[id1, pt1], [id2, pt2]] = entries;
+        if (entries.length >= 2) {
+          // İki parmak her zaman pinch-to-zoom + kaydırma yapar; bekleyen araç sürüklemesini iptal et
+          toolDragState = null;
           panState = null;
+
+          const [[id1, pt1], [id2, pt2]] = entries;
           const mid = getMidpoint(pt1, pt2);
           pinchState = {
             id1,
@@ -571,38 +1295,76 @@
             anchorWorld: screenToWorld(mid.x, mid.y),
           };
           canvas.classList.add("is-panning");
+        } else if (entries.length === 1) {
+          const [id, pt] = entries[0];
+          pinchState = null;
+
+          if (!pt.forcePan && activeTool !== null) {
+            panState = null;
+            canvas.classList.remove("is-panning");
+            // Pinch'ten 1 parmağa dönüldüyse yanlışlıkla bant çizme; yalnızca yeni dokunuş araç başlatır
+          } else {
+            toolDragState = null;
+            panState = {
+              pointerId: id,
+              startScreenX: pt.x,
+              startScreenY: pt.y,
+              startCameraX: camera.x,
+              startCameraY: camera.y,
+            };
+            canvas.classList.add("is-panning");
+          }
         } else {
           panState = null;
           pinchState = null;
+          toolDragState = null;
           canvas.classList.remove("is-panning");
         }
       }
 
       canvas.addEventListener("pointerdown", (e) => {
-        // Farede yalnızca sol veya orta tuşla kaydırmaya izin ver
-        if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) {
+        // Farede sol (0), orta (1) veya sağ (2) tuş desteklenir
+        if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1 && e.button !== 2) {
           return;
         }
 
         cancelResetAnimation();
 
         const pt = getCanvasPoint(e.clientX, e.clientY);
-        activePointers.set(e.pointerId, pt);
+        const forcePan = e.pointerType === "mouse" && (e.button === 1 || e.button === 2);
+        activePointers.set(e.pointerId, { x: pt.x, y: pt.y, forcePan });
 
         try {
           canvas.setPointerCapture(e.pointerId);
         } catch (_) {
-          // Sentetik veya desteklenmeyen olaylarda sessizce devam et
+          // Sentetik olaylarda sessizce devam et
+        }
+
+        if (activePointers.size === 1 && !forcePan && activeTool !== null) {
+          pinchState = null;
+          panState = null;
+          const startCell = screenToCell(pt.x, pt.y);
+          toolDragState = {
+            pointerId: e.pointerId,
+            tool: activeTool,
+            startX: pt.x,
+            startY: pt.y,
+            lastCell: startCell,
+            committed: false,
+          };
+          return;
         }
 
         syncGestureMode();
       });
 
       canvas.addEventListener("pointermove", (e) => {
-        if (!activePointers.has(e.pointerId)) return;
+        const entry = activePointers.get(e.pointerId);
+        if (!entry) return;
 
         const pt = getCanvasPoint(e.clientX, e.clientY);
-        activePointers.set(e.pointerId, pt);
+        entry.x = pt.x;
+        entry.y = pt.y;
 
         if (pinchState && (e.pointerId === pinchState.id1 || e.pointerId === pinchState.id2)) {
           const p1 = activePointers.get(pinchState.id1);
@@ -619,12 +1381,40 @@
 
           camera.zoom = nextZoom;
 
-          // İki parmağın orta noktası altındaki dünya noktasını sabit tut
           const scale = CONFIG.CELL_SIZE * camera.zoom;
           camera.x = pinchState.anchorWorld.x - (currentMid.x - viewport.width * 0.5) / scale;
           camera.y = pinchState.anchorWorld.y - (currentMid.y - viewport.height * 0.5) / scale;
 
           requestRender();
+        } else if (toolDragState && e.pointerId === toolDragState.pointerId) {
+          const currCell = screenToCell(pt.x, pt.y);
+          const movedDist = Math.hypot(pt.x - toolDragState.startX, pt.y - toolDragState.startY);
+          const changedCell =
+            currCell.x !== toolDragState.lastCell.x || currCell.y !== toolDragState.lastCell.y;
+
+          if (!toolDragState.committed) {
+            if (toolDragState.tool === "belt" && changedCell) {
+              toolDragState.committed = true;
+            } else if (
+              toolDragState.tool === "eraser" &&
+              (changedCell || movedDist >= CONFIG.DRAG_COMMIT_PX)
+            ) {
+              toolDragState.committed = true;
+              eraseBelt(toolDragState.lastCell.x, toolDragState.lastCell.y);
+            }
+          }
+
+          if (toolDragState.committed && changedCell) {
+            const { x: prevX, y: prevY } = toolDragState.lastCell;
+            if (toolDragState.tool === "belt") {
+              walkCells(prevX, prevY, currCell.x, currCell.y, stepBeltDrag);
+            } else if (toolDragState.tool === "eraser") {
+              walkCells(prevX, prevY, currCell.x, currCell.y, (_, __, nx, ny) => {
+                eraseBelt(nx, ny);
+              });
+            }
+            toolDragState.lastCell = currCell;
+          }
         } else if (panState && e.pointerId === panState.pointerId) {
           const scale = CONFIG.CELL_SIZE * camera.zoom;
           const dx = pt.x - panState.startScreenX;
@@ -637,15 +1427,30 @@
         }
       });
 
-      function handlePointerEnd(e) {
+      function handlePointerEnd(e, isCancel) {
         if (!activePointers.has(e.pointerId)) return;
+
+        // Sürüklemeden tek dokunuşla bırakıldıysa aracı tek hücreye uygula
+        if (!isCancel && toolDragState && toolDragState.pointerId === e.pointerId && !toolDragState.committed) {
+          const { x, y } = toolDragState.lastCell;
+          if (toolDragState.tool === "belt") {
+            placeSmartSingleBelt(x, y);
+          } else if (toolDragState.tool === "eraser") {
+            eraseBelt(x, y);
+          }
+        }
+
+        if (toolDragState && toolDragState.pointerId === e.pointerId) {
+          toolDragState = null;
+        }
+
         activePointers.delete(e.pointerId);
         syncGestureMode();
       }
 
-      canvas.addEventListener("pointerup", handlePointerEnd);
-      canvas.addEventListener("pointercancel", handlePointerEnd);
-      canvas.addEventListener("lostpointercapture", handlePointerEnd);
+      canvas.addEventListener("pointerup", (e) => handlePointerEnd(e, false));
+      canvas.addEventListener("pointercancel", (e) => handlePointerEnd(e, true));
+      canvas.addEventListener("lostpointercapture", (e) => handlePointerEnd(e, true));
 
       // Masaüstü: imleç odaklı tekerlek / trackpad yakınlaştırması
       canvas.addEventListener(
@@ -657,7 +1462,6 @@
           const pt = getCanvasPoint(e.clientX, e.clientY);
           const worldBefore = screenToWorld(pt.x, pt.y);
 
-          // Line-mode (Firefox) ve piksel-mode normalizasyonu
           let deltaY = e.deltaY;
           if (e.deltaMode === 1) deltaY *= 16;
           else if (e.deltaMode === 2) deltaY *= viewport.height;
@@ -672,8 +1476,7 @@
           camera.x = worldBefore.x - (pt.x - viewport.width * 0.5) / scale;
           camera.y = worldBefore.y - (pt.y - viewport.height * 0.5) / scale;
 
-          // Sürüklerken tekerlek kullanılırsa pan referansını güncel tut
-          if (activePointers.size > 0) {
+          if (activePointers.size > 0 && !toolDragState) {
             syncGestureMode();
           }
 
@@ -682,7 +1485,7 @@
         { passive: false }
       );
 
-      // iOS Safari / Android Chrome dokunmatik korumaları
+      // Mobil tarayıcı dokunmatik korumaları
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
       canvas.addEventListener(
         "touchstart",
@@ -728,7 +1531,7 @@
         requestRender();
       });
 
-      // Ekran yeniden boyutlandırma dinleyicileri
+      // Ekran yeniden boyutlandırma
       window.addEventListener("resize", resizeCanvas);
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", resizeCanvas);
@@ -738,11 +1541,17 @@
       resizeCanvas();
       requestRender();
 
-      // Sonraki aşamalar ve testler için salt okunur temel API
+      // Test ve sonraki aşamalar için temel API
       window.__beltmatic = {
         getCamera: () => ({ x: camera.x, y: camera.y, zoom: camera.zoom }),
+        getActiveTool: () => activeTool,
+        getSourceAt,
+        getBeltAt,
+        getBeltCount: () => belts.size,
         screenToWorld,
         worldToScreen,
+        screenToCell,
+        stepSimulation,
         config: CONFIG,
       };
     })();
