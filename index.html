@@ -632,7 +632,7 @@
       right: calc(10px + env(safe-area-inset-right, 0px));
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       z-index: 10;
     }
 
@@ -641,10 +641,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      height: 40px;
-      min-width: 40px;
-      padding: 0 10px;
+      height: 36px;
+      width: 36px;
+      padding: 0;
       border-radius: 999px;
       border: 1px solid var(--border-hud);
       background: var(--surface-hud);
@@ -653,19 +652,24 @@
       -webkit-backdrop-filter: blur(12px);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       touch-action: manipulation;
-      transition: transform 120ms ease, background-color 120ms ease;
+      transition: transform 120ms ease, background-color 120ms ease, opacity 120ms ease;
     }
 
-    .top-icon-btn:hover {
+    .top-icon-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .top-icon-btn:hover:not(:disabled) {
       background: var(--surface-hud-hover);
     }
 
-    .top-icon-btn:active {
-      transform: scale(0.94);
+    .top-icon-btn:active:not(:disabled) {
+      transform: scale(0.93);
     }
 
     .top-icon-btn:focus-visible {
@@ -674,14 +678,253 @@
     }
 
     .top-icon-btn svg {
-      width: 17px;
-      height: 17px;
+      width: 16px;
+      height: 16px;
       color: var(--accent-belt);
       flex-shrink: 0;
     }
 
     .top-icon-btn--upgrade svg {
       color: #eab308;
+    }
+
+    .top-icon-btn--pause.is-paused {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+
+    .top-icon-btn--pause.is-paused svg {
+      color: #fbbf24;
+    }
+
+    .top-icon-btn--undo svg {
+      color: #94a3b8;
+    }
+
+    .pause-pill {
+      position: fixed;
+      top: calc(52px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      background: rgba(46, 34, 12, 0.94);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .pause-pill[hidden] {
+      display: none;
+    }
+
+    .hud-goal__rate {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: #5eead4;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .tool-btn--select {
+      color: #38bdf8;
+    }
+
+    .tool-btn--select[aria-pressed="true"] {
+      background: #38bdf8;
+      color: #082032;
+      box-shadow: 0 2px 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .context-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100vw - 14px);
+      padding: 5px 8px 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(17, 25, 39, 0.96);
+      box-shadow: var(--shadow-dock);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 12;
+      font-size: 12px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .context-bar[hidden] {
+      display: none;
+    }
+
+    .context-bar__label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .context-bar__btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hud);
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .context-bar__btn--ok {
+      background: #10b981;
+      border-color: #34d399;
+      color: #052e22;
+    }
+
+    .context-bar__btn--del {
+      background: rgba(48, 12, 22, 0.95);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hud);
+      background: rgba(19, 30, 46, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-box__label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .stat-box__val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .rate-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hud);
+      background: rgba(19, 30, 46, 0.9);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .rate-row__num {
+      min-width: 30px;
+      text-align: center;
+      padding: 3px 6px;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .rate-row__bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .rate-row__fill {
+      height: 100%;
+      background: var(--accent-belt);
+      border-radius: 999px;
+    }
+
+    .tutorial-card {
+      position: fixed;
+      left: 50%;
+      bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      width: calc(100vw - 24px);
+      max-width: 366px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(20, 184, 166, 0.55);
+      background: rgba(13, 21, 33, 0.96);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tutorial-card[hidden] {
+      display: none;
+    }
+
+    .tutorial-card__step {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent-belt);
+    }
+
+    .tutorial-card__text {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .tutorial-card__actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tutorial-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hud);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .tutorial-btn--primary {
+      background: var(--accent-belt);
+      border-color: var(--accent-belt);
+      color: #06211e;
     }
 
     .badge-dot {
@@ -938,12 +1181,15 @@
       aria-label="SayıHattı oyun alanı. Sayı yataklarına çıkarıcı koyun, bantlarla Hub'a veya makinelere bağlayın."
     ></canvas>
 
-    <div id="hud-goal" class="hud-goal" aria-live="polite">
+    <div id="hud-goal" class="hud-goal" aria-live="polite" style="height:36px;padding:0 10px 0 8px;gap:6px;">
       <span id="hud-level" class="hud-goal__level">Sv. 1</span>
-      <span id="hud-target" class="hud-goal__target">2</span>
-      <div class="hud-goal__prog">
-        <span id="hud-delivered" class="hud-goal__count">0/10</span>
-        <div class="hud-goal__bar"><div id="hud-progress-fill" class="hud-goal__fill"></div></div>
+      <span id="hud-target" class="hud-goal__target" style="min-width:24px;height:22px;font-size:12px;">2</span>
+      <div class="hud-goal__prog" style="min-width:48px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
+          <span id="hud-delivered" class="hud-goal__count">0/10</span>
+          <span id="hud-rate" class="hud-goal__rate">0/dk</span>
+        </div>
+        <div class="hud-goal__bar" style="width:100%;min-width:60px;"><div id="hud-progress-fill" class="hud-goal__fill"></div></div>
       </div>
     </div>
 
@@ -953,27 +1199,32 @@
       <span id="hud-zoom">100%</span>
     </div>
 
+    <div id="pause-pill" class="pause-pill" hidden>⏸ Duraklatıldı</div>
     <div id="hud-hint" class="hud-hint" role="status" aria-live="polite"></div>
 
     <div class="top-actions">
-      <button
-        id="panel-btn"
-        class="top-icon-btn top-icon-btn--upgrade"
-        type="button"
-        aria-label="Geliştirmeler ve ayarlar panelini aç"
-      >
+      <button id="undo-btn" class="top-icon-btn top-icon-btn--undo" type="button" aria-label="Geri al" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 14 4 9 9 4"></polyline>
+          <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+        </svg>
+      </button>
+
+      <button id="pause-btn" class="top-icon-btn top-icon-btn--pause" type="button" aria-label="Duraklat" aria-pressed="false">
+        <svg id="pause-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="9" y1="5" x2="9" y2="19"></line>
+          <line x1="15" y1="5" x2="15" y2="19"></line>
+        </svg>
+      </button>
+
+      <button id="panel-btn" class="top-icon-btn top-icon-btn--upgrade" type="button" aria-label="Geliştirmeler, teslim hızı ve ayarlar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
         </svg>
         <span id="upgrade-dot" class="badge-dot" hidden></span>
       </button>
 
-      <button
-        id="reset-view-btn"
-        class="top-icon-btn"
-        type="button"
-        aria-label="Kamerayı Hub merkezine döndür"
-      >
+      <button id="reset-view-btn" class="top-icon-btn" type="button" aria-label="Hub'a dön">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 10.5L12 3l9 7.5"></path>
           <path d="M5 9.5V20h14V9.5"></path>
@@ -981,11 +1232,12 @@
       </button>
     </div>
 
-    <div id="drawer-backdrop" class="drawer-backdrop" hidden role="dialog" aria-modal="true" aria-label="Geliştirmeler ve Ayarlar">
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden role="dialog" aria-modal="true" aria-label="Geliştirmeler, Teslim Hızı ve Ayarlar">
       <div class="drawer-panel">
         <div class="drawer-header">
           <div class="drawer-tabs" role="tablist">
-            <button id="tab-upgrades-btn" class="drawer-tab" type="button" role="tab" aria-selected="true">Geliştirmeler</button>
+            <button id="tab-upgrades-btn" class="drawer-tab" type="button" role="tab" aria-selected="true">Geliştirme</button>
+            <button id="tab-stats-btn" class="drawer-tab" type="button" role="tab" aria-selected="false">Teslim Hızı</button>
             <button id="tab-settings-btn" class="drawer-tab" type="button" role="tab" aria-selected="false">Ayarlar</button>
           </div>
           <button id="drawer-close-btn" class="drawer-close" type="button" aria-label="Paneli kapat">✕</button>
@@ -995,6 +1247,10 @@
             <div id="upgrades-list" style="display:flex;flex-direction:column;gap:10px;"></div>
             <div id="bank-summary" style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);padding:4px 2px 0;"></div>
           </div>
+          <div id="section-stats" class="drawer-section" hidden>
+            <div id="stats-summary" class="stats-grid"></div>
+            <div id="stats-rates-list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+          </div>
           <div id="section-settings" class="drawer-section" hidden>
             <div class="settings-row">
               <div>
@@ -1002,6 +1258,13 @@
                 <div id="save-status-text" class="settings-row__sub">Henüz kayıt yok</div>
               </div>
               <button id="save-now-btn" class="upgrade-btn" type="button">Kaydet</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div style="font-weight:700;">Kısa Öğretici</div>
+                <div class="settings-row__sub">Temel kontrolleri yeniden göster</div>
+              </div>
+              <button id="show-tutorial-btn" class="upgrade-btn" type="button">Göster</button>
             </div>
             <div class="settings-row">
               <div>
@@ -1022,13 +1285,31 @@
       </div>
     </div>
 
+    <div id="tutorial-card" class="tutorial-card" hidden role="dialog" aria-label="SayıHattı kısa öğretici">
+      <div id="tutorial-step" class="tutorial-card__step">1/3 — Çıkarıcı & Bant</div>
+      <div id="tutorial-text" class="tutorial-card__text"></div>
+      <div class="tutorial-card__actions">
+        <button id="tutorial-skip-btn" class="tutorial-btn" type="button">Atla</button>
+        <button id="tutorial-next-btn" class="tutorial-btn tutorial-btn--primary" type="button">İleri</button>
+      </div>
+    </div>
+
+    <div id="select-bar" class="context-bar" hidden role="region" aria-label="Alan seçim işlemleri">
+      <span id="select-count" class="context-bar__label">0 parça</span>
+      <button id="select-copy-btn" class="context-bar__btn" type="button">Kopyala</button>
+      <button id="select-move-btn" class="context-bar__btn" type="button">Taşı</button>
+      <button id="select-delete-btn" class="context-bar__btn context-bar__btn--del" type="button">Sil</button>
+      <button id="select-cancel-btn" class="context-bar__btn" type="button">✕</button>
+    </div>
+
+    <div id="paste-bar" class="context-bar" hidden role="region" aria-label="Yapıştırma konumu">
+      <span id="paste-label" class="context-bar__label">Sürükle ve yerleştir</span>
+      <button id="paste-confirm-btn" class="context-bar__btn context-bar__btn--ok" type="button">Yapıştır ✓</button>
+      <button id="paste-cancel-btn" class="context-bar__btn" type="button">İptal</button>
+    </div>
+
     <div id="rotate-bar" class="rotate-bar" hidden>
-      <button
-        id="rotate-btn"
-        class="rotate-btn"
-        type="button"
-        aria-label="Makine yönünü 90 derece saat yönünde döndür"
-      >
+      <button id="rotate-btn" class="rotate-btn" type="button" aria-label="Makine yönünü 90 derece saat yönünde döndür">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
           <polyline points="21 3 21 9 15 9"></polyline>
@@ -1037,14 +1318,7 @@
         <span id="rotate-dir-badge" class="rotate-btn__dir" aria-hidden="true">↑</span>
       </button>
 
-      <button
-        id="swap-btn"
-        class="rotate-btn swap-btn"
-        type="button"
-        aria-pressed="false"
-        aria-label="A ve B girişlerini yer değiştir"
-        hidden
-      >
+      <button id="swap-btn" class="rotate-btn swap-btn" type="button" aria-pressed="false" aria-label="A ve B girişlerini yer değiştir" hidden>
         <span>Giriş</span>
         <span id="swap-badge" class="swap-btn__badge">A | B</span>
       </button>
@@ -1058,13 +1332,7 @@
     </div>
 
     <nav id="tool-menu" class="tool-menu" aria-label="Araç menüsü">
-      <button
-        id="tool-belt-btn"
-        class="tool-btn tool-btn--belt"
-        type="button"
-        data-tool="belt"
-        aria-pressed="false"
-      >
+      <button id="tool-belt-btn" class="tool-btn tool-btn--belt" type="button" data-tool="belt" aria-pressed="false" style="min-width:40px;padding:0 6px;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2" y="7" width="20" height="10" rx="3"></rect>
           <polyline points="8 10 10.5 12 8 14"></polyline>
@@ -1073,14 +1341,7 @@
         <span>Bant</span>
       </button>
 
-      <button
-        id="tool-extractor-btn"
-        class="tool-btn tool-btn--ext"
-        type="button"
-        data-tool="extractor"
-        aria-label="Sayı çıkarıcı"
-        aria-pressed="false"
-      >
+      <button id="tool-extractor-btn" class="tool-btn tool-btn--ext" type="button" data-tool="extractor" aria-label="Sayı çıkarıcı" aria-pressed="false" style="min-width:38px;padding:0 6px;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="4" y="4" width="16" height="16" rx="3"></rect>
           <circle cx="12" cy="12" r="3"></circle>
@@ -1091,20 +1352,21 @@
 
       <span class="tool-menu__divider" aria-hidden="true"></span>
 
-      <button id="tool-add-btn" class="tool-btn tool-btn--op tool-btn--add" type="button" data-tool="add" aria-label="Toplama makinesi" aria-pressed="false">+</button>
-      <button id="tool-mul-btn" class="tool-btn tool-btn--op tool-btn--mul" type="button" data-tool="mul" aria-label="Çarpma makinesi" aria-pressed="false">×</button>
-      <button id="tool-sub-btn" class="tool-btn tool-btn--op tool-btn--sub" type="button" data-tool="sub" aria-label="Çıkarma makinesi" aria-pressed="false">−</button>
-      <button id="tool-div-btn" class="tool-btn tool-btn--op tool-btn--div" type="button" data-tool="div" aria-label="Bölme makinesi" aria-pressed="false">÷</button>
+      <button id="tool-add-btn" class="tool-btn tool-btn--op tool-btn--add" type="button" data-tool="add" aria-label="Toplama makinesi" aria-pressed="false" style="width:35px;min-width:35px;">+</button>
+      <button id="tool-mul-btn" class="tool-btn tool-btn--op tool-btn--mul" type="button" data-tool="mul" aria-label="Çarpma makinesi" aria-pressed="false" style="width:35px;min-width:35px;">×</button>
+      <button id="tool-sub-btn" class="tool-btn tool-btn--op tool-btn--sub" type="button" data-tool="sub" aria-label="Çıkarma makinesi" aria-pressed="false" style="width:35px;min-width:35px;">−</button>
+      <button id="tool-div-btn" class="tool-btn tool-btn--op tool-btn--div" type="button" data-tool="div" aria-label="Bölme makinesi" aria-pressed="false" style="width:35px;min-width:35px;">÷</button>
 
       <span class="tool-menu__divider" aria-hidden="true"></span>
 
-      <button
-        id="tool-eraser-btn"
-        class="tool-btn tool-btn--eraser"
-        type="button"
-        data-tool="eraser"
-        aria-pressed="false"
-      >
+      <button id="tool-select-btn" class="tool-btn tool-btn--select" type="button" data-tool="select" aria-label="Alan seç" aria-pressed="false" style="min-width:38px;padding:0 6px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"></rect>
+        </svg>
+        <span>Seç</span>
+      </button>
+
+      <button id="tool-eraser-btn" class="tool-btn tool-btn--eraser" type="button" data-tool="eraser" aria-pressed="false" style="min-width:38px;padding:0 6px;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l9.9-9.9c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L15 18"></path>
           <path d="M6.5 10.5L13.5 17.5"></path>
@@ -1208,6 +1470,7 @@
       const TOOL_UNLOCK_LEVEL = {
         belt: 1,
         extractor: 1,
+        select: 1,
         eraser: 1,
         add: 2,
         mul: 6,
@@ -1316,22 +1579,47 @@
         return UPGRADE_DEFS.machine.values[clamp(upgrades.machine - 1, 0, UPGRADE_DEFS.machine.values.length - 1)];
       }
 
+      const undoBtn = document.getElementById("undo-btn");
+      const pauseBtn = document.getElementById("pause-btn");
+      const pauseIconSvg = document.getElementById("pause-icon-svg");
+      const pausePill = document.getElementById("pause-pill");
+      const hudRateEl = document.getElementById("hud-rate");
       const panelBtn = document.getElementById("panel-btn");
       const upgradeDotEl = document.getElementById("upgrade-dot");
       const drawerBackdrop = document.getElementById("drawer-backdrop");
       const drawerCloseBtn = document.getElementById("drawer-close-btn");
       const tabUpgradesBtn = document.getElementById("tab-upgrades-btn");
+      const tabStatsBtn = document.getElementById("tab-stats-btn");
       const tabSettingsBtn = document.getElementById("tab-settings-btn");
       const sectionUpgrades = document.getElementById("section-upgrades");
+      const sectionStats = document.getElementById("section-stats");
       const sectionSettings = document.getElementById("section-settings");
       const upgradesListEl = document.getElementById("upgrades-list");
       const bankSummaryEl = document.getElementById("bank-summary");
+      const statsSummaryEl = document.getElementById("stats-summary");
+      const statsRatesListEl = document.getElementById("stats-rates-list");
       const saveStatusTextEl = document.getElementById("save-status-text");
       const saveNowBtn = document.getElementById("save-now-btn");
+      const showTutorialBtn = document.getElementById("show-tutorial-btn");
       const resetGameBtn = document.getElementById("reset-game-btn");
       const resetConfirmBox = document.getElementById("reset-confirm-box");
       const resetCancelBtn = document.getElementById("reset-cancel-btn");
       const resetConfirmBtn = document.getElementById("reset-confirm-btn");
+      const tutorialCard = document.getElementById("tutorial-card");
+      const tutorialStepEl = document.getElementById("tutorial-step");
+      const tutorialTextEl = document.getElementById("tutorial-text");
+      const tutorialSkipBtn = document.getElementById("tutorial-skip-btn");
+      const tutorialNextBtn = document.getElementById("tutorial-next-btn");
+      const selectBar = document.getElementById("select-bar");
+      const selectCountEl = document.getElementById("select-count");
+      const selectCopyBtn = document.getElementById("select-copy-btn");
+      const selectMoveBtn = document.getElementById("select-move-btn");
+      const selectDeleteBtn = document.getElementById("select-delete-btn");
+      const selectCancelBtn = document.getElementById("select-cancel-btn");
+      const pasteBar = document.getElementById("paste-bar");
+      const pasteLabelEl = document.getElementById("paste-label");
+      const pasteConfirmBtn = document.getElementById("paste-confirm-btn");
+      const pasteCancelBtn = document.getElementById("paste-cancel-btn");
 
       const canvas = document.getElementById("grid-canvas");
       const ctx = canvas.getContext("2d", { alpha: false });
@@ -1362,8 +1650,34 @@
         mul: document.getElementById("tool-mul-btn"),
         sub: document.getElementById("tool-sub-btn"),
         div: document.getElementById("tool-div-btn"),
+        select: document.getElementById("tool-select-btn"),
         eraser: document.getElementById("tool-eraser-btn"),
       };
+
+      // Stage 5: Duraklatma, Geri Al, Teslim Hızı, Alan Seçimi, Öğretici durumları
+      let isPaused = false;
+      const MAX_UNDO = 40;
+      const undoStack = [];
+      let simClockSec = 0;
+      const deliveryEvents = []; // [{ t: simClockSec, v: value }]
+      const RATE_WINDOW_SEC = 30;
+      let lastUpgradeDomRefresh = 0;
+      let lastStatsDomRefresh = 0;
+      let currentFps = 60;
+      let lastSimMs = 0;
+      let lastRenderMs = 0;
+      let fpsFrameCount = 0;
+      let fpsAccumMs = 0;
+
+      // Alan seçimi ve yapıştırma/taşıma durumu
+      let selectionRect = null; // { minX, maxX, minY, maxY } | null
+      let pasteBlueprint = null; // { mode: "copy"|"move", anchorX, anchorY, w, h, belts, exts, procs, backupSnapshot } | null
+      let tutorialStepIdx = 0;
+      const TUTORIAL_STEPS = [
+        { title: "1/3 — Çıkarıcı & Bant", body: "Sayı yataklarının (1–4) üzerine Çık. koy, sonra Bant ile sürükleyip merkezdeki altın Hub'a bağla." },
+        { title: "2/3 — Köprü & Dağıtım", body: "İki düz bandı dik geçirince otomatik köprü kurulur ve sayılar karışmaz. Yandan bağlarsan sırayla birleşir, dallandırırsan eşit dağılır." },
+        { title: "3/3 — Makineler & Yükseltme", body: "Seviye atladıkça + × − ÷ açılır. Yerleştirirken döndür veya A⇄B değiştir; ⚡ panelinden hızları yükselt ve teslim hızını izle!" },
+      ];
 
       // =====================================================================
       // Sayısal Hücre Anahtarı & Yardımcılar
@@ -1592,9 +1906,111 @@
         return true;
       }
 
+      function pruneDeliveryEvents() {
+        const cutoff = simClockSec - RATE_WINDOW_SEC;
+        let idx = 0;
+        while (idx < deliveryEvents.length && deliveryEvents[idx].t < cutoff) idx++;
+        if (idx > 0) deliveryEvents.splice(0, idx);
+      }
+
+      /** Son 30 saniyelik pencereye göre hedef sayı veya tüm sayılar için /dk ve /sn hızlarını hesaplar */
+      function getDeliveryRates() {
+        pruneDeliveryEvents();
+        const spanSec = Math.max(5, Math.min(RATE_WINDOW_SEC, simClockSec || 5));
+        const counts = new Map();
+        for (let i = 0; i < deliveryEvents.length; i++) {
+          const v = deliveryEvents[i].v;
+          counts.set(v, (counts.get(v) || 0) + 1);
+        }
+        const rates = new Map();
+        for (const [v, c] of counts.entries()) {
+          rates.set(v, { count: c, perSec: c / spanSec, perMin: (c / spanSec) * 60 });
+        }
+        return rates;
+      }
+
+      function getTargetRatePerMin() {
+        const cfg = getLevelConfig(currentLevel);
+        const rates = getDeliveryRates();
+        const info = rates.get(cfg.target);
+        return info ? info.perMin : 0;
+      }
+
+      function updateRateHud() {
+        if (!hudRateEl) return;
+        const rpm = getTargetRatePerMin();
+        hudRateEl.textContent = `${Math.round(rpm)}/dk`;
+      }
+
+      function renderStatsPanel() {
+        if (!statsSummaryEl || !statsRatesListEl) return;
+        const cfg = getLevelConfig(currentLevel);
+        const rates = getDeliveryRates();
+        const targetInfo = rates.get(cfg.target);
+        const targetRpm = targetInfo ? targetInfo.perMin : 0;
+        const remaining = Math.max(0, cfg.count - levelDelivered);
+        const etaSec = targetInfo && targetInfo.perSec > 0 ? Math.ceil(remaining / targetInfo.perSec) : null;
+        const etaText = remaining === 0 ? "Tamam" : etaSec === null ? "—" : etaSec >= 60 ? `${Math.ceil(etaSec / 60)} dk` : `${etaSec} sn`;
+
+        statsSummaryEl.innerHTML = "";
+        const boxes = [
+          ["Hedef Hızı", `${Math.round(targetRpm)} /dk`],
+          ["Tahmini Süre", etaText],
+          ["Akıcılık (FPS)", `${Math.round(currentFps)} fps`],
+          ["Bant / Köprü", `${beltCells.size} / ${getBridgeCount()}`],
+          ["Çıkarıcı / Mak.", `${extractors.size} / ${processors.size}`],
+          ["Sim / Çizim", `${lastSimMs.toFixed(1)} / ${lastRenderMs.toFixed(1)} ms`],
+        ];
+        for (let i = 0; i < boxes.length; i++) {
+          const box = document.createElement("div");
+          box.className = "stat-box";
+          const lb = document.createElement("div");
+          lb.className = "stat-box__label";
+          lb.textContent = boxes[i][0];
+          const vl = document.createElement("div");
+          vl.className = "stat-box__val";
+          vl.textContent = boxes[i][1];
+          box.appendChild(lb);
+          box.appendChild(vl);
+          statsSummaryEl.appendChild(box);
+        }
+
+        statsRatesListEl.innerHTML = "";
+        const sorted = Array.from(rates.entries()).sort((a, b) => b[1].perMin - a[1].perMin);
+        if (sorted.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "font-size:12px;color:#94a3b8;padding:6px 2px;";
+          empty.textContent = "Henüz son 30 sn içinde teslimat yok. Hub'a sayı ulaştırın.";
+          statsRatesListEl.appendChild(empty);
+          return;
+        }
+        const maxRpm = Math.max(1, sorted[0][1].perMin);
+        for (let i = 0; i < sorted.length; i++) {
+          const [val, info] = sorted[i];
+          const row = document.createElement("div");
+          row.className = "rate-row";
+          const num = document.createElement("span");
+          num.className = "rate-row__num";
+          num.textContent = String(val);
+          const bar = document.createElement("div");
+          bar.className = "rate-row__bar";
+          const fill = document.createElement("div");
+          fill.className = "rate-row__fill";
+          fill.style.width = `${Math.min(100, (info.perMin / maxRpm) * 100).toFixed(1)}%`;
+          bar.appendChild(fill);
+          const txt = document.createElement("span");
+          txt.textContent = `${Math.round(info.perMin)}/dk (${info.perSec.toFixed(1)}/sn) • Stok:${hubBank.get(val) || 0}`;
+          row.appendChild(num);
+          row.appendChild(bar);
+          row.appendChild(txt);
+          statsRatesListEl.appendChild(row);
+        }
+      }
+
       function deliverToHub(value) {
         totalDelivered++;
         hubBank.set(value, (hubBank.get(value) || 0) + 1);
+        deliveryEvents.push({ t: simClockSec, v: value });
         const cfg = getLevelConfig(currentLevel);
         if (value === cfg.target) {
           levelDelivered++;
@@ -1611,8 +2027,16 @@
           updateGoalHud();
         }
         updateUpgradeBadge();
-        if (drawerBackdrop && !drawerBackdrop.hidden && sectionUpgrades && !sectionUpgrades.hidden) {
-          renderUpgradesPanel();
+        const now = performance.now();
+        if (drawerBackdrop && !drawerBackdrop.hidden) {
+          if (sectionUpgrades && !sectionUpgrades.hidden && now - lastUpgradeDomRefresh > 450) {
+            lastUpgradeDomRefresh = now;
+            renderUpgradesPanel();
+          }
+          if (sectionStats && !sectionStats.hidden && now - lastStatsDomRefresh > 450) {
+            lastStatsDomRefresh = now;
+            renderStatsPanel();
+          }
         }
       }
 
@@ -2526,6 +2950,7 @@
       }
 
       function stepSimulation(dt) {
+        simClockSec += dt;
         if (hubFlash > 0) hubFlash = Math.max(0, hubFlash - dt * 2.4);
         if (allTracks.length === 0 && processors.size === 0 && extractors.size === 0) return;
 
@@ -2725,6 +3150,10 @@
         }
         activeTool = activeTool === nextTool ? null : nextTool;
         if (!isRotatableTool(activeTool)) previewCell = null;
+        if (activeTool !== "select") {
+          selectionRect = null;
+          updateSelectUI();
+        }
         if (activeTool !== null) {
           inspectedProcessor = null;
           updateInspectorUI();
@@ -2733,7 +3162,7 @@
           if (btn) btn.setAttribute("aria-pressed", String(activeTool === toolName));
         }
         canvas.classList.toggle("is-tool-belt", activeTool === "belt");
-        canvas.classList.toggle("is-tool-proc", isRotatableTool(activeTool));
+        canvas.classList.toggle("is-tool-proc", isRotatableTool(activeTool) || activeTool === "select");
         canvas.classList.toggle("is-tool-eraser", activeTool === "eraser");
         updateRotateUI();
         requestRender();
@@ -2746,7 +3175,11 @@
       if (swapBtn) swapBtn.addEventListener("click", togglePlacementSwap);
       if (inspectorSwapBtn) {
         inspectorSwapBtn.addEventListener("click", () => {
-          if (inspectedProcessor) swapProcessorInputs(inspectedProcessor);
+          if (inspectedProcessor) {
+            pushUndo();
+            swapProcessorInputs(inspectedProcessor);
+            scheduleSave();
+          }
         });
       }
       if (inspectorClearBtn) {
@@ -2762,6 +3195,22 @@
         });
       }
       window.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) {
+          e.preventDefault();
+          undoLastAction();
+          return;
+        }
+        if (e.key === " " && !(drawerBackdrop && !drawerBackdrop.hidden)) {
+          e.preventDefault();
+          togglePause();
+          return;
+        }
+        if (e.key === "Escape") {
+          if (pasteBlueprint) cancelPasteBlueprint();
+          else if (selectionRect) { selectionRect = null; updateSelectUI(); requestRender(); }
+          else if (drawerBackdrop && !drawerBackdrop.hidden) closeDrawer();
+          return;
+        }
         if ((e.key === "r" || e.key === "R") && isRotatableTool(activeTool)) rotatePlacement();
         if ((e.key === "f" || e.key === "F") && isProcessorTool(activeTool)) togglePlacementSwap();
       });
@@ -2793,6 +3242,19 @@
       function frame(now) {
         rafId = null;
         const dt = lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, 0.05);
+        if (lastFrameTime !== null) {
+          fpsFrameCount++;
+          fpsAccumMs += Math.min(now - lastFrameTime, 250);
+          if (fpsAccumMs >= 500) {
+            currentFps = (fpsFrameCount * 1000) / fpsAccumMs;
+            fpsFrameCount = 0;
+            fpsAccumMs = 0;
+            updateRateHud();
+            if (drawerBackdrop && !drawerBackdrop.hidden && sectionStats && !sectionStats.hidden) {
+              renderStatsPanel();
+            }
+          }
+        }
         lastFrameTime = now;
 
         if (resetAnim) {
@@ -2811,18 +3273,24 @@
           }
         }
 
-        if (hasActiveSimulation()) {
-          if (dt > 0) stepSimulation(dt);
+        if (!isPaused && hasActiveSimulation()) {
+          if (dt > 0) {
+            const t0 = performance.now();
+            stepSimulation(dt);
+            lastSimMs = lastSimMs * 0.8 + (performance.now() - t0) * 0.2;
+          }
           needsRender = true;
         }
 
         if (needsRender) {
           needsRender = false;
+          const r0 = performance.now();
           render();
+          lastRenderMs = lastRenderMs * 0.8 + (performance.now() - r0) * 0.2;
           updateHud();
         }
 
-        if (resetAnim || hasActiveSimulation()) {
+        if (resetAnim || (!isPaused && hasActiveSimulation())) {
           rafId = window.requestAnimationFrame(frame);
         } else {
           lastFrameTime = null;
@@ -3678,6 +4146,63 @@
             { valid }
           );
         }
+
+        // Alan seçimi dikdörtgeni
+        if (selectionRect) {
+          const sx = (selectionRect.minX - camera.x) * scale + halfW;
+          const sy = (selectionRect.minY - camera.y) * scale + halfH;
+          const sw = (selectionRect.maxX - selectionRect.minX + 1) * scale;
+          const sh = (selectionRect.maxY - selectionRect.minY + 1) * scale;
+          ctx.save();
+          ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+          ctx.fillRect(sx, sy, sw, sh);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([7, 5]);
+          ctx.strokeRect(sx + 1, sy + 1, sw - 2, sh - 2);
+          ctx.restore();
+        }
+
+        // Kopyala / Taşı hayalet önizlemesi
+        if (pasteBlueprint) {
+          const ox = pasteBlueprint.anchorX;
+          const oy = pasteBlueprint.anchorY;
+          const bx = (ox - camera.x) * scale + halfW;
+          const by = (oy - camera.y) * scale + halfH;
+          ctx.save();
+          ctx.fillStyle = "rgba(16, 185, 129, 0.1)";
+          ctx.fillRect(bx, by, pasteBlueprint.w * scale, pasteBlueprint.h * scale);
+          ctx.strokeStyle = "#10b981";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(bx + 1, by + 1, pasteBlueprint.w * scale - 2, pasteBlueprint.h * scale - 2);
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 0.72;
+          for (let i = 0; i < pasteBlueprint.belts.length; i++) {
+            const b = pasteBlueprint.belts[i];
+            const bsx = (ox + b.dx - camera.x) * scale + halfW;
+            const bsy = (oy + b.dy - camera.y) * scale + halfH;
+            for (let t = 0; t < b.tracks.length; t++) {
+              const tr = b.tracks[t];
+              drawBeltSegment(bsx, bsy, OPPOSITE_DIR[tr.dir], tr.dir, scale, "#0f766e", "#10b981", "#ecfdf5", false);
+            }
+          }
+          for (let i = 0; i < pasteBlueprint.exts.length; i++) {
+            const e = pasteBlueprint.exts[i];
+            renderExtractor({ x: ox + e.dx, y: oy + e.dy, dir: e.dir, value: getSourceAt(ox + e.dx, oy + e.dy) }, scale, halfW, halfH, {
+              valid: canPlaceExtractor(ox + e.dx, oy + e.dy),
+            });
+          }
+          for (let i = 0; i < pasteBlueprint.procs.length; i++) {
+            const p = pasteBlueprint.procs[i];
+            const fp = getProcessorFootprint(ox + p.dx, oy + p.dy, p.dir);
+            renderProcessor(
+              { op: p.op, x: fp.ax, y: fp.ay, bx: fp.bx, by: fp.by, dir: p.dir, swapped: p.swapped, slotA: null, slotB: null, stalled: false, errorFlash: 0 },
+              scale, halfW, halfH, { valid: canPlaceProcessor(fp.ax, fp.ay, p.dir) }
+            );
+          }
+          ctx.restore();
+        }
       }
 
       let lastHudX = "";
@@ -3780,6 +4305,25 @@
         activePointers.set(e.pointerId, { x: pt.x, y: pt.y, forcePan });
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 
+        if (activePointers.size === 1 && !forcePan && pasteBlueprint) {
+          pinchState = null;
+          panState = null;
+          const startCell = screenToCell(pt.x, pt.y);
+          toolDragState = {
+            pointerId: e.pointerId,
+            tool: "paste-move",
+            startX: pt.x,
+            startY: pt.y,
+            lastCell: startCell,
+            origAnchorX: pasteBlueprint.anchorX,
+            origAnchorY: pasteBlueprint.anchorY,
+            committed: false,
+            lastStepDir: -1,
+            eraseAxis: null,
+          };
+          return;
+        }
+
         if (activePointers.size === 1 && !forcePan && activeTool !== null) {
           pinchState = null;
           panState = null;
@@ -3790,11 +4334,17 @@
             startX: pt.x,
             startY: pt.y,
             lastCell: startCell,
+            startCell,
             committed: false,
             lastStepDir: -1,
             eraseAxis: null,
+            undoPushed: false,
           };
-          if (isRotatableTool(activeTool)) {
+          if (activeTool === "select") {
+            selectionRect = { minX: startCell.x, maxX: startCell.x, minY: startCell.y, maxY: startCell.y };
+            updateSelectUI();
+            requestRender();
+          } else if (isRotatableTool(activeTool)) {
             previewCell = startCell;
             requestRender();
           }
@@ -3809,7 +4359,7 @@
         const entry = activePointers.get(e.pointerId);
 
         if (!entry) {
-          if (e.pointerType === "mouse" && isRotatableTool(activeTool)) {
+          if (e.pointerType === "mouse" && isRotatableTool(activeTool) && !pasteBlueprint) {
             const cell = screenToCell(pt.x, pt.y);
             if (!previewCell || previewCell.x !== cell.x || previewCell.y !== cell.y) {
               previewCell = cell;
@@ -3838,6 +4388,35 @@
           const movedDist = Math.hypot(pt.x - toolDragState.startX, pt.y - toolDragState.startY);
           const changedCell = currCell.x !== toolDragState.lastCell.x || currCell.y !== toolDragState.lastCell.y;
 
+          if (toolDragState.tool === "paste-move" && pasteBlueprint) {
+            if (changedCell) {
+              pasteBlueprint.anchorX = toolDragState.origAnchorX + (currCell.x - toolDragState.startCell?.x || (currCell.x - toolDragState.lastCell.x));
+              pasteBlueprint.anchorY = toolDragState.origAnchorY + (currCell.y - toolDragState.startCell?.y || (currCell.y - toolDragState.lastCell.y));
+              // Use accurate delta from drag start
+              const sc = screenToCell(toolDragState.startX, toolDragState.startY);
+              pasteBlueprint.anchorX = toolDragState.origAnchorX + (currCell.x - sc.x);
+              pasteBlueprint.anchorY = toolDragState.origAnchorY + (currCell.y - sc.y);
+              toolDragState.lastCell = currCell;
+              requestRender();
+            }
+            return;
+          }
+
+          if (toolDragState.tool === "select") {
+            if (changedCell && toolDragState.startCell) {
+              selectionRect = {
+                minX: Math.min(toolDragState.startCell.x, currCell.x),
+                maxX: Math.max(toolDragState.startCell.x, currCell.x),
+                minY: Math.min(toolDragState.startCell.y, currCell.y),
+                maxY: Math.max(toolDragState.startCell.y, currCell.y),
+              };
+              toolDragState.lastCell = currCell;
+              updateSelectUI();
+              requestRender();
+            }
+            return;
+          }
+
           if (isRotatableTool(toolDragState.tool)) {
             if (changedCell) {
               toolDragState.lastCell = currCell;
@@ -3850,8 +4429,10 @@
           if (!toolDragState.committed) {
             if (toolDragState.tool === "belt" && changedCell) {
               toolDragState.committed = true;
+              if (!toolDragState.undoPushed) { pushUndo(); toolDragState.undoPushed = true; }
             } else if (toolDragState.tool === "eraser" && (changedCell || movedDist >= CONFIG.DRAG_COMMIT_PX)) {
               toolDragState.committed = true;
+              if (!toolDragState.undoPushed) { pushUndo(); toolDragState.undoPushed = true; }
               if (changedCell) {
                 const dx = Math.abs(currCell.x - toolDragState.lastCell.x);
                 const dy = Math.abs(currCell.y - toolDragState.lastCell.y);
@@ -3900,8 +4481,7 @@
         if (!activePointers.has(e.pointerId)) return;
         const pt = getCanvasPoint(e.clientX, e.clientY);
 
-        // Nötr modda kısa dokunuşla bir makineyi seç / denetle (durma nedeni + A⇄B değiştir)
-        if (!isCancel && activeTool === null && panState && panState.pointerId === e.pointerId && !pinchState) {
+        if (!isCancel && activeTool === null && !pasteBlueprint && panState && panState.pointerId === e.pointerId && !pinchState) {
           const moved = Math.hypot(pt.x - panState.startScreenX, pt.y - panState.startScreenY);
           if (moved < 8) {
             const cell = screenToCell(pt.x, pt.y);
@@ -3914,23 +4494,40 @@
 
         if (!isCancel && toolDragState && toolDragState.pointerId === e.pointerId) {
           const { x, y } = toolDragState.lastCell;
-          if (toolDragState.tool === "extractor") {
-            const placed = placeExtractor(x, y, placementDir);
-            if (!placed) showHint("Çıkarıcı yalnızca sayı yatağına kurulur");
-            else scheduleSave();
+          if (toolDragState.tool === "select") {
+            updateSelectUI();
+            requestRender();
+          } else if (toolDragState.tool === "paste-move") {
+            requestRender();
+          } else if (toolDragState.tool === "extractor") {
+            if (canPlaceExtractor(x, y)) {
+              pushUndo();
+              placeExtractor(x, y, placementDir);
+              scheduleSave();
+            } else {
+              showHint("Çıkarıcı yalnızca sayı yatağına kurulur");
+            }
             if (e.pointerType !== "mouse") previewCell = null;
             requestRender();
           } else if (isProcessorTool(toolDragState.tool)) {
-            if (placeProcessor(toolDragState.tool, x, y, placementDir, placementSwapped)) {
+            if (canPlaceProcessor(x, y, placementDir)) {
+              pushUndo();
+              placeProcessor(toolDragState.tool, x, y, placementDir, placementSwapped);
               scheduleSave();
             }
             if (e.pointerType !== "mouse") previewCell = null;
             requestRender();
           } else if (!toolDragState.committed) {
             if (toolDragState.tool === "belt") {
+              pushUndo();
               if (placeSmartSingleBelt(x, y)) scheduleSave();
+              else undoStack.pop();
+              updateUndoUI();
             } else if (toolDragState.tool === "eraser") {
+              pushUndo();
               if (eraseAt(x, y, null)) scheduleSave();
+              else undoStack.pop();
+              updateUndoUI();
             }
           } else {
             scheduleSave();
@@ -4211,16 +4808,339 @@
         upgrades.machine = 1;
         tutorialSeen = false;
         lastSavedAt = 0;
+        isPaused = false;
+        undoStack.length = 0;
+        simClockSec = 0;
+        deliveryEvents.length = 0;
+        selectionRect = null;
+        pasteBlueprint = null;
         setActiveTool(null);
         updateToolLocksUI();
         updateGoalHud();
         updateUpgradeBadge();
+        updateUndoUI();
+        updatePauseUI();
+        updateSelectUI();
+        updateRateHud();
         updateInspectorUI();
         updateSaveStatusText();
         if (resetConfirmBox) resetConfirmBox.hidden = true;
         if (drawerBackdrop) drawerBackdrop.hidden = true;
         showHint("Fabrika sıfırlandı", 2000);
         requestRender();
+      }
+
+      // =====================================================================
+      // Aşama 5: Geri Al, Duraklat, Alan Seçimi (Kopyala/Taşı/Sil) ve Öğretici
+      // =====================================================================
+      function captureStructureSnapshot() {
+        const b = [];
+        for (const cell of beltCells.values()) {
+          b.push([cell.x, cell.y, cell.tracks.map((t) => ({ d: t.dir, f: t.fromDir }))]);
+        }
+        const ex = [];
+        for (const ext of extractors.values()) {
+          ex.push([ext.x, ext.y, ext.dir, ext.value]);
+        }
+        const pr = [];
+        for (const p of processors.values()) {
+          pr.push([p.op, p.x, p.y, p.dir, p.swapped ? 1 : 0]);
+        }
+        return { b, ex, pr };
+      }
+
+      function restoreStructureSnapshot(snap) {
+        beltCells.clear();
+        allTracks.length = 0;
+        extractors.clear();
+        processors.clear();
+        processorCells.clear();
+        inspectedProcessor = null;
+        nextProcessorId = 1;
+
+        for (let i = 0; i < snap.b.length; i++) {
+          const [bx, by, trs] = snap.b[i];
+          if (isHubCell(bx, by)) continue;
+          const tracks = trs.map((rt) => {
+            const tr = createTrack(bx, by, rt.d);
+            tr.fromDir = rt.f !== undefined ? rt.f : OPPOSITE_DIR[rt.d];
+            return tr;
+          });
+          beltCells.set(cellKey(bx, by), { x: bx, y: by, tracks });
+        }
+        rebuildTrackList();
+
+        for (let i = 0; i < snap.ex.length; i++) {
+          const [ex, ey, ed, ev] = snap.ex[i];
+          if (isHubCell(ex, ey) || getSourceAt(ex, ey) <= 0) continue;
+          extractors.set(cellKey(ex, ey), { x: ex, y: ey, dir: ed, value: ev || getSourceAt(ex, ey), timer: 0.15, output: null });
+        }
+
+        for (let i = 0; i < snap.pr.length; i++) {
+          const [op, px, py, pd, sw] = snap.pr[i];
+          placeProcessor(op, px, py, pd, Boolean(sw));
+        }
+
+        updateInspectorUI();
+        scheduleSave();
+        requestRender();
+      }
+
+      function updateUndoUI() {
+        if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+      }
+
+      function pushUndo() {
+        undoStack.push(captureStructureSnapshot());
+        if (undoStack.length > MAX_UNDO) undoStack.shift();
+        updateUndoUI();
+      }
+
+      function undoLastAction() {
+        if (undoStack.length === 0) return false;
+        const snap = undoStack.pop();
+        restoreStructureSnapshot(snap);
+        updateUndoUI();
+        showHint("Son işlem geri alındı", 1400);
+        return true;
+      }
+
+      function updatePauseUI() {
+        if (pauseBtn) {
+          pauseBtn.setAttribute("aria-pressed", String(isPaused));
+          pauseBtn.setAttribute("aria-label", isPaused ? "Devam et" : "Duraklat");
+          if (pauseBtn.classList && pauseBtn.classList.toggle) pauseBtn.classList.toggle("is-paused", isPaused);
+        }
+        if (pauseIconSvg) {
+          pauseIconSvg.innerHTML = isPaused
+            ? '<polygon points="6 4 20 12 6 20 6 4"></polygon>'
+            : '<line x1="9" y1="5" x2="9" y2="19"></line><line x1="15" y1="5" x2="15" y2="19"></line>';
+        }
+        if (pausePill) pausePill.hidden = !isPaused;
+      }
+
+      function togglePause() {
+        isPaused = !isPaused;
+        updatePauseUI();
+        if (!isPaused) requestRender();
+        return isPaused;
+      }
+
+      function getSelectionContents(rect) {
+        const beltsIn = [];
+        const extsIn = [];
+        const procsIn = [];
+        const seenProcs = new Set();
+        if (!rect) return { beltsIn, extsIn, procsIn, total: 0 };
+
+        for (const cell of beltCells.values()) {
+          if (cell.x >= rect.minX && cell.x <= rect.maxX && cell.y >= rect.minY && cell.y <= rect.maxY) {
+            beltsIn.push(cell);
+          }
+        }
+        for (const ext of extractors.values()) {
+          if (ext.x >= rect.minX && ext.x <= rect.maxX && ext.y >= rect.minY && ext.y <= rect.maxY) {
+            extsIn.push(ext);
+          }
+        }
+        for (const p of processors.values()) {
+          const hitA = p.x >= rect.minX && p.x <= rect.maxX && p.y >= rect.minY && p.y <= rect.maxY;
+          const hitB = p.bx >= rect.minX && p.bx <= rect.maxX && p.by >= rect.minY && p.by <= rect.maxY;
+          if ((hitA || hitB) && !seenProcs.has(p.id)) {
+            seenProcs.add(p.id);
+            procsIn.push(p);
+          }
+        }
+        return { beltsIn, extsIn, procsIn, total: beltsIn.length + extsIn.length + procsIn.length };
+      }
+
+      function updateSelectUI() {
+        if (selectBar) {
+          if (!selectionRect || pasteBlueprint) {
+            selectBar.hidden = true;
+          } else {
+            const { total } = getSelectionContents(selectionRect);
+            selectBar.hidden = false;
+            if (selectCountEl) selectCountEl.textContent = `${total} parça`;
+            if (selectCopyBtn) selectCopyBtn.disabled = total === 0;
+            if (selectMoveBtn) selectMoveBtn.disabled = total === 0;
+            if (selectDeleteBtn) selectDeleteBtn.disabled = total === 0;
+          }
+        }
+        if (pasteBar) {
+          pasteBar.hidden = !pasteBlueprint;
+          if (pasteBlueprint) {
+            if (pasteLabelEl) pasteLabelEl.textContent = pasteBlueprint.mode === "move" ? "Taşımak için sürükle" : "Yapıştırmak için sürükle";
+            if (pasteConfirmBtn) pasteConfirmBtn.textContent = pasteBlueprint.mode === "move" ? "Bırak ✓" : "Yapıştır ✓";
+          }
+        }
+      }
+
+      function buildBlueprintFromRect(rect, mode) {
+        const { beltsIn, extsIn, procsIn, total } = getSelectionContents(rect);
+        if (total === 0) return null;
+        return {
+          mode,
+          anchorX: rect.minX,
+          anchorY: rect.minY,
+          w: rect.maxX - rect.minX + 1,
+          h: rect.maxY - rect.minY + 1,
+          belts: beltsIn.map((c) => ({
+            dx: c.x - rect.minX,
+            dy: c.y - rect.minY,
+            tracks: c.tracks.map((t) => ({ dir: t.dir, fromDir: t.fromDir })),
+          })),
+          exts: extsIn.map((e) => ({ dx: e.x - rect.minX, dy: e.y - rect.minY, dir: e.dir, value: e.value })),
+          procs: procsIn.map((p) => ({ op: p.op, dx: p.x - rect.minX, dy: p.y - rect.minY, dir: p.dir, swapped: p.swapped })),
+          backupSnapshot: mode === "move" ? captureStructureSnapshot() : null,
+        };
+      }
+
+      function deleteSelectionArea(recordUndo = true) {
+        if (!selectionRect) return 0;
+        const { beltsIn, extsIn, procsIn, total } = getSelectionContents(selectionRect);
+        if (total === 0) return 0;
+        if (recordUndo) pushUndo();
+        for (let i = 0; i < beltsIn.length; i++) {
+          beltCells.delete(cellKey(beltsIn[i].x, beltsIn[i].y));
+        }
+        rebuildTrackList();
+        for (let i = 0; i < extsIn.length; i++) {
+          extractors.delete(cellKey(extsIn[i].x, extsIn[i].y));
+        }
+        for (let i = 0; i < procsIn.length; i++) {
+          removeProcessor(procsIn[i]);
+        }
+        selectionRect = null;
+        updateSelectUI();
+        scheduleSave();
+        requestRender();
+        return total;
+      }
+
+      function startCopySelection() {
+        if (!selectionRect) return;
+        const bp = buildBlueprintFromRect(selectionRect, "copy");
+        if (!bp) return;
+        bp.anchorX += 1;
+        bp.anchorY += 1;
+        pasteBlueprint = bp;
+        selectionRect = null;
+        updateSelectUI();
+        requestRender();
+      }
+
+      function startMoveSelection() {
+        if (!selectionRect) return;
+        const bp = buildBlueprintFromRect(selectionRect, "move");
+        if (!bp) return;
+        pushUndo();
+        deleteSelectionArea(false);
+        pasteBlueprint = bp;
+        updateSelectUI();
+        requestRender();
+      }
+
+      function confirmPasteBlueprint() {
+        if (!pasteBlueprint) return 0;
+        const bp = pasteBlueprint;
+        if (bp.mode === "copy") pushUndo();
+        let placedCount = 0;
+        const ox = bp.anchorX;
+        const oy = bp.anchorY;
+
+        for (let i = 0; i < bp.belts.length; i++) {
+          const b = bp.belts[i];
+          const gx = ox + b.dx;
+          const gy = oy + b.dy;
+          if (isHubCell(gx, gy) || getSourceAt(gx, gy) > 0 || extractors.has(cellKey(gx, gy)) || getProcessorCellAt(gx, gy)) continue;
+          const tracks = b.tracks.map((tr) => {
+            const nt = createTrack(gx, gy, tr.dir);
+            nt.fromDir = tr.fromDir !== undefined ? tr.fromDir : OPPOSITE_DIR[tr.dir];
+            return nt;
+          });
+          beltCells.set(cellKey(gx, gy), { x: gx, y: gy, tracks });
+          placedCount++;
+        }
+        rebuildTrackList();
+
+        for (let i = 0; i < bp.exts.length; i++) {
+          const e = bp.exts[i];
+          if (placeExtractor(ox + e.dx, oy + e.dy, e.dir)) placedCount++;
+        }
+        for (let i = 0; i < bp.procs.length; i++) {
+          const p = bp.procs[i];
+          if (placeProcessor(p.op, ox + p.dx, oy + p.dy, p.dir, p.swapped)) placedCount++;
+        }
+
+        pasteBlueprint = null;
+        updateSelectUI();
+        scheduleSave();
+        requestRender();
+        showHint(`${placedCount} parça yerleştirildi`, 1500);
+        return placedCount;
+      }
+
+      function cancelPasteBlueprint() {
+        if (!pasteBlueprint) return;
+        if (pasteBlueprint.mode === "move" && pasteBlueprint.backupSnapshot) {
+          restoreStructureSnapshot(pasteBlueprint.backupSnapshot);
+          undoStack.pop();
+          updateUndoUI();
+        }
+        pasteBlueprint = null;
+        updateSelectUI();
+        requestRender();
+      }
+
+      // Kısa 3 adımlı Türkçe öğretici
+      function renderTutorialStep() {
+        if (!tutorialCard || !tutorialStepEl || !tutorialTextEl) return;
+        const step = TUTORIAL_STEPS[clamp(tutorialStepIdx, 0, TUTORIAL_STEPS.length - 1)];
+        tutorialStepEl.textContent = step.title;
+        tutorialTextEl.textContent = step.body;
+        if (tutorialNextBtn) tutorialNextBtn.textContent = tutorialStepIdx >= TUTORIAL_STEPS.length - 1 ? "Başla" : "İleri";
+      }
+
+      function openTutorial() {
+        tutorialStepIdx = 0;
+        renderTutorialStep();
+        if (tutorialCard) tutorialCard.hidden = false;
+      }
+
+      function dismissTutorial() {
+        tutorialSeen = true;
+        if (tutorialCard) tutorialCard.hidden = true;
+        scheduleSave();
+      }
+
+      if (undoBtn) undoBtn.addEventListener("click", undoLastAction);
+      if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
+      if (selectCopyBtn) selectCopyBtn.addEventListener("click", startCopySelection);
+      if (selectMoveBtn) selectMoveBtn.addEventListener("click", startMoveSelection);
+      if (selectDeleteBtn) selectDeleteBtn.addEventListener("click", () => {
+        const n = deleteSelectionArea(true);
+        if (n > 0) showHint(`${n} parça silindi`, 1400);
+      });
+      if (selectCancelBtn) selectCancelBtn.addEventListener("click", () => {
+        selectionRect = null;
+        updateSelectUI();
+        requestRender();
+      });
+      if (pasteConfirmBtn) pasteConfirmBtn.addEventListener("click", confirmPasteBlueprint);
+      if (pasteCancelBtn) pasteCancelBtn.addEventListener("click", cancelPasteBlueprint);
+      if (tutorialSkipBtn) tutorialSkipBtn.addEventListener("click", dismissTutorial);
+      if (tutorialNextBtn) {
+        tutorialNextBtn.addEventListener("click", () => {
+          if (tutorialStepIdx >= TUTORIAL_STEPS.length - 1) dismissTutorial();
+          else { tutorialStepIdx++; renderTutorialStep(); }
+        });
+      }
+      if (showTutorialBtn) {
+        showTutorialBtn.addEventListener("click", () => {
+          closeDrawer();
+          openTutorial();
+        });
       }
 
       // Panel / Sekme / Sıfırlama Etkileşimleri
@@ -4238,12 +5158,16 @@
 
       function switchDrawerTab(tab) {
         const isUpg = tab === "upgrades";
+        const isStats = tab === "stats";
         const isSet = tab === "settings";
         if (tabUpgradesBtn) tabUpgradesBtn.setAttribute("aria-selected", String(isUpg));
+        if (tabStatsBtn) tabStatsBtn.setAttribute("aria-selected", String(isStats));
         if (tabSettingsBtn) tabSettingsBtn.setAttribute("aria-selected", String(isSet));
         if (sectionUpgrades) sectionUpgrades.hidden = !isUpg;
+        if (sectionStats) sectionStats.hidden = !isStats;
         if (sectionSettings) sectionSettings.hidden = !isSet;
         if (isUpg) renderUpgradesPanel();
+        if (isStats) renderStatsPanel();
         if (isSet) updateSaveStatusText();
       }
 
@@ -4255,6 +5179,7 @@
         });
       }
       if (tabUpgradesBtn) tabUpgradesBtn.addEventListener("click", () => switchDrawerTab("upgrades"));
+      if (tabStatsBtn) tabStatsBtn.addEventListener("click", () => switchDrawerTab("stats"));
       if (tabSettingsBtn) tabSettingsBtn.addEventListener("click", () => switchDrawerTab("settings"));
       if (saveNowBtn) saveNowBtn.addEventListener("click", () => { if (saveGame()) showHint("Oyun kaydedildi", 1600); });
       if (resetGameBtn) resetGameBtn.addEventListener("click", () => { if (resetConfirmBox) resetConfirmBox.hidden = false; });
@@ -4281,7 +5206,11 @@
       updateToolLocksUI();
       updateGoalHud();
       updateUpgradeBadge();
+      updateUndoUI();
+      updatePauseUI();
+      updateSelectUI();
       loadGame();
+      if (!tutorialSeen) openTutorial();
       requestRender();
 
       // Test ve inceleme API'si
@@ -4305,6 +5234,26 @@
         loadGame,
         resetGame,
         serializeState,
+        // Stage 5 API
+        pushUndo,
+        undoLastAction,
+        getUndoDepth: () => undoStack.length,
+        togglePause,
+        isPaused: () => isPaused,
+        getDeliveryRates: () => Object.fromEntries(getDeliveryRates()),
+        getTargetRatePerMin,
+        setSelectionRect: (r) => { selectionRect = r; updateSelectUI(); requestRender(); },
+        getSelectionRect: () => selectionRect,
+        startCopySelection,
+        startMoveSelection,
+        deleteSelectionArea,
+        confirmPasteBlueprint,
+        cancelPasteBlueprint,
+        getPasteBlueprint: () => pasteBlueprint,
+        setPasteAnchor: (x, y) => { if (pasteBlueprint) { pasteBlueprint.anchorX = x; pasteBlueprint.anchorY = y; requestRender(); } },
+        openTutorial,
+        dismissTutorial,
+        isTutorialSeen: () => tutorialSeen,
         isHubCell,
         isToolUnlocked,
         deliverToHub,
