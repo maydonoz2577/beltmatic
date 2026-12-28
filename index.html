@@ -1606,7 +1606,7 @@
           <polyline points="21 3 21 9 15 9"></polyline>
         </svg>
         <span>Döndür</span>
-        <span id="rotate-dir-badge" class="rotate-btn__dir" aria-hidden="true">↑</span>
+        <span id="rotate-dir-badge" class="rotate-btn__dir" aria-hidden="true">↗</span>
       </button>
 
       <button id="swap-btn" class="rotate-btn swap-btn" type="button" aria-pressed="false" aria-label="A ve B girişlerini yer değiştir" hidden>
@@ -1697,6 +1697,11 @@
 
       const CONFIG = {
         CELL_SIZE: 48,
+        ISO_HALF_W: 0.62,
+        ISO_HALF_H: 0.36,
+        ISO_ELEV: 0.56,
+        BELT_Z: 0.16,
+        BRIDGE_Z: 0.54,
         CHUNK_CELLS: 8,
         MIN_ZOOM: 0.2,
         MAX_ZOOM: 4.0,
@@ -1864,10 +1869,10 @@
       const PROCESSOR_TOOLS = new Set(["add", "sub", "mul", "div"]);
 
       const DIRS = [
-        { dx: 0, dy: -1, ex: 0.5, ey: 0.0, arrow: "↑" },
-        { dx: 1, dy: 0, ex: 1.0, ey: 0.5, arrow: "→" },
-        { dx: 0, dy: 1, ex: 0.5, ey: 1.0, arrow: "↓" },
-        { dx: -1, dy: 0, ex: 0.0, ey: 0.5, arrow: "←" },
+        { dx: 0, dy: -1, ex: 0.5, ey: 0.0, arrow: "↗" },
+        { dx: 1, dy: 0, ex: 1.0, ey: 0.5, arrow: "↘" },
+        { dx: 0, dy: 1, ex: 0.5, ey: 1.0, arrow: "↙" },
+        { dx: -1, dy: 0, ex: 0.0, ey: 0.5, arrow: "↖" },
       ];
       const OPPOSITE_DIR = [2, 3, 0, 1];
 
@@ -1995,7 +2000,7 @@
           reducedMotionBtn.textContent = reducedMotion ? "Açık" : "Kapalı";
         }
         if (reducedMotion) hubDeliveryPulses.length = 0;
-        if (persist && typeof IS_BENCH_MODE !== "undefined" && !IS_BENCH_MODE) {
+        if (persist && typeof IS_SANDBOX_MODE !== "undefined" && !IS_SANDBOX_MODE) {
           scheduleSave();
         }
         if (typeof requestRender === "function") requestRender();
@@ -2084,25 +2089,62 @@
 
       const camera = { x: 0, y: 0, zoom: 1 };
 
-      function screenToWorld(sx, sy) {
+      function isoX(wx, wy, hw, halfW) {
+        return halfW + ((wx - camera.x) - (wy - camera.y)) * hw;
+      }
+
+      function isoY(wx, wy, wz, hh, elev, halfH) {
+        return halfH + ((wx - camera.x) + (wy - camera.y)) * hh - wz * elev;
+      }
+
+      function tileToScreen(wx, wy, wz = 0) {
         const scale = CONFIG.CELL_SIZE * camera.zoom;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
         return {
-          x: camera.x + (sx - viewport.width * 0.5) / scale,
-          y: camera.y + (sy - viewport.height * 0.5) / scale,
+          x: isoX(wx, wy, hw, viewport.width * 0.5),
+          y: isoY(wx, wy, wz, hh, elev, viewport.height * 0.5),
         };
       }
 
-      function worldToScreen(wx, wy) {
+      function screenToTile(sx, sy) {
         const scale = CONFIG.CELL_SIZE * camera.zoom;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const ux = (sx - viewport.width * 0.5) / hw;
+        const uy = (sy - viewport.height * 0.5) / hh;
         return {
-          x: (wx - camera.x) * scale + viewport.width * 0.5,
-          y: (wy - camera.y) * scale + viewport.height * 0.5,
+          x: camera.x + (ux + uy) * 0.5,
+          y: camera.y + (uy - ux) * 0.5,
         };
+      }
+
+      function screenToWorld(sx, sy) {
+        return screenToTile(sx, sy);
+      }
+
+      function worldToScreen(wx, wy, wz = 0) {
+        return tileToScreen(wx, wy, wz);
       }
 
       function screenToCell(sx, sy) {
-        const w = screenToWorld(sx, sy);
+        const w = screenToTile(sx, sy);
         return { x: Math.floor(w.x), y: Math.floor(w.y) };
+      }
+
+      function getVisibleWorldBounds(width, height, scale) {
+        const yPad = scale * CONFIG.ISO_ELEV * 1.4;
+        const c0 = screenToTile(0, 0);
+        const c1 = screenToTile(width, 0);
+        const c2 = screenToTile(width, height + yPad);
+        const c3 = screenToTile(0, height + yPad);
+        return {
+          minX: Math.floor(Math.min(c0.x, c1.x, c2.x, c3.x)) - 2,
+          maxX: Math.ceil(Math.max(c0.x, c1.x, c2.x, c3.x)) + 2,
+          minY: Math.floor(Math.min(c0.y, c1.y, c2.y, c3.y)) - 2,
+          maxY: Math.ceil(Math.max(c0.y, c1.y, c2.y, c3.y)) + 2,
+        };
       }
 
       let hintTimer = null;
@@ -4264,129 +4306,545 @@
         return { lx, ly, angle: Math.atan2(dy, dx) };
       }
 
-      function drawBeltSegment(sx, sy, fromDir, toDir, scale, railColor, trackColor, chevColor, drawChevrons, animPhase = beltAnimPhase, isBlocked = false) {
+      // =====================================================================
+      // 2.5D İzometrik Geometri Primitifleri, Işıklandırma & Sprite Önbelleği
+      // Ortak ışık yönü: Sol-Üst (Üst=1.0x, Sol-Ön=0.72x, Sağ-Ön=0.48x)
+      // =====================================================================
+      function shadeHex(hex, mult) {
+        if (!hex || hex[0] !== "#" || (hex.length !== 7 && hex.length !== 4)) return hex;
+        let r, g, b;
+        if (hex.length === 7) {
+          r = parseInt(hex.slice(1, 3), 16);
+          g = parseInt(hex.slice(3, 5), 16);
+          b = parseInt(hex.slice(5, 7), 16);
+        } else {
+          r = parseInt(hex[1] + hex[1], 16);
+          g = parseInt(hex[2] + hex[2], 16);
+          b = parseInt(hex[3] + hex[3], 16);
+        }
+        r = clamp(Math.round(r * mult), 0, 255);
+        g = clamp(Math.round(g * mult), 0, 255);
+        b = clamp(Math.round(b * mult), 0, 255);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      const shadedColorCache = new Map();
+      function getShaded(hex, mult) {
+        const key = `${hex}_${Math.round(mult * 100)}`;
+        let out = shadedColorCache.get(key);
+        if (!out) {
+          out = shadeHex(hex, mult);
+          shadedColorCache.set(key, out);
+        }
+        return out;
+      }
+
+      function drawIsoQuad(x0, y0, x1, y1, z, fill, stroke, lineW, hw, hh, elev, halfW, halfH) {
+        const ax = isoX(x0, y0, hw, halfW), ay = isoY(x0, y0, z, hh, elev, halfH);
+        const bx = isoX(x1, y0, hw, halfW), by = isoY(x1, y0, z, hh, elev, halfH);
+        const cx = isoX(x1, y1, hw, halfW), cy = isoY(x1, y1, z, hh, elev, halfH);
+        const dx = isoX(x0, y1, hw, halfW), dy = isoY(x0, y1, z, hh, elev, halfH);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(dx, dy);
+        ctx.closePath();
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke && lineW > 0) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+        }
+      }
+
+      function drawIsoBox(x0, y0, x1, y1, z0, z1, topCol, leftCol, rightCol, strokeCol, lineW, hw, hh, elev, halfW, halfH, drawRim = true) {
+        // Üst köşeler (z1)
+        const nX = isoX(x0, y0, hw, halfW), nY = isoY(x0, y0, z1, hh, elev, halfH);
+        const eX = isoX(x1, y0, hw, halfW), eY = isoY(x1, y0, z1, hh, elev, halfH);
+        const sX = isoX(x1, y1, hw, halfW), sY = isoY(x1, y1, z1, hh, elev, halfH);
+        const wX = isoX(x0, y1, hw, halfW), wY = isoY(x0, y1, z1, hh, elev, halfH);
+        // Alt düşüş (ekstrüzyon)
+        const dz = (z1 - z0) * elev;
+
+        // Sol-Ön yüz (y = y1): orta ışık
+        ctx.beginPath();
+        ctx.moveTo(wX, wY);
+        ctx.lineTo(sX, sY);
+        ctx.lineTo(sX, sY + dz);
+        ctx.lineTo(wX, wY + dz);
+        ctx.closePath();
+        ctx.fillStyle = leftCol;
+        ctx.fill();
+        if (strokeCol && lineW > 0) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+        }
+
+        // Sağ-Ön yüz (x = x1): derin gölge
+        ctx.beginPath();
+        ctx.moveTo(sX, sY);
+        ctx.lineTo(eX, eY);
+        ctx.lineTo(eX, eY + dz);
+        ctx.lineTo(sX, sY + dz);
+        ctx.closePath();
+        ctx.fillStyle = rightCol;
+        ctx.fill();
+        if (strokeCol && lineW > 0) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+        }
+
+        // Üst yüz (z = z1): en parlak
+        ctx.beginPath();
+        ctx.moveTo(nX, nY);
+        ctx.lineTo(eX, eY);
+        ctx.lineTo(sX, sY);
+        ctx.lineTo(wX, wY);
+        ctx.closePath();
+        ctx.fillStyle = topCol;
+        ctx.fill();
+        if (strokeCol && lineW > 0) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+        }
+
+        // Sol-üst ışık yansıma kenarı
+        if (drawRim && hw >= 15) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+          ctx.lineWidth = Math.max(0.9, lineW * 0.85);
+          ctx.beginPath();
+          ctx.moveTo(wX, wY);
+          ctx.lineTo(nX, nY);
+          ctx.lineTo(eX, eY);
+          ctx.stroke();
+        }
+      }
+
+      function drawIsoCylinder(cx, cy, r, z0, z1, topCol, sideCol, darkSideCol, strokeCol, lineW, hw, hh, elev, halfW, halfH) {
+        const sx = isoX(cx, cy, hw, halfW);
+        const syTop = isoY(cx, cy, z1, hh, elev, halfH);
+        const syBot = isoY(cx, cy, z0, hh, elev, halfH);
+        const rx = r * hw * 1.414;
+        const ry = r * hh * 1.414;
+
+        // Yan gövde (sol açık, sağ koyu)
+        ctx.beginPath();
+        ctx.ellipse(sx, syBot, rx, ry, 0, 0, Math.PI, false);
+        ctx.lineTo(sx - rx, syTop);
+        ctx.ellipse(sx, syTop, rx, ry, 0, Math.PI, 0, true);
+        ctx.closePath();
+        ctx.fillStyle = sideCol;
+        ctx.fill();
+
+        // Sağ gölgeli yarım
+        ctx.beginPath();
+        ctx.ellipse(sx, syBot, rx, ry, 0, 0, Math.PI * 0.5, false);
+        ctx.lineTo(sx, syTop + ry);
+        ctx.ellipse(sx, syTop, rx, ry, 0, Math.PI * 0.5, 0, true);
+        ctx.closePath();
+        ctx.fillStyle = darkSideCol;
+        ctx.fill();
+
+        if (strokeCol && lineW > 0) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = lineW;
+          ctx.beginPath();
+          ctx.ellipse(sx, syBot, rx, ry, 0, 0, Math.PI, false);
+          ctx.moveTo(sx - rx, syTop);
+          ctx.lineTo(sx - rx, syBot);
+          ctx.moveTo(sx + rx, syTop);
+          ctx.lineTo(sx + rx, syBot);
+          ctx.stroke();
+        }
+
+        // Üst elips kapak
+        ctx.beginPath();
+        ctx.ellipse(sx, syTop, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = topCol;
+        ctx.fill();
+        if (strokeCol && lineW > 0) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+        }
+      }
+
+      function drawIsoGroundShadow(x0, y0, x1, y1, heightZ, hw, hh, elev, halfW, halfH, alpha = 0.34) {
+        const ox = 0.14 * heightZ;
+        const oy = 0.05 * heightZ;
+        drawIsoQuad(
+          x0 + ox, y0 + oy, x1 + ox, y1 + oy,
+          0,
+          `rgba(0, 0, 0, ${alpha.toFixed(2)})`,
+          null, 0,
+          hw, hh, elev, halfW, halfH
+        );
+      }
+
+      function drawIsoArrow(wx, wy, wz, dir, sizePx, fillStyle, hw, hh, elev, halfW, halfH) {
+        const dv = DIRS[dir];
+        const sx = isoX(wx, wy, hw, halfW);
+        const sy = isoY(wx, wy, wz, hh, elev, halfH);
+        const vdx = (dv.dx - dv.dy) * hw;
+        const vdy = (dv.dx + dv.dy) * hh;
+        const len = Math.hypot(vdx, vdy) || 1;
+        const fx = vdx / len;
+        const fy = vdy / len;
+        const px = -fy;
+        const py = fx;
+        ctx.fillStyle = fillStyle;
+        ctx.beginPath();
+        ctx.moveTo(sx + fx * sizePx * 0.72, sy + fy * sizePx * 0.72);
+        ctx.lineTo(sx - fx * sizePx * 0.48 + px * sizePx * 0.62, sy - fy * sizePx * 0.48 + py * sizePx * 0.62);
+        ctx.lineTo(sx - fx * sizePx * 0.48 - px * sizePx * 0.62, sy - fy * sizePx * 0.48 - py * sizePx * 0.62);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawIsoCornerRivet(wx, wy, wz, r, fill, hw, hh, elev, halfW, halfH) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(isoX(wx, wy, hw, halfW), isoY(wx, wy, wz, hh, elev, halfH), r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawIsoStallOutline(x0, y0, x1, y1, z0, z1, accent, hw, hh, elev, halfW, halfH) {
+        const dashPx = Math.max(3, hw * 0.14);
+        ctx.setLineDash([dashPx, dashPx * 0.7]);
+        drawIsoQuad(x0, y0, x1, y1, z1, null, accent, 1.8, hw, hh, elev, halfW, halfH);
+        ctx.setLineDash([]);
+        const p0x = isoX(x0, y1, hw, halfW), p0y = isoY(x0, y1, z1, hh, elev, halfH);
+        const p1x = isoX(x1, y1, hw, halfW), p1y = isoY(x1, y1, z1, hh, elev, halfH);
+        const p2x = isoX(x1, y0, hw, halfW), p2y = isoY(x1, y0, z1, hh, elev, halfH);
+        const dz = (z1 - z0) * elev;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y); ctx.lineTo(p0x, p0y + dz);
+        ctx.moveTo(p1x, p1y); ctx.lineTo(p1x, p1y + dz);
+        ctx.moveTo(p2x, p2y); ctx.lineTo(p2x, p2y + dz);
+        ctx.moveTo(p0x, p0y + dz); ctx.lineTo(p1x, p1y + dz); ctx.lineTo(p2x, p2y + dz);
+        ctx.stroke();
+      }
+
+      // =====================================================================
+      // Statik Maden Yatağı Sprite Önbelleği (1..9 tekrarlayan 3D kristaller)
+      // =====================================================================
+      const depositSpriteCache = new Map();
+      let depositCacheBucket = -1;
+      let depositCacheDpr = -1;
+      let depositCacheHits = 0;
+      let depositCacheMisses = 0;
+
+      function drawSourceTileToContext(targetCtx, value, cx, cy, scale, hw, hh, elev) {
+        const style = CONFIG.SOURCE_STYLES[value];
+        if (!style) return;
+        const pad = 0.08;
+        const x0 = -0.5 + pad, y0 = -0.5 + pad;
+        const x1 = 0.5 - pad, y1 = 0.5 - pad;
+        const px = (wx, wy) => cx + (wx - wy) * hw;
+        const py = (wx, wy, wz) => cy + (wx + wy) * hh - wz * elev;
+
+        // Zemin gölgesi
+        targetCtx.beginPath();
+        targetCtx.moveTo(px(x0 + 0.04, y0 + 0.04), py(x0 + 0.04, y0 + 0.04, 0));
+        targetCtx.lineTo(px(x1 + 0.04, y0 + 0.04), py(x1 + 0.04, y0 + 0.04, 0));
+        targetCtx.lineTo(px(x1 + 0.04, y1 + 0.04), py(x1 + 0.04, y1 + 0.04, 0));
+        targetCtx.lineTo(px(x0 + 0.04, y1 + 0.04), py(x0 + 0.04, y1 + 0.04, 0));
+        targetCtx.closePath();
+        targetCtx.fillStyle = "rgba(0, 0, 0, 0.36)";
+        targetCtx.fill();
+
+        // Soket tabanı (3 yüzlü alçak prizma z=0..0.07)
+        const baseZ = 0.07;
+        const dz = baseZ * elev;
+        const wX = px(x0, y1), wY = py(x0, y1, baseZ);
+        const sX = px(x1, y1), sY = py(x1, y1, baseZ);
+        const eX = px(x1, y0), eY = py(x1, y0, baseZ);
+        const nX = px(x0, y0), nY = py(x0, y0, baseZ);
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(wX, wY); targetCtx.lineTo(sX, sY); targetCtx.lineTo(sX, sY + dz); targetCtx.lineTo(wX, wY + dz);
+        targetCtx.closePath();
+        targetCtx.fillStyle = getShaded(style.border, 0.42);
+        targetCtx.fill();
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(sX, sY); targetCtx.lineTo(eX, eY); targetCtx.lineTo(eX, eY + dz); targetCtx.lineTo(sX, sY + dz);
+        targetCtx.closePath();
+        targetCtx.fillStyle = getShaded(style.border, 0.28);
+        targetCtx.fill();
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(nX, nY); targetCtx.lineTo(eX, eY); targetCtx.lineTo(sX, sY); targetCtx.lineTo(wX, wY);
+        targetCtx.closePath();
+        targetCtx.fillStyle = style.fill;
+        targetCtx.fill();
+        targetCtx.strokeStyle = style.border;
+        targetCtx.lineWidth = Math.max(1.1, scale * 0.032);
+        targetCtx.stroke();
+
+        // Köşe kristal çıkıntıları (2.5D maden hacmi)
+        if (scale >= 20) {
+          const crystals = [
+            [-0.26, -0.22, 0.11, 0.15],
+            [0.22, -0.24, 0.09, 0.12],
+            [-0.24, 0.22, 0.08, 0.11],
+          ];
+          for (let i = 0; i < crystals.length; i++) {
+            const [ox, oy, rad, topZ] = crystals[i];
+            const tipX = px(ox, oy);
+            const tipY = py(ox, oy, topZ);
+            const lX = px(ox - rad, oy + rad * 0.4), lY = py(ox - rad, oy + rad * 0.4, baseZ);
+            const fX = px(ox + rad * 0.4, oy + rad), fY = py(ox + rad * 0.4, oy + rad, baseZ);
+            const rX = px(ox + rad, oy - rad * 0.4), rY = py(ox + rad, oy - rad * 0.4, baseZ);
+            targetCtx.beginPath();
+            targetCtx.moveTo(tipX, tipY); targetCtx.lineTo(lX, lY); targetCtx.lineTo(fX, fY);
+            targetCtx.closePath();
+            targetCtx.fillStyle = getShaded(style.border, 0.92);
+            targetCtx.fill();
+            targetCtx.beginPath();
+            targetCtx.moveTo(tipX, tipY); targetCtx.lineTo(fX, fY); targetCtx.lineTo(rX, rY);
+            targetCtx.closePath();
+            targetCtx.fillStyle = getShaded(style.border, 0.56);
+            targetCtx.fill();
+          }
+        }
+
+        // Net sayı rozeti
+        if (scale >= 12) {
+          targetCtx.fillStyle = style.text;
+          targetCtx.font = `800 ${Math.max(8, Math.round(scale * 0.34))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          targetCtx.textAlign = "center";
+          targetCtx.textBaseline = "middle";
+          targetCtx.fillText(String(value), cx, cy - baseZ * elev * 0.95);
+        }
+      }
+
+      function getDepositSprite(value, scale, dpr) {
+        const bucket = Math.max(12, Math.round(scale / 4) * 4);
+        if (bucket !== depositCacheBucket || dpr !== depositCacheDpr) {
+          depositSpriteCache.clear();
+          depositCacheBucket = bucket;
+          depositCacheDpr = dpr;
+        }
+        let entry = depositSpriteCache.get(value);
+        if (entry) {
+          depositCacheHits++;
+          return entry;
+        }
+        if (typeof document === "undefined" || typeof document.createElement !== "function") return null;
+        const off = document.createElement("canvas");
+        if (!off || typeof off.getContext !== "function") return null;
+        const offCtx = off.getContext("2d");
+        if (!offCtx) return null;
+
+        const hw = bucket * CONFIG.ISO_HALF_W;
+        const hh = bucket * CONFIG.ISO_HALF_H;
+        const elev = bucket * CONFIG.ISO_ELEV;
+        const cssW = Math.ceil(hw * 2.5 + 8);
+        const cssH = Math.ceil(hh * 2.5 + elev * 0.45 + 10);
+        const anchorX = cssW * 0.5;
+        const anchorY = cssH * 0.58;
+        off.width = Math.max(1, Math.round(cssW * dpr));
+        off.height = Math.max(1, Math.round(cssH * dpr));
+        offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawSourceTileToContext(offCtx, value, anchorX, anchorY, bucket, hw, hh, elev);
+
+        entry = { canvas: off, cssW, cssH, anchorX, anchorY, bucket };
+        depositSpriteCache.set(value, entry);
+        depositCacheMisses++;
+        return entry;
+      }
+
+      function renderSourceTile(gx, gy, value, scale, halfW, halfH) {
+        const style = CONFIG.SOURCE_STYLES[value];
+        if (!style) return;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        const sx = isoX(gx + 0.5, gy + 0.5, hw, halfW);
+        const sy = isoY(gx + 0.5, gy + 0.5, 0, hh, elev, halfH);
+
+        const sprite = getDepositSprite(value, scale, viewport.dpr);
+        if (sprite) {
+          const ratio = scale / sprite.bucket;
+          const dw = sprite.cssW * ratio;
+          const dh = sprite.cssH * ratio;
+          ctx.drawImage(sprite.canvas, sx - sprite.anchorX * ratio, sy - sprite.anchorY * ratio, dw, dh);
+        } else {
+          drawSourceTileToContext(ctx, value, sx, sy, scale, hw, hh, elev);
+        }
+      }
+
+      // =====================================================================
+      // 2.5D Yükseltilmiş Konveyör Bantlar, Köşeler, Birleştirici & Köprüler
+      // =====================================================================
+      function evalIsoBeltPt(gx, gy, fromDir, toDir, t, z, hw, hh, elev, halfW, halfH) {
+        const pt = evalBeltCurve(fromDir, toDir, t);
+        const wx = gx + pt.lx;
+        const wy = gy + pt.ly;
+        return {
+          x: isoX(wx, wy, hw, halfW),
+          y: isoY(wx, wy, z, hh, elev, halfH),
+          wx,
+          wy,
+        };
+      }
+
+      function drawIsoBeltSegment(gx, gy, fromDir, toDir, deckZ, scale, railColor, trackColor, chevColor, drawChevrons, animPhase, isBlocked, hw, hh, elev, halfW, halfH, isBridgeUpper = false) {
         const entry = DIRS[fromDir];
         const exit = DIRS[toDir];
-        const x0 = sx + entry.ex * scale;
-        const y0 = sy + entry.ey * scale;
-        const cx = sx + 0.5 * scale;
-        const cy = sy + 0.5 * scale;
-        const x1 = sx + exit.ex * scale;
-        const y1 = sy + exit.ey * scale;
+        const x0 = isoX(gx + entry.ex, gy + entry.ey, hw, halfW);
+        const y0 = isoY(gx + entry.ex, gy + entry.ey, deckZ, hh, elev, halfH);
+        const cX = isoX(gx + 0.5, gy + 0.5, hw, halfW);
+        const cY = isoY(gx + 0.5, gy + 0.5, deckZ, hh, elev, halfH);
+        const x1 = isoX(gx + exit.ex, gy + exit.ey, hw, halfW);
+        const y1 = isoY(gx + exit.ex, gy + exit.ey, deckZ, hh, elev, halfH);
+        const widthScale = scale * 0.88;
+        const thickPx = Math.max(2, (isBridgeUpper ? 0.085 : 0.065) * elev);
 
-        ctx.lineCap = "butt";
+        ctx.lineCap = "round";
         ctx.lineJoin = "round";
 
-        // Hafif zemin gölgesi
-        if (scale >= 16) {
-          const shOff = Math.max(1, scale * 0.04);
-          ctx.strokeStyle = CONFIG.COLORS.beltShadow;
-          ctx.lineWidth = scale * 0.66;
-          ctx.beginPath();
-          ctx.moveTo(x0, y0 + shOff);
-          ctx.quadraticCurveTo(cx, cy + shOff, x1, y1 + shOff);
-          ctx.stroke();
-        }
+        // 1. Dikey bant gövdesi yan kalınlık duvarı (derinlik hissi)
+        ctx.strokeStyle = isBridgeUpper ? "#18273a" : "#1c2a3c";
+        ctx.lineWidth = widthScale * 0.58;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0 + thickPx);
+        ctx.quadraticCurveTo(cX, cY + thickPx, x1, y1 + thickPx);
+        ctx.stroke();
 
-        // Dış metalik ray
+        // 2. Metalik dış yan korkuluk
         ctx.strokeStyle = railColor;
-        ctx.lineWidth = scale * 0.64;
+        ctx.lineWidth = widthScale * 0.58;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.quadraticCurveTo(cX, cY, x1, y1);
         ctx.stroke();
 
-        // İnce metalik pah kenarı (yakın zoom)
-        if (scale >= 24 && railColor !== CONFIG.COLORS.beltRailLower) {
-          ctx.strokeStyle = railColor === CONFIG.COLORS.bridgeDeck ? CONFIG.COLORS.bridgeDeckHighlight : CONFIG.COLORS.beltRailHighlight;
-          ctx.lineWidth = scale * 0.56;
+        // 3. İnce ışık vurmuş üst ray pahı (yakın zoom)
+        if (scale >= 22 && railColor !== CONFIG.COLORS.beltRailLower) {
+          ctx.strokeStyle = isBridgeUpper ? CONFIG.COLORS.bridgeDeckHighlight : CONFIG.COLORS.beltRailHighlight;
+          ctx.lineWidth = widthScale * 0.50;
           ctx.beginPath();
           ctx.moveTo(x0, y0);
-          ctx.quadraticCurveTo(cx, cy, x1, y1);
+          ctx.quadraticCurveTo(cX, cY, x1, y1);
           ctx.stroke();
         }
 
-        // Koyulaştırılmış iç bant yatağı
+        // 4. Koyulaştırılmış iç konveyör yatağı
         ctx.strokeStyle = trackColor;
-        ctx.lineWidth = scale * 0.48;
+        ctx.lineWidth = widthScale * 0.42;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.quadraticCurveTo(cX, cY, x1, y1);
         ctx.stroke();
 
-        // Merkez sürtünme kanalı (yakın zoom)
-        if (scale >= 26) {
-          ctx.strokeStyle = CONFIG.COLORS.beltTrackGroove;
-          ctx.lineWidth = scale * 0.09;
-          ctx.beginPath();
-          ctx.moveTo(x0, y0);
-          ctx.quadraticCurveTo(cx, cy, x1, y1);
-          ctx.stroke();
-        }
-
-        // Gerçek simülasyon hızı ve durma durumu ile senkronize yön okları
+        // 5. Hareket eden mekanik taşıma şeritleri (slats) ve yön okları
         if (drawChevrons && scale >= 16) {
           const phase = ((animPhase % 1) + 1) % 1;
-          const chevSize = scale * 0.14;
-          ctx.strokeStyle = isBlocked ? CONFIG.COLORS.beltChevronBlocked : chevColor;
-          ctx.lineWidth = Math.max(1.2, scale * 0.046);
+          if (scale >= 24) {
+            // 3 mekanik şerit çıtası
+            ctx.strokeStyle = isBlocked ? "rgba(245, 158, 11, 0.25)" : "rgba(148, 163, 184, 0.22)";
+            ctx.lineWidth = Math.max(1, scale * 0.03);
+            for (let i = 0; i < 3; i++) {
+              const t = (phase + i / 3) % 1;
+              const p = evalIsoBeltPt(gx, gy, fromDir, toDir, t, deckZ, hw, hh, elev, halfW, halfH);
+              const p2 = evalIsoBeltPt(gx, gy, fromDir, toDir, Math.min(1, t + 0.04), deckZ, hw, hh, elev, halfW, halfH);
+              const dx = p2.x - p.x;
+              const dy = p2.y - p.y;
+              const ln = Math.hypot(dx, dy) || 1;
+              const nx = (-dy / ln) * widthScale * 0.17;
+              const ny = (dx / ln) * widthScale * 0.17;
+              ctx.beginPath();
+              ctx.moveTo(p.x + nx, p.y + ny);
+              ctx.lineTo(p.x - nx, p.y - ny);
+              ctx.stroke();
+            }
+          }
+
+          // 2 yüksek kontrastlı yön oku (duraklayınca donar & amber olur)
+          const chevColorFinal = isBlocked ? CONFIG.COLORS.beltChevronBlocked : chevColor;
+          const chevSize = Math.max(2.6, scale * 0.13);
+          ctx.strokeStyle = chevColorFinal;
+          ctx.lineWidth = Math.max(1.2, scale * 0.042);
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
-
           for (let i = 0; i < 2; i++) {
             const t = (phase + i * 0.5) % 1;
-            const pt = evalBeltCurve(fromDir, toDir, t);
-            const px = sx + pt.lx * scale;
-            const py = sy + pt.ly * scale;
-            const cos = Math.cos(pt.angle);
-            const sin = Math.sin(pt.angle);
-            const tipX = px + cos * chevSize * 0.58;
-            const tipY = py + sin * chevSize * 0.58;
-            const backX = px - cos * chevSize * 0.42;
-            const backY = py - sin * chevSize * 0.42;
-            const wingX = -sin * chevSize * 0.74;
-            const wingY = cos * chevSize * 0.74;
+            const p = evalIsoBeltPt(gx, gy, fromDir, toDir, t, deckZ, hw, hh, elev, halfW, halfH);
+            const pFwd = evalIsoBeltPt(gx, gy, fromDir, toDir, Math.min(1, t + 0.05), deckZ, hw, hh, elev, halfW, halfH);
+            const ang = Math.atan2(pFwd.y - p.y, pFwd.x - p.x);
+            const cos = Math.cos(ang), sin = Math.sin(ang);
             ctx.beginPath();
-            ctx.moveTo(backX + wingX, backY + wingY);
-            ctx.lineTo(tipX, tipY);
-            ctx.lineTo(backX - wingX, backY - wingY);
+            ctx.moveTo(p.x - cos * chevSize * 0.48 - sin * chevSize * 0.68, p.y - sin * chevSize * 0.48 + cos * chevSize * 0.68);
+            ctx.lineTo(p.x + cos * chevSize * 0.56, p.y + sin * chevSize * 0.56);
+            ctx.lineTo(p.x - cos * chevSize * 0.48 + sin * chevSize * 0.68, p.y - sin * chevSize * 0.48 - cos * chevSize * 0.68);
             ctx.stroke();
           }
         }
       }
 
+      // Geriye dönük uyumluluk sarmalayıcısı (ghost preview veya dış çağrılar için)
+      function drawBeltSegment(sx, sy, fromDir, toDir, scale, railColor, trackColor, chevColor, drawChevrons, animPhase = beltAnimPhase, isBlocked = false) {
+        const w = screenToTile(sx, sy);
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        drawIsoBeltSegment(
+          w.x - 0.5, w.y - 0.5, fromDir, toDir, CONFIG.BELT_Z, scale,
+          railColor, trackColor, chevColor, drawChevrons, animPhase, isBlocked,
+          hw, hh, elev, viewport.width * 0.5, viewport.height * 0.5, false
+        );
+      }
+
+      function drawBeltSupportLegs(gx, gy, topZ, scale, hw, hh, elev, halfW, halfH) {
+        if (scale < 20) return;
+        const legOff = 0.24;
+        const pts = [
+          [gx + 0.5 - legOff, gy + 0.5 + legOff],
+          [gx + 0.5 + legOff, gy + 0.5 + legOff],
+          [gx + 0.5 + legOff, gy + 0.5 - legOff],
+        ];
+        const legW = Math.max(1.8, scale * 0.065);
+        ctx.fillStyle = "#162233";
+        for (let i = 0; i < 3; i++) {
+          const lx = isoX(pts[i][0], pts[i][1], hw, halfW);
+          const lyTop = isoY(pts[i][0], pts[i][1], topZ - 0.03, hh, elev, halfH);
+          const lyBot = isoY(pts[i][0], pts[i][1], 0, hh, elev, halfH);
+          ctx.fillRect(lx - legW * 0.5, lyTop, legW, Math.max(1, lyBot - lyTop));
+        }
+      }
+
       function renderBeltCellBase(cell, scale, halfW, halfH) {
-        const sx = (cell.x - camera.x) * scale + halfW;
-        const sy = (cell.y - camera.y) * scale + halfH;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        const gx = cell.x;
+        const gy = cell.y;
+
+        // Zemin taşıyıcı gölge ve ayaklar
+        if (scale >= 16) {
+          drawIsoQuad(gx + 0.14, gy + 0.14, gx + 0.90, gy + 0.90, 0, "rgba(0, 0, 0, 0.30)", null, 0, hw, hh, elev, halfW, halfH);
+        }
+        drawBeltSupportLegs(gx, gy, CONFIG.BELT_Z, scale, hw, hh, elev, halfW, halfH);
 
         if (cell.tracks.length === 2) {
-          // Köprü: önce alt hattı koyu/gölgeli ve tünel girişli çiz
           const lower = cell.tracks[0];
           const lowerPhase = lower.blocked ? lower.frozenPhase : beltAnimPhase;
-          drawBeltSegment(
-            sx,
-            sy,
-            OPPOSITE_DIR[lower.dir],
-            lower.dir,
-            scale,
-            CONFIG.COLORS.beltRailLower,
-            CONFIG.COLORS.beltTrackLower,
-            CONFIG.COLORS.beltChevronLower,
-            true,
-            lowerPhase,
-            lower.blocked
+          drawIsoBeltSegment(
+            gx, gy, OPPOSITE_DIR[lower.dir], lower.dir, CONFIG.BELT_Z, scale,
+            CONFIG.COLORS.beltRailLower, CONFIG.COLORS.beltTrackLower, CONFIG.COLORS.beltChevronLower,
+            true, lowerPhase, lower.blocked, hw, hh, elev, halfW, halfH, false
           );
-          if (scale >= 22) {
-            // Alt tünel gölge kemeri uçları
-            ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
-            if (isHorizontalDir(lower.dir)) {
-              ctx.fillRect(sx + scale * 0.08, sy + scale * 0.24, Math.max(2, scale * 0.07), scale * 0.52);
-              ctx.fillRect(sx + scale * 0.85, sy + scale * 0.24, Math.max(2, scale * 0.07), scale * 0.52);
-            } else {
-              ctx.fillRect(sx + scale * 0.24, sy + scale * 0.08, scale * 0.52, Math.max(2, scale * 0.07));
-              ctx.fillRect(sx + scale * 0.24, sy + scale * 0.85, scale * 0.52, Math.max(2, scale * 0.07));
-            }
-          }
           return;
         }
 
@@ -4396,500 +4854,354 @@
         const outputs = getTrackOutputs(track);
         const phase = track.blocked ? track.frozenPhase : beltAnimPhase;
 
-        // Yanlardan giren ek bağlantı kolları (merge)
+        // Yan birleşme kolları
         for (let i = 0; i < incoming.length; i++) {
           if (incoming[i] !== primaryFrom) {
-            drawBeltSegment(
-              sx,
-              sy,
-              incoming[i],
-              track.dir,
-              scale,
-              CONFIG.COLORS.beltRail,
-              CONFIG.COLORS.beltTrack,
-              CONFIG.COLORS.beltChevron,
-              false,
-              phase,
-              track.blocked
+            drawIsoBeltSegment(
+              gx, gy, incoming[i], track.dir, CONFIG.BELT_Z, scale,
+              CONFIG.COLORS.beltRail, CONFIG.COLORS.beltTrack, CONFIG.COLORS.beltChevron,
+              false, phase, track.blocked, hw, hh, elev, halfW, halfH, false
             );
           }
         }
-
-        // Yanlara giden dağıtım kolları (splitter)
+        // Yan dağıtım kolları
         for (let i = 0; i < outputs.length; i++) {
           if (outputs[i].dir !== track.dir) {
-            drawBeltSegment(
-              sx,
-              sy,
-              primaryFrom,
-              outputs[i].dir,
-              scale,
-              CONFIG.COLORS.beltRail,
-              CONFIG.COLORS.beltTrack,
-              CONFIG.COLORS.beltChevron,
-              false,
-              phase,
-              track.blocked
+            drawIsoBeltSegment(
+              gx, gy, primaryFrom, outputs[i].dir, CONFIG.BELT_Z, scale,
+              CONFIG.COLORS.beltRail, CONFIG.COLORS.beltTrack, CONFIG.COLORS.beltChevron,
+              false, phase, track.blocked, hw, hh, elev, halfW, halfH, false
             );
           }
         }
-
         // Ana hat
-        drawBeltSegment(
-          sx,
-          sy,
-          primaryFrom,
-          track.dir,
-          scale,
-          CONFIG.COLORS.beltRail,
-          CONFIG.COLORS.beltTrack,
-          CONFIG.COLORS.beltChevron,
-          true,
-          phase,
-          track.blocked
+        drawIsoBeltSegment(
+          gx, gy, primaryFrom, track.dir, CONFIG.BELT_Z, scale,
+          CONFIG.COLORS.beltRail, CONFIG.COLORS.beltTrack, CONFIG.COLORS.beltChevron,
+          true, phase, track.blocked, hw, hh, elev, halfW, halfH, false
         );
 
-        // Birleşim bileziği (2+ giriş)
-        if (incoming.length >= 2 && outputs.length < 2 && scale >= 22) {
-          const cx = sx + scale * 0.5;
-          const cy = sy + scale * 0.5;
-          ctx.fillStyle = CONFIG.COLORS.splitterBg;
-          ctx.beginPath();
-          ctx.arc(cx, cy, scale * 0.13, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = CONFIG.COLORS.beltRailHighlight;
-          ctx.lineWidth = Math.max(1.2, scale * 0.032);
-          ctx.stroke();
-          ctx.fillStyle = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
-          ctx.beginPath();
-          ctx.arc(cx, cy, scale * 0.048, 0, Math.PI * 2);
-          ctx.fill();
+        // Özel 3D Birleştirme Bileziği (Merge)
+        if (incoming.length >= 2 && outputs.length < 2 && scale >= 20) {
+          const accent = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
+          drawIsoBox(
+            gx + 0.30, gy + 0.30, gx + 0.70, gy + 0.70,
+            CONFIG.BELT_Z, CONFIG.BELT_Z + 0.06,
+            "#152236", "#101a2a", "#0b131f", accent, Math.max(1, scale * 0.025),
+            hw, hh, elev, halfW, halfH, false
+          );
+          drawIsoCornerRivet(gx + 0.5, gy + 0.5, CONFIG.BELT_Z + 0.06, Math.max(2, scale * 0.055), accent, hw, hh, elev, halfW, halfH);
         }
 
-        // Dağıtıcı gövdesi (2+ çıkış)
+        // Özel 3D Dağıtıcı Kulesi (Splitter)
         if (outputs.length >= 2 && scale >= 18) {
-          const cx = sx + scale * 0.5;
-          const cy = sy + scale * 0.5;
-          const hr = scale * 0.18;
-          drawRoundedRectPath(cx - hr, cy - hr, hr * 2, hr * 2, scale * 0.06);
-          ctx.fillStyle = CONFIG.COLORS.splitterBg;
-          ctx.fill();
-          ctx.strokeStyle = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
-          ctx.lineWidth = Math.max(1.3, scale * 0.036);
-          ctx.stroke();
-
-          ctx.fillStyle = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
-          ctx.beginPath();
-          ctx.arc(cx, cy, scale * 0.048, 0, Math.PI * 2);
-          ctx.fill();
-
+          const accent = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
+          drawIsoBox(
+            gx + 0.24, gy + 0.24, gx + 0.76, gy + 0.76,
+            CONFIG.BELT_Z, CONFIG.BELT_Z + 0.08,
+            "#16263c", "#111e30", "#0c1522", accent, Math.max(1.1, scale * 0.028),
+            hw, hh, elev, halfW, halfH, true
+          );
+          drawIsoCylinder(
+            gx + 0.5, gy + 0.5, 0.14,
+            CONFIG.BELT_Z + 0.08, CONFIG.BELT_Z + 0.17,
+            accent, getShaded(accent, 0.65), getShaded(accent, 0.44), "#0b1017", 0.9,
+            hw, hh, elev, halfW, halfH
+          );
           for (let i = 0; i < outputs.length; i++) {
             const dv = DIRS[outputs[i].dir];
-            drawTriangleArrow(
-              cx + dv.dx * scale * 0.28,
-              cy + dv.dy * scale * 0.28,
+            drawIsoArrow(
+              gx + 0.5 + dv.dx * 0.34,
+              gy + 0.5 + dv.dy * 0.34,
+              CONFIG.BELT_Z + 0.085,
               outputs[i].dir,
-              scale * 0.105,
-              track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot
+              Math.max(3, scale * 0.12),
+              accent, hw, hh, elev, halfW, halfH
             );
           }
         }
       }
 
       function renderBridgeUpperTrack(cell, scale, halfW, halfH) {
-        const sx = (cell.x - camera.x) * scale + halfW;
-        const sy = (cell.y - camera.y) * scale + halfH;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        const gx = cell.x;
+        const gy = cell.y;
         const upper = cell.tracks[1];
         const horiz = isHorizontalDir(upper.dir);
         const upperPhase = upper.blocked ? upper.frozenPhase : beltAnimPhase;
+        const railCol = upper.blocked ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.bridgeBorder;
 
-        // Köprü altındaki derinlik gölgesi
-        ctx.fillStyle = CONFIG.COLORS.bridgeShadow;
+        // Alt bant üzerine düşen köprü gölgesi
+        drawIsoQuad(gx + 0.05, gy + 0.05, gx + 0.95, gy + 0.95, CONFIG.BELT_Z + 0.008, "rgba(0, 0, 0, 0.45)", null, 0, hw, hh, elev, halfW, halfH);
+
+        // Güçlü 3D çelik köprü ayakları (z=0..BRIDGE_Z)
         if (horiz) {
-          ctx.fillRect(sx - 1, sy + scale * 0.13, scale + 2, scale * 0.78);
+          drawIsoBox(gx + 0.04, gy + 0.18, gx + 0.18, gy + 0.82, 0, CONFIG.BRIDGE_Z, "#354b66", "#25374d", "#182536", "#14b8a6", 0.9, hw, hh, elev, halfW, halfH, false);
+          drawIsoBox(gx + 0.82, gy + 0.18, gx + 0.96, gy + 0.82, 0, CONFIG.BRIDGE_Z, "#354b66", "#25374d", "#182536", "#14b8a6", 0.9, hw, hh, elev, halfW, halfH, false);
         } else {
-          ctx.fillRect(sx + scale * 0.13, sy - 1, scale * 0.78, scale + 2);
+          drawIsoBox(gx + 0.18, gy + 0.04, gx + 0.82, gy + 0.18, 0, CONFIG.BRIDGE_Z, "#354b66", "#25374d", "#182536", "#14b8a6", 0.9, hw, hh, elev, halfW, halfH, false);
+          drawIsoBox(gx + 0.18, gy + 0.82, gx + 0.82, gy + 0.96, 0, CONFIG.BRIDGE_Z, "#354b66", "#25374d", "#182536", "#14b8a6", 0.9, hw, hh, elev, halfW, halfH, false);
         }
 
-        // Çelik köprü ayak başlıkları (yakın zoom)
-        if (scale >= 22) {
-          ctx.fillStyle = CONFIG.COLORS.bridgeAbutment;
-          const capT = Math.max(2, scale * 0.08);
-          if (horiz) {
-            ctx.fillRect(sx, sy + scale * 0.13, capT, scale * 0.74);
-            ctx.fillRect(sx + scale - capT, sy + scale * 0.13, capT, scale * 0.74);
-          } else {
-            ctx.fillRect(sx + scale * 0.13, sy, scale * 0.74, capT);
-            ctx.fillRect(sx + scale * 0.13, sy + scale - capT, scale * 0.74, capT);
-          }
-        }
-
-        drawBeltSegment(
-          sx,
-          sy,
-          OPPOSITE_DIR[upper.dir],
-          upper.dir,
-          scale,
-          CONFIG.COLORS.bridgeDeck,
-          CONFIG.COLORS.beltTrack,
-          "rgba(94, 234, 212, 0.88)",
-          true,
-          upperPhase,
-          upper.blocked
+        // Yükseltilmiş üst köprü tabliyesi (z=BRIDGE_Z)
+        drawIsoBeltSegment(
+          gx, gy, OPPOSITE_DIR[upper.dir], upper.dir, CONFIG.BRIDGE_Z, scale,
+          CONFIG.COLORS.bridgeDeck, CONFIG.COLORS.beltTrack, "rgba(94, 234, 212, 0.92)",
+          true, upperPhase, upper.blocked, hw, hh, elev, halfW, halfH, true
         );
 
-        // Üst köprü çift çizgili turkuaz korkuluklar
-        const railCol = upper.blocked ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.bridgeBorder;
+        // Turkuaz üst korkuluklar
         ctx.strokeStyle = railCol;
-        ctx.lineWidth = Math.max(1.6, scale * 0.048);
+        ctx.lineWidth = Math.max(1.4, scale * 0.042);
+        const edgeA = 0.22;
+        const edgeB = 0.78;
         ctx.beginPath();
         if (horiz) {
-          const yTop = sy + scale * 0.16;
-          const yBot = sy + scale * 0.84;
-          ctx.moveTo(sx + 1, yTop);
-          ctx.lineTo(sx + scale - 1, yTop);
-          ctx.moveTo(sx + 1, yBot);
-          ctx.lineTo(sx + scale - 1, yBot);
+          ctx.moveTo(isoX(gx, gy + edgeA, hw, halfW), isoY(gx, gy + edgeA, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
+          ctx.lineTo(isoX(gx + 1, gy + edgeA, hw, halfW), isoY(gx + 1, gy + edgeA, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
+          ctx.moveTo(isoX(gx, gy + edgeB, hw, halfW), isoY(gx, gy + edgeB, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
+          ctx.lineTo(isoX(gx + 1, gy + edgeB, hw, halfW), isoY(gx + 1, gy + edgeB, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
         } else {
-          const xL = sx + scale * 0.16;
-          const xR = sx + scale * 0.84;
-          ctx.moveTo(xL, sy + 1);
-          ctx.lineTo(xL, sy + scale - 1);
-          ctx.moveTo(xR, sy + 1);
-          ctx.lineTo(xR, sy + scale - 1);
+          ctx.moveTo(isoX(gx + edgeA, gy, hw, halfW), isoY(gx + edgeA, gy, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
+          ctx.lineTo(isoX(gx + edgeA, gy + 1, hw, halfW), isoY(gx + edgeA, gy + 1, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
+          ctx.moveTo(isoX(gx + edgeB, gy, hw, halfW), isoY(gx + edgeB, gy, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
+          ctx.lineTo(isoX(gx + edgeB, gy + 1, hw, halfW), isoY(gx + edgeB, gy + 1, CONFIG.BRIDGE_Z + 0.02, hh, elev, halfH));
         }
         ctx.stroke();
 
-        // Korkuluk perçin noktaları (yakın zoom)
+        // Korkuluk perçinleri (yakın zoom)
         if (scale >= 28) {
-          ctx.fillStyle = "#ccfbf1";
-          const rDot = Math.max(1.1, scale * 0.025);
-          const pts = horiz
-            ? [[sx + scale * 0.2, sy + scale * 0.16], [sx + scale * 0.8, sy + scale * 0.16], [sx + scale * 0.2, sy + scale * 0.84], [sx + scale * 0.8, sy + scale * 0.84]]
-            : [[sx + scale * 0.16, sy + scale * 0.2], [sx + scale * 0.16, sy + scale * 0.8], [sx + scale * 0.84, sy + scale * 0.2], [sx + scale * 0.84, sy + scale * 0.8]];
-          for (let i = 0; i < 4; i++) {
-            ctx.beginPath();
-            ctx.arc(pts[i][0], pts[i][1], rDot, 0, Math.PI * 2);
-            ctx.fill();
+          const rDot = Math.max(1.1, scale * 0.026);
+          if (horiz) {
+            drawIsoCornerRivet(gx + 0.14, gy + edgeA, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
+            drawIsoCornerRivet(gx + 0.86, gy + edgeA, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
+            drawIsoCornerRivet(gx + 0.14, gy + edgeB, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
+            drawIsoCornerRivet(gx + 0.86, gy + edgeB, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
+          } else {
+            drawIsoCornerRivet(gx + edgeA, gy + 0.14, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
+            drawIsoCornerRivet(gx + edgeA, gy + 0.86, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
+            drawIsoCornerRivet(gx + edgeB, gy + 0.14, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
+            drawIsoCornerRivet(gx + edgeB, gy + 0.86, CONFIG.BRIDGE_Z + 0.025, rDot, "#ccfbf1", hw, hh, elev, halfW, halfH);
           }
         }
       }
 
+      // =====================================================================
+      // 3D Ekstrüzyonlu Sayı Çipleri (Bant yüzeyine oturan hacimli bloklar)
+      // =====================================================================
       function renderBeltItem(track, scale, halfW, halfH, isLowerBridgeItem) {
         const item = track.item;
         if (!item) return;
 
-        const sx = (track.x - camera.x) * scale + halfW;
-        const sy = (track.y - camera.y) * scale + halfH;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
         const toDir = item.toDir !== undefined ? item.toDir : track.dir;
         const pt = evalBeltCurve(item.fromDir, toDir, item.progress);
-        const cx = sx + pt.lx * scale;
-        const cy = sy + pt.ly * scale;
+        const wx = track.x + pt.lx;
+        const wy = track.y + pt.ly;
+        const baseZ = isLowerBridgeItem
+          ? CONFIG.BELT_Z
+          : (track.isUpperBridge ? CONFIG.BRIDGE_Z : CONFIG.BELT_Z);
 
-        // Giriş/çıkış mikro ölçek animasyonları (Az Hareket modunda devre dışı)
+        // Giriş/çıkış mikro ölçek animasyonları (Az Hareket modunda kapalı)
         let animScale = 1;
-        let animAlpha = isLowerBridgeItem ? 0.60 : 1;
+        let animAlpha = isLowerBridgeItem ? 0.62 : 1;
         if (!reducedMotion && !isLowerBridgeItem) {
           if (item.fromMachine && item.progress < 0.24) {
             const k = clamp(item.progress / 0.24, 0, 1);
-            animScale = 0.78 + 0.22 * k;
+            animScale = 0.76 + 0.24 * k;
             animAlpha = 0.68 + 0.32 * k;
           } else if (item.progress > 0.72) {
-            const aheadX = track.x + DIRS[toDir].dx;
-            const aheadY = track.y + DIRS[toDir].dy;
-            const aheadProc = getProcessorCellAt(aheadX, aheadY);
+            const aheadProc = getProcessorCellAt(track.x + DIRS[toDir].dx, track.y + DIRS[toDir].dy);
             if (aheadProc && aheadProc.proc.dir === toDir) {
               const k = clamp((item.progress - 0.72) / 0.28, 0, 1);
-              animScale = 1 - 0.20 * k;
+              animScale = 1 - 0.22 * k;
             }
           }
         }
 
         const label = String(item.value);
         const digits = label.length;
-        const rawH = scale * (isLowerBridgeItem ? 0.40 : 0.48);
-        const rawW = digits <= 2
-          ? rawH * (digits === 1 ? 1.0 : 1.06)
-          : Math.min(scale * 0.86, rawH + (digits - 2) * scale * 0.135);
-        const chipH = rawH * animScale;
-        const chipW = Math.min(scale * 0.88, Math.max(chipH, rawW * animScale));
-        const radius = Math.max(2, chipH * 0.27);
         const curTarget = getLevelConfig(currentLevel).target;
-        const borderColor = item.value === curTarget && !CONFIG.SOURCE_STYLES[item.value]
+        const accent = item.value === curTarget && !CONFIG.SOURCE_STYLES[item.value]
           ? CONFIG.COLORS.hubGold
           : CONFIG.SOURCE_STYLES[item.value]
             ? CONFIG.SOURCE_STYLES[item.value].border
             : CONFIG.COLORS.computedBorder;
 
+        const halfFoot = (isLowerBridgeItem ? 0.19 : 0.225) * animScale;
+        const chipH = (isLowerBridgeItem ? 0.11 : 0.15) * animScale;
+
         ctx.save();
         if (animAlpha < 0.999) ctx.globalAlpha = animAlpha;
 
-        const left = cx - chipW * 0.5;
-        const top = cy - chipH * 0.5;
+        // Bant yüzeyi temas gölgesi
+        drawIsoQuad(
+          wx - halfFoot + 0.03, wy - halfFoot + 0.03,
+          wx + halfFoot + 0.03, wy + halfFoot + 0.03,
+          baseZ + 0.004,
+          "rgba(0, 0, 0, 0.42)", null, 0, hw, hh, elev, halfW, halfH
+        );
 
-        // Yumuşak gölge
-        drawRoundedRectPath(left, top + Math.max(1, scale * 0.035), chipW, chipH, radius);
-        ctx.fillStyle = CONFIG.COLORS.chipShadow;
-        ctx.fill();
+        // 3D renkli külçe duvarları + yüksek kontrastlı fildişi üst yüz
+        drawIsoBox(
+          wx - halfFoot, wy - halfFoot,
+          wx + halfFoot, wy + halfFoot,
+          baseZ + 0.005, baseZ + chipH,
+          CONFIG.COLORS.chipFill,
+          getShaded(accent, 0.78),
+          getShaded(accent, 0.50),
+          accent,
+          Math.max(1.0, scale * 0.032),
+          hw, hh, elev, halfW, halfH,
+          false
+        );
 
-        // Ana fildişi çip gövdesi
-        drawRoundedRectPath(left, top, chipW, chipH, radius);
-        ctx.fillStyle = CONFIG.COLORS.chipFill;
-        ctx.fill();
-
-        // İnce alt ton farkı (derinlik hissi, gradient olmadan)
-        if (scale >= 22) {
-          ctx.fillStyle = CONFIG.COLORS.chipShade;
-          ctx.fillRect(left + radius * 0.45, top + chipH * 0.72, Math.max(0, chipW - radius * 0.9), chipH * 0.22);
-        }
-
-        // Keskin renkli kenarlık
-        drawRoundedRectPath(left, top, chipW, chipH, radius);
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = Math.max(1.3, scale * 0.045);
-        ctx.stroke();
-
-        // Basamağa göre uyarlanan, taşmayan sayı yazısı
+        // Üst yüzeyde net okunan rakam
         if (scale >= 14) {
-          const fontRatio = (digits <= 1 ? 0.30 : digits === 2 ? 0.26 : digits === 3 ? 0.22 : digits === 4 ? 0.185 : 0.155) * animScale;
-          const fontPx = Math.max(7.5, Math.round(scale * fontRatio));
+          const tx = isoX(wx, wy, hw, halfW);
+          const ty = isoY(wx, wy, baseZ + chipH, hh, elev, halfH);
+          const fontRatio = (digits <= 1 ? 0.27 : digits === 2 ? 0.22 : digits === 3 ? 0.18 : 0.145) * animScale;
           ctx.fillStyle = CONFIG.COLORS.chipText;
-          ctx.font = `800 ${fontPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.font = `800 ${Math.max(7, Math.round(scale * fontRatio))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(label, cx, cy + scale * 0.015, Math.max(6, chipW - scale * 0.08));
+          ctx.fillText(label, tx, ty + 0.5, Math.max(6, halfFoot * hw * 2.1));
         }
+
         ctx.restore();
       }
 
-      function renderSourceTile(gx, gy, value, scale, halfW, halfH) {
-        const style = CONFIG.SOURCE_STYLES[value];
-        if (!style) return;
-
-        const sx = (gx - camera.x) * scale + halfW;
-        const sy = (gy - camera.y) * scale + halfH;
-        const pad = Math.max(1.5, scale * 0.08);
-        const size = scale - pad * 2;
-        const radius = Math.max(3, scale * 0.19);
-        const left = sx + pad;
-        const top = sy + pad;
-
-        if (scale >= 16) {
-          drawRoundedRectPath(left, top + Math.max(1, scale * 0.03), size, size, radius);
-          ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
-          ctx.fill();
-        }
-
-        drawRoundedRectPath(left, top, size, size, radius);
-        ctx.fillStyle = style.fill;
-        ctx.fill();
-
-        // Üst eğimli maden yüzeyi vurgusu
-        if (scale >= 22) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
-          ctx.fillRect(left + radius * 0.6, top + 1.5, Math.max(0, size - radius * 1.2), Math.max(2, size * 0.18));
-        }
-
-        drawRoundedRectPath(left, top, size, size, radius);
-        ctx.strokeStyle = style.border;
-        ctx.lineWidth = Math.max(1.2, scale * 0.048);
-        ctx.stroke();
-
-        // Köşe sabitleme noktaları (yakın zoom)
-        if (scale >= 30) {
-          ctx.fillStyle = style.border;
-          const off = Math.max(3, scale * 0.11);
-          const dr = Math.max(0.9, scale * 0.022);
-          const corners = [
-            [left + off, top + off],
-            [left + size - off, top + off],
-            [left + off, top + size - off],
-            [left + size - off, top + size - off],
-          ];
-          for (let i = 0; i < 4; i++) {
-            ctx.beginPath();
-            ctx.arc(corners[i][0], corners[i][1], dr, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        if (scale >= 14) {
-          ctx.fillStyle = style.text;
-          ctx.font = `800 ${Math.round(scale * 0.45)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(String(value), sx + scale * 0.5, sy + scale * 0.52);
-        }
-      }
-
-      function drawCornerBolts(x, y, w, h, inset, r, fill) {
-        ctx.fillStyle = fill;
-        const pts = [
-          [x + inset, y + inset],
-          [x + w - inset, y + inset],
-          [x + inset, y + h - inset],
-          [x + w - inset, y + h - inset],
-        ];
-        for (let i = 0; i < 4; i++) {
-          ctx.beginPath();
-          ctx.arc(pts[i][0], pts[i][1], r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
+      // =====================================================================
+      // Hacimli 3D Çıkarıcı (1×1, #f97316, hareketli matkap silindiri)
+      // =====================================================================
       function renderExtractor(ext, scale, halfW, halfH, previewMode) {
-        const sx = (ext.x - camera.x) * scale + halfW;
-        const sy = (ext.y - camera.y) * scale + halfH;
-        const pad = Math.max(1, scale * 0.045);
-        const size = scale - pad * 2;
-        const bx = sx + pad;
-        const by = sy + pad;
-        const radius = Math.max(3, scale * 0.19);
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        const gx = ext.x;
+        const gy = ext.y;
+
         const state = previewMode ? null : getExtractorState(ext);
         const isError = !previewMode && state && state.code === "jammed";
         const isFull = !previewMode && state && state.code === "output_full";
-        const borderColor = previewMode
-          ? previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder
-          : isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.extractorAccent;
+        const isActive = !previewMode && state && state.code === "processing";
+        const accent = previewMode
+          ? (previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder)
+          : (isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.extractorAccent);
 
         ctx.save();
-        if (previewMode) ctx.globalAlpha = 0.85;
-
-        // Zemin gölgesi
-        if (!previewMode && scale >= 16) {
-          drawRoundedRectPath(bx, by + Math.max(1.5, scale * 0.045), size, size, radius);
-          ctx.fillStyle = CONFIG.COLORS.procShadow;
-          ctx.fill();
-        }
-
-        // Endüstriyel çıkarıcı dış şasi (bakır + koyu çelik)
-        drawRoundedRectPath(bx, by, size, size, radius);
-        ctx.fillStyle = previewMode
-          ? previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill
-          : CONFIG.COLORS.extractorBody;
-        ctx.fill();
-
-        if (!previewMode && scale >= 22) {
-          // Üst metalik pah ve iç panel
-          ctx.fillStyle = CONFIG.COLORS.extractorPanel;
-          drawRoundedRectPath(bx + scale * 0.07, by + scale * 0.07, size - scale * 0.14, size - scale * 0.14, Math.max(2, scale * 0.13));
-          ctx.fill();
-          ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
-          ctx.fillRect(bx + radius * 0.6, by + 1.5, Math.max(0, size - radius * 1.2), Math.max(2, scale * 0.08));
-        }
-
-        drawRoundedRectPath(bx, by, size, size, radius);
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = Math.max(1.7, scale * 0.052);
-        if (previewMode) ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (!previewMode) {
-          const cx = sx + scale * 0.5;
-          const cy = sy + scale * 0.5;
-          const wellR = scale * 0.29;
-          const interval = 1 / getExtractorSpeed();
-          const prog = ext.output !== null ? 1 : clamp(1 - ext.timer / interval, 0, 1);
-
-          // Köşe cıvataları (yakın zoom)
-          if (scale >= 30) {
-            drawCornerBolts(bx, by, size, size, scale * 0.12, Math.max(1, scale * 0.025), "#64748b");
+        if (previewMode) {
+          ctx.globalAlpha = 0.85;
+          drawIsoQuad(gx + 0.08, gy + 0.08, gx + 0.92, gy + 0.92, 0.02, previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill, accent, 1.8, hw, hh, elev, halfW, halfH);
+          drawIsoStallOutline(gx + 0.1, gy + 0.1, gx + 0.9, gy + 0.9, 0.02, 0.44, accent, hw, hh, elev, halfW, halfH);
+          drawIsoArrow(gx + 0.5 + DIRS[ext.dir].dx * 0.42, gy + 0.5 + DIRS[ext.dir].dy * 0.42, 0.25, ext.dir, Math.max(4, scale * 0.16), "#ffffff", hw, hh, elev, halfW, halfH);
+          if (!previewMode.valid && scale >= 16) {
+            ctx.fillStyle = accent;
+            ctx.font = `800 ${Math.round(scale * 0.34)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("✕", isoX(gx + 0.5, gy + 0.5, hw, halfW), isoY(gx + 0.5, gy + 0.5, 0.46, hh, elev, halfH));
           }
+          ctx.restore();
+          return;
+        }
 
-          // İç kaynak penceresi
+        // Zemin ortam gölgesi
+        drawIsoGroundShadow(gx + 0.06, gy + 0.06, gx + 0.94, gy + 0.94, 0.50, hw, hh, elev, halfW, halfH, 0.38);
+
+        // Koyu çelik alt kaide (z=0..0.12)
+        drawIsoBox(
+          gx + 0.06, gy + 0.06, gx + 0.94, gy + 0.94, 0, 0.12,
+          "#2d394b", "#1e2734", "#141b25", "#0b1017", 1.0, hw, hh, elev, halfW, halfH, false
+        );
+
+        // Bakır-turuncu zırhlı gövde (z=0.12..0.44)
+        const bodyTop = isError ? "#4a1924" : "#3a2314";
+        const bodyLeft = isError ? "#321018" : "#26170c";
+        const bodyRight = isError ? "#210a10" : "#180e07";
+        drawIsoBox(
+          gx + 0.12, gy + 0.12, gx + 0.88, gy + 0.88, 0.12, 0.44,
+          bodyTop, bodyLeft, bodyRight, accent, Math.max(1.2, scale * 0.036), hw, hh, elev, halfW, halfH, true
+        );
+
+        // Çıkış oluğu (port, BELT_Z hizasında dışarı taşan bakır nozül)
+        const dv = DIRS[ext.dir];
+        const chx = gx + 0.5 + dv.dx * 0.40;
+        const chy = gy + 0.5 + dv.dy * 0.40;
+        const chW = dv.dx === 0 ? 0.22 : 0.14;
+        const chH = dv.dy === 0 ? 0.22 : 0.14;
+        drawIsoBox(
+          chx - chW, chy - chH, chx + chW, chy + chH,
+          CONFIG.BELT_Z - 0.02, CONFIG.BELT_Z + 0.16,
+          accent, getShaded(accent, 0.72), getShaded(accent, 0.48), "#1f1208", 0.9, hw, hh, elev, halfW, halfH, false
+        );
+        drawIsoArrow(chx, chy, CONFIG.BELT_Z + 0.18, ext.dir, Math.max(3, scale * 0.12), isError ? "#ffffff" : "#291202", hw, hh, elev, halfW, halfH);
+
+        // Merkez hareketli matkap/çıkarma silindiri
+        const bob = (!reducedMotion && isActive) ? Math.sin(beltAnimTime * 9.0 + gx * 1.7 + gy) * 0.045 : 0;
+        const cylTop = 0.56 + bob;
+        drawIsoCylinder(
+          gx + 0.5, gy + 0.5, 0.22, 0.44, cylTop,
+          isError ? "#9f1239" : "#27170d",
+          getShaded(accent, 0.74),
+          getShaded(accent, 0.46),
+          accent,
+          Math.max(1.1, scale * 0.03),
+          hw, hh, elev, halfW, halfH
+        );
+
+        // Gerçek üretim ilerleme eliptik yayı
+        const interval = 1 / getExtractorSpeed();
+        const prog = ext.output !== null ? 1 : clamp(1 - ext.timer / interval, 0, 1);
+        if (prog > 0.03 && scale >= 20) {
+          const cx = isoX(gx + 0.5, gy + 0.5, hw, halfW);
+          const cy = isoY(gx + 0.5, gy + 0.5, cylTop, hh, elev, halfH);
           ctx.beginPath();
-          ctx.arc(cx, cy, wellR, 0, Math.PI * 2);
-          ctx.fillStyle = CONFIG.COLORS.extractorInner;
-          ctx.fill();
-          ctx.strokeStyle = "rgba(249, 115, 22, 0.3)";
-          ctx.lineWidth = Math.max(1.2, scale * 0.036);
+          ctx.ellipse(cx, cy, 0.23 * hw * 1.414, 0.23 * hh * 1.414, 0, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+          ctx.strokeStyle = isError ? "#fda4af" : isFull ? "#fde68a" : "#ffedd5";
+          ctx.lineWidth = Math.max(1.4, scale * 0.038);
           ctx.stroke();
+        }
 
-          // Gerçek üretim ilerleme yayı (üretiyor veya çıkış dolu iken)
-          if (prog > 0.02 && scale >= 20 && state.code !== "idle") {
-            ctx.beginPath();
-            ctx.arc(cx, cy, wellR, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
-            ctx.strokeStyle = isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.extractorAccent;
-            ctx.lineWidth = Math.max(1.6, scale * 0.048);
-            ctx.lineCap = "round";
-            ctx.stroke();
-          }
-
-          // Kaynak sayısı
-          if (scale >= 14) {
-            ctx.fillStyle = "#ffedd5";
-            ctx.font = `800 ${Math.round(scale * 0.35)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(String(ext.value), cx, cy + scale * 0.015);
-          }
-
-          // Gerçek durum LED'i (sol üst köşe)
-          if (scale >= 22) {
-            ctx.fillStyle = state.led;
-            ctx.beginPath();
-            ctx.arc(bx + scale * 0.15, by + scale * 0.15, Math.max(1.8, scale * 0.045), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (!previewMode.valid && scale >= 18) {
-          ctx.fillStyle = CONFIG.COLORS.previewInvalidBorder;
-          ctx.font = `800 ${Math.round(scale * 0.38)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        // Üst kapakta kaynak değeri
+        if (scale >= 14) {
+          ctx.fillStyle = "#ffedd5";
+          ctx.font = `800 ${Math.max(8, Math.round(scale * 0.30))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("✕", sx + scale * 0.5, sy + scale * 0.52);
+          ctx.fillText(String(ext.value), isoX(gx + 0.5, gy + 0.5, hw, halfW), isoY(gx + 0.5, gy + 0.5, cylTop, hh, elev, halfH) + 0.5);
         }
 
-        // Güçlendirilmiş çıkış nozülü ve yön oku
-        const dv = DIRS[ext.dir];
-        const edgeX = sx + (0.5 + dv.dx * 0.5) * scale;
-        const edgeY = sy + (0.5 + dv.dy * 0.5) * scale;
-        const portSpan = scale * 0.44;
-        const portDepth = scale * 0.22;
-        let outCx = edgeX;
-        let outCy = edgeY;
-        ctx.fillStyle = borderColor;
-        if (ext.dir === 0) {
-          const ty = edgeY - scale * 0.03;
-          drawRoundedRectPath(edgeX - portSpan * 0.5, ty, portSpan, portDepth, scale * 0.07);
-          outCy = ty + portDepth * 0.5;
-        } else if (ext.dir === 1) {
-          const tx = edgeX - portDepth + scale * 0.03;
-          drawRoundedRectPath(tx, edgeY - portSpan * 0.5, portDepth, portSpan, scale * 0.07);
-          outCx = tx + portDepth * 0.5;
-        } else if (ext.dir === 2) {
-          const ty = edgeY - portDepth + scale * 0.03;
-          drawRoundedRectPath(edgeX - portSpan * 0.5, ty, portSpan, portDepth, scale * 0.07);
-          outCy = ty + portDepth * 0.5;
-        } else {
-          const tx = edgeX - scale * 0.03;
-          drawRoundedRectPath(tx, edgeY - portSpan * 0.5, portDepth, portSpan, scale * 0.07);
-          outCx = tx + portDepth * 0.5;
+        // Köşe cıvataları ve durum LED direği
+        if (scale >= 22) {
+          drawIsoCornerRivet(gx + 0.22, gy + 0.22, 0.45, Math.max(2, scale * 0.05), state.led, hw, hh, elev, halfW, halfH);
         }
-        ctx.fill();
-        drawTriangleArrow(outCx, outCy, ext.dir, scale * 0.145, previewMode ? "#ffffff" : (isError ? "#ffffff" : "#291202"));
+        if (scale >= 30) {
+          drawIsoCornerRivet(gx + 0.78, gy + 0.78, 0.445, Math.max(1.0, scale * 0.025), "#94a3b8", hw, hh, elev, halfW, halfH);
+          drawIsoCornerRivet(gx + 0.22, gy + 0.78, 0.445, Math.max(1.0, scale * 0.025), "#94a3b8", hw, hh, elev, halfW, halfH);
+        }
         ctx.restore();
       }
 
+      // =====================================================================
+      // 4 Özgün Hacimli 3D Matematik Makinesi (2×1, şekil + mekanik kimlik)
+      // =====================================================================
       function renderProcessor(proc, scale, halfW, halfH, previewMode) {
         const opStyle = CONFIG.OP_STYLES[proc.op];
         if (!opStyle) return;
 
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
         const minX = Math.min(proc.x, proc.bx);
         const minY = Math.min(proc.y, proc.by);
-        const wCells = proc.x === proc.bx ? 1 : 2;
-        const hCells = proc.y === proc.by ? 1 : 2;
-
-        const rx = (minX - camera.x) * scale + halfW;
-        const ry = (minY - camera.y) * scale + halfH;
-        const rw = wCells * scale;
-        const rh = hCells * scale;
-        const pad = Math.max(1.5, scale * 0.055);
-        const bodyX = rx + pad;
-        const bodyY = ry + pad;
-        const bodyW = rw - pad * 2;
-        const bodyH = rh - pad * 2;
-        const radius = Math.max(3, scale * 0.17);
+        const maxX = Math.max(proc.x, proc.bx) + 1;
+        const maxY = Math.max(proc.y, proc.by) + 1;
+        const midX = (minX + maxX) * 0.5;
+        const midY = (minY + maxY) * 0.5;
 
         const state = previewMode ? null : getProcessorState(proc);
         const isStalled = !previewMode && Boolean(proc.stalled);
@@ -4900,250 +5212,232 @@
         const isReceiving = !previewMode && state && state.code === "receiving_input";
         const isInspected = !previewMode && inspectedProcessor && inspectedProcessor.id === proc.id;
 
-        const borderColor = previewMode
-          ? previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder
-          : isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : opStyle.accent;
-        const fillColor = previewMode
-          ? previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill
-          : isError ? CONFIG.COLORS.procErrorFill : CONFIG.COLORS.procFill;
+        const accent = previewMode
+          ? (previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder)
+          : (isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : opStyle.accent);
 
         ctx.save();
-        if (previewMode) ctx.globalAlpha = 0.85;
-
-        // Zemin gölgesi
-        if (!previewMode && scale >= 15) {
-          drawRoundedRectPath(bodyX, bodyY + Math.max(2, scale * 0.05), bodyW, bodyH, radius);
-          ctx.fillStyle = CONFIG.COLORS.procShadow;
-          ctx.fill();
+        if (previewMode) {
+          ctx.globalAlpha = 0.85;
+          drawIsoQuad(minX + 0.06, minY + 0.06, maxX - 0.06, maxY - 0.06, 0.02, previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill, accent, 1.8, hw, hh, elev, halfW, halfH);
+          drawIsoStallOutline(minX + 0.08, minY + 0.08, maxX - 0.08, maxY - 0.08, 0.02, 0.50, accent, hw, hh, elev, halfW, halfH);
+          drawIsoArrow(proc.x + 0.5 + DIRS[proc.dir].dx * 0.42, proc.y + 0.5 + DIRS[proc.dir].dy * 0.42, 0.25, proc.dir, Math.max(4, scale * 0.16), "#ffffff", hw, hh, elev, halfW, halfH);
+          ctx.fillStyle = previewMode.valid ? accent : "#fda4af";
+          ctx.font = `800 ${Math.round(scale * 0.36)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(previewMode.valid ? opStyle.symbol : "✕", isoX(midX, midY, hw, halfW), isoY(midX, midY, 0.52, hh, elev, halfH));
+          ctx.restore();
+          return;
         }
 
-        // Dış makine gövdesi
-        drawRoundedRectPath(bodyX, bodyY, bodyW, bodyH, radius);
-        ctx.fillStyle = fillColor;
-        ctx.fill();
+        // 1. Zemin ortam gölgesi
+        drawIsoGroundShadow(minX + 0.05, minY + 0.05, maxX - 0.05, maxY - 0.05, 0.58, hw, hh, elev, halfW, halfH, 0.40);
 
-        if (!previewMode && !isError && scale >= 20) {
-          // İç koyu teknik bölme ve yumuşak renk tonu
-          const bayPad = Math.max(2, scale * 0.08);
-          drawRoundedRectPath(bodyX + bayPad, bodyY + bayPad, bodyW - bayPad * 2, bodyH - bayPad * 2, Math.max(2, radius - bayPad * 0.5));
-          ctx.fillStyle = CONFIG.COLORS.procBay;
-          ctx.fill();
-          ctx.fillStyle = opStyle.soft;
-          ctx.fill();
+        // 2. Kademeli endüstriyel çelik ana gövde (z=0..0.34)
+        const deckZ = 0.34;
+        const baseTop = isError ? "#38141f" : "#1c283a";
+        const baseLeft = isError ? "#240c14" : "#141e2e";
+        const baseRight = isError ? "#18080e" : "#0c131f";
+        drawIsoBox(
+          minX + 0.06, minY + 0.06, maxX - 0.06, maxY - 0.06, 0, deckZ,
+          baseTop, baseLeft, baseRight, accent,
+          Math.max(isInspected ? 2.2 : 1.2, scale * (isInspected ? 0.05 : 0.032)),
+          hw, hh, elev, halfW, halfH, true
+        );
 
-          // Üst metalik pah yansıması
-          ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
-          ctx.fillRect(bodyX + radius * 0.65, bodyY + 1.5, Math.max(0, bodyW - radius * 1.3), Math.max(2, scale * 0.07));
+        // Kontrollü aktif emissive vurgu şeridi (yalnızca işlem anında & Az Hareket kapalıyken)
+        if (isProcessing && !reducedMotion && scale >= 18) {
+          drawIsoQuad(minX + 0.14, minY + 0.14, maxX - 0.14, maxY - 0.14, deckZ + 0.005, opStyle.soft, opStyle.accent, 0.8, hw, hh, elev, halfW, halfH);
         }
 
-        // Gövde çerçevesi
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = Math.max(isInspected ? 2.4 : 1.5, scale * (isInspected ? 0.065 : 0.048));
-        if (previewMode) ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
-        drawRoundedRectPath(bodyX, bodyY, bodyW, bodyH, radius);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (!previewMode && scale >= 30) {
-          drawCornerBolts(bodyX, bodyY, bodyW, bodyH, scale * 0.11, Math.max(1, scale * 0.022), CONFIG.COLORS.procRim);
-        }
-
-        // Çıkış oluğu (port)
-        const dirVec = DIRS[proc.dir];
-        const aScreenX = (proc.x - camera.x) * scale + halfW;
-        const aScreenY = (proc.y - camera.y) * scale + halfH;
-        const outEdgeX = aScreenX + (0.5 + dirVec.dx * 0.5) * scale;
-        const outEdgeY = aScreenY + (0.5 + dirVec.dy * 0.5) * scale;
-        const portSpan = scale * 0.46;
-        const portDepth = scale * 0.24;
-        const arrowSize = scale * 0.155;
-        const outPortColor = previewMode ? borderColor : (isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : isOutputReady ? "#34d399" : opStyle.accent);
-
-        let outCenterX = outEdgeX;
-        let outCenterY = outEdgeY;
-        ctx.fillStyle = outPortColor;
-        if (proc.dir === 0) {
-          const ty = outEdgeY - scale * 0.02;
-          drawRoundedRectPath(outEdgeX - portSpan * 0.5, ty, portSpan, portDepth, scale * 0.08);
-          outCenterY = ty + portDepth * 0.5;
-        } else if (proc.dir === 1) {
-          const tx = outEdgeX - portDepth + scale * 0.02;
-          drawRoundedRectPath(tx, outEdgeY - portSpan * 0.5, portDepth, portSpan, scale * 0.08);
-          outCenterX = tx + portDepth * 0.5;
-        } else if (proc.dir === 2) {
-          const ty = outEdgeY - portDepth + scale * 0.02;
-          drawRoundedRectPath(outEdgeX - portSpan * 0.5, ty, portSpan, portDepth, scale * 0.08);
-          outCenterY = ty + portDepth * 0.5;
-        } else {
-          const tx = outEdgeX - scale * 0.02;
-          drawRoundedRectPath(tx, outEdgeY - portSpan * 0.5, portDepth, portSpan, scale * 0.08);
-          outCenterX = tx + portDepth * 0.5;
-        }
-        ctx.fill();
-        drawTriangleArrow(outCenterX, outCenterY, proc.dir, arrowSize * 0.92, previewMode ? "#ffffff" : (isError ? "#ffffff" : opStyle.darkText));
-
-        // Giriş port yuvaları ve okları
+        // 3. İki giriş hunisi (arka kenar, A/B ve tampon çipleri)
         const backVec = DIRS[OPPOSITE_DIR[proc.dir]];
-        const bScreenX = (proc.bx - camera.x) * scale + halfW;
-        const bScreenY = (proc.by - camera.y) * scale + halfH;
-        const inOffset = 0.34;
-        const inputArrowColor = previewMode ? borderColor : isReceiving ? opStyle.accent : CONFIG.COLORS.procInputArrow;
-        if (!previewMode && scale >= 22) {
-          const portBg = isReceiving ? opStyle.soft : "rgba(15, 23, 42, 0.85)";
-          const pPts = [[aScreenX, aScreenY], [bScreenX, bScreenY]];
-          for (let i = 0; i < 2; i++) {
-            const ix = pPts[i][0] + (0.5 + backVec.dx * 0.42) * scale;
-            const iy = pPts[i][1] + (0.5 + backVec.dy * 0.42) * scale;
-            ctx.fillStyle = portBg;
-            ctx.beginPath();
-            ctx.arc(ix, iy, scale * 0.14, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        drawTriangleArrow(aScreenX + (0.5 + backVec.dx * inOffset) * scale, aScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
-        drawTriangleArrow(bScreenX + (0.5 + backVec.dx * inOffset) * scale, bScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
-
-        // swapped durumuna göre A / B etiketi ve mevcut slot değeri
-        if (scale >= 22) {
-          const primaryIsA = !proc.swapped;
-          const slots = [
-            { val: primaryIsA ? proc.slotA : proc.slotB, label: primaryIsA ? "A" : "B", sx: aScreenX, sy: aScreenY },
-            { val: primaryIsA ? proc.slotB : proc.slotA, label: primaryIsA ? "B" : "A", sx: bScreenX, sy: bScreenY },
-          ];
-          for (let i = 0; i < 2; i++) {
-            const s = slots[i];
-            const px = s.sx + (0.5 + backVec.dx * 0.12) * scale;
-            const py = s.sy + (0.5 + backVec.dy * 0.12) * scale;
-            if (!previewMode && s.val !== null) {
-              const txt = String(s.val);
-              const pillH = scale * 0.28;
-              const pillW = Math.min(scale * 0.72, Math.max(pillH, scale * (0.18 + txt.length * 0.11)));
-              drawRoundedRectPath(px - pillW * 0.5, py - pillH * 0.5, pillW, pillH, pillH * 0.36);
+        const primaryIsA = !proc.swapped;
+        const inputs = [
+          { cx: proc.x + 0.5, cy: proc.y + 0.5, val: primaryIsA ? proc.slotA : proc.slotB, lbl: primaryIsA ? "A" : "B" },
+          { cx: proc.bx + 0.5, cy: proc.by + 0.5, val: primaryIsA ? proc.slotB : proc.slotA, lbl: primaryIsA ? "B" : "A" },
+        ];
+        for (let i = 0; i < 2; i++) {
+          const inp = inputs[i];
+          const hx = inp.cx + backVec.dx * 0.34;
+          const hy = inp.cy + backVec.dy * 0.34;
+          drawIsoBox(
+            hx - 0.14, hy - 0.14, hx + 0.14, hy + 0.14,
+            deckZ, deckZ + 0.09,
+            isReceiving ? opStyle.accent : "#253449",
+            "#1a2536", "#111926", accent, 0.8, hw, hh, elev, halfW, halfH, false
+          );
+          drawIsoArrow(
+            inp.cx + backVec.dx * 0.44, inp.cy + backVec.dy * 0.44,
+            CONFIG.BELT_Z + 0.05, proc.dir, Math.max(2.8, scale * 0.105),
+            isReceiving ? opStyle.accent : CONFIG.COLORS.procInputArrow,
+            hw, hh, elev, halfW, halfH
+          );
+          if (scale >= 22) {
+            const px = isoX(inp.cx + backVec.dx * 0.16, inp.cy + backVec.dy * 0.16, hw, halfW);
+            const py = isoY(inp.cx + backVec.dx * 0.16, inp.cy + backVec.dy * 0.16, deckZ + 0.14, hh, elev, halfH);
+            if (inp.val !== null) {
+              const txt = String(inp.val);
+              const pillH = Math.max(11, scale * 0.24);
+              const pillW = Math.min(scale * 0.62, Math.max(pillH, scale * (0.14 + txt.length * 0.10)));
+              drawRoundedRectPath(px - pillW * 0.5, py - pillH * 0.5, pillW, pillH, pillH * 0.35);
               ctx.fillStyle = "#f8fafc";
               ctx.fill();
               ctx.strokeStyle = isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent;
-              ctx.lineWidth = Math.max(1.1, scale * 0.026);
+              ctx.lineWidth = 1.1;
               ctx.stroke();
               ctx.fillStyle = "#0f172a";
-              ctx.font = `800 ${Math.max(8, Math.round(scale * (txt.length >= 4 ? 0.15 : 0.185)))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(txt, px, py + scale * 0.01, Math.max(6, pillW - 4));
-            } else if (opStyle.ordered || previewMode) {
-              ctx.fillStyle = previewMode ? borderColor : "#cbd5e1";
-              ctx.font = `700 ${Math.round(scale * 0.18)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(s.label, px, py + scale * 0.01);
+              ctx.font = `800 ${Math.max(7, Math.round(scale * (txt.length >= 4 ? 0.14 : 0.17)))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+              ctx.textAlign = "center"; ctx.textBaseline = "middle";
+              ctx.fillText(txt, px, py + 0.5, Math.max(6, pillW - 3));
+            } else if (opStyle.ordered) {
+              ctx.fillStyle = "#cbd5e1";
+              ctx.font = `800 ${Math.max(8, Math.round(scale * 0.17))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+              ctx.textAlign = "center"; ctx.textBaseline = "middle";
+              ctx.fillText(inp.lbl, px, py + 0.5);
             }
           }
         }
 
-        // Merkez işlemci kimliği ve operatöre özel endüstriyel detaylar
-        const midX = rx + rw * 0.5;
-        const midY = ry + rh * 0.5;
-        const badgeR = scale * 0.285;
+        // 4. Çıkış oluğu (primary hücresinde, duruma göre renkli)
+        const outVec = DIRS[proc.dir];
+        const outColor = isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : isOutputReady ? "#34d399" : opStyle.accent;
+        const ox = proc.x + 0.5 + outVec.dx * 0.42;
+        const oy = proc.y + 0.5 + outVec.dy * 0.42;
+        const oW = outVec.dx === 0 ? 0.22 : 0.14;
+        const oH = outVec.dy === 0 ? 0.22 : 0.14;
+        drawIsoBox(
+          ox - oW, oy - oH, ox + oW, oy + oH,
+          CONFIG.BELT_Z - 0.02, CONFIG.BELT_Z + 0.18,
+          outColor, getShaded(outColor, 0.72), getShaded(outColor, 0.46), "#0b1017", 0.9,
+          hw, hh, elev, halfW, halfH, false
+        );
+        drawIsoArrow(ox, oy, CONFIG.BELT_Z + 0.20, proc.dir, Math.max(3, scale * 0.125), isError ? "#ffffff" : opStyle.darkText, hw, hh, elev, halfW, halfH);
+
+        // 5. Makine türüne özel üst hacimli mimari (şekil farkıyla ayrışma)
         const phase = reducedMotion ? 0 : (proc.workPhase || 0);
+        let badgeZ = 0.56;
+        const horiz = proc.y === proc.by;
 
-        if (!previewMode && scale >= 24) {
-          ctx.save();
-          if (proc.op === "add") {
-            // İki birleşen kanal barı
-            const alpha = isProcessing ? 0.72 : 0.25;
-            ctx.strokeStyle = opStyle.accent;
-            ctx.globalAlpha = alpha;
-            ctx.lineWidth = Math.max(2, scale * 0.055);
-            ctx.lineCap = "round";
-            const spread = scale * 0.48;
-            ctx.beginPath();
-            if (isHorizontalDir(proc.dir)) {
-              ctx.moveTo(midX, midY - spread); ctx.lineTo(midX, midY - badgeR - 2);
-              ctx.moveTo(midX, midY + spread); ctx.lineTo(midX, midY + badgeR + 2);
-            } else {
-              ctx.moveTo(midX - spread, midY); ctx.lineTo(midX - badgeR - 2, midY);
-              ctx.moveTo(midX + spread, midY); ctx.lineTo(midX + badgeR + 2, midY);
-            }
-            ctx.stroke();
-          } else if (proc.op === "mul") {
-            // Gerçek işlem süresinde dönen 6 dişli çark vurgusu
-            ctx.translate(midX, midY);
-            ctx.rotate(phase);
-            ctx.fillStyle = isProcessing ? opStyle.accent : "rgba(16, 185, 129, 0.34)";
-            const outerR = badgeR + scale * 0.09;
-            const toothW = scale * 0.07;
-            const toothH = scale * 0.11;
+        if (proc.op === "add") {
+          // TOPLAMA: Çift birleşim kulesi + aydınlık kanal köprüsü
+          drawIsoBox(
+            midX - (horiz ? 0.42 : 0.26), midY - (horiz ? 0.26 : 0.42),
+            midX + (horiz ? 0.42 : 0.26), midY + (horiz ? 0.26 : 0.42),
+            deckZ, 0.54,
+            getShaded(accent, 0.92), getShaded(accent, 0.62), getShaded(accent, 0.40), "#082032", 1.0,
+            hw, hh, elev, halfW, halfH, true
+          );
+          badgeZ = 0.56;
+        } else if (proc.op === "mul") {
+          // ÇARPMA: Yükseltilmiş silindirik türbin + işlem anında dönen 6 dişli çark
+          drawIsoCylinder(
+            midX, midY, 0.34, deckZ, 0.54,
+            getShaded(accent, 0.92), getShaded(accent, 0.66), getShaded(accent, 0.42), "#052e22", 1.0,
+            hw, hh, elev, halfW, halfH
+          );
+          if (scale >= 20) {
             for (let i = 0; i < 6; i++) {
-              ctx.save();
-              ctx.rotate((i * Math.PI) / 3);
-              ctx.fillRect(-toothW * 0.5, -outerR, toothW, toothH);
-              ctx.restore();
+              const a = phase + (i * Math.PI) / 3;
+              const tx = midX + Math.cos(a) * 0.37;
+              const ty = midY + Math.sin(a) * 0.37;
+              drawIsoBox(
+                tx - 0.055, ty - 0.055, tx + 0.055, ty + 0.055,
+                0.44, 0.53,
+                isProcessing ? "#6ee7b7" : getShaded(accent, 0.72),
+                getShaded(accent, 0.56), getShaded(accent, 0.36), "#052e22", 0.6,
+                hw, hh, elev, halfW, halfH, false
+              );
             }
-          } else if (proc.op === "sub") {
-            // Yatay denge kaliperleri
-            ctx.fillStyle = isProcessing ? opStyle.accent : "rgba(245, 158, 11, 0.35)";
-            const span = badgeR + scale * 0.14;
-            const bh = Math.max(2, scale * 0.05);
-            const bw = scale * 0.12;
-            ctx.fillRect(midX - span, midY - bh * 0.5, bw, bh);
-            ctx.fillRect(midX + span - bw, midY - bh * 0.5, bw, bh);
-          } else if (proc.op === "div") {
-            // Üst/alt bölüm kaliperleri
-            ctx.fillStyle = isProcessing ? opStyle.accent : "rgba(6, 182, 212, 0.35)";
-            const span = badgeR + scale * 0.11;
-            const bw = scale * 0.28;
-            const bh = Math.max(2, scale * 0.045);
-            ctx.fillRect(midX - bw * 0.5, midY - span, bw, bh);
-            ctx.fillRect(midX - bw * 0.5, midY + span - bh, bw, bh);
           }
-          ctx.restore();
+          badgeZ = 0.56;
+        } else if (proc.op === "sub") {
+          // ÇIKARMA: Hidrolik kesme presi kemeri + karşılıklı sıkışan bloklar
+          const squeeze = (!reducedMotion && isProcessing) ? Math.abs(Math.sin(phase * 1.4)) * 0.08 : 0;
+          const off = 0.30 - squeeze;
+          if (horiz) {
+            drawIsoBox(midX - off - 0.14, midY - 0.24, midX - off + 0.14, midY + 0.24, deckZ, 0.56, getShaded(accent, 0.88), getShaded(accent, 0.62), getShaded(accent, 0.42), "#291803", 0.9, hw, hh, elev, halfW, halfH, false);
+            drawIsoBox(midX + off - 0.14, midY - 0.24, midX + off + 0.14, midY + 0.24, deckZ, 0.56, getShaded(accent, 0.88), getShaded(accent, 0.62), getShaded(accent, 0.42), "#291803", 0.9, hw, hh, elev, halfW, halfH, false);
+          } else {
+            drawIsoBox(midX - 0.24, midY - off - 0.14, midX + 0.24, midY - off + 0.14, deckZ, 0.56, getShaded(accent, 0.88), getShaded(accent, 0.62), getShaded(accent, 0.42), "#291803", 0.9, hw, hh, elev, halfW, halfH, false);
+            drawIsoBox(midX - 0.24, midY + off - 0.14, midX + 0.24, midY + off + 0.14, deckZ, 0.56, getShaded(accent, 0.88), getShaded(accent, 0.62), getShaded(accent, 0.42), "#291803", 0.9, hw, hh, elev, halfW, halfH, false);
+          }
+          drawIsoBox(midX - 0.22, midY - 0.22, midX + 0.22, midY + 0.22, 0.44, 0.58, accent, getShaded(accent, 0.7), getShaded(accent, 0.45), "#291803", 0.9, hw, hh, elev, halfW, halfH, true);
+          badgeZ = 0.60;
+        } else if (proc.op === "div") {
+          // BÖLME: İkiz silindirik santrifüj tankları + ara bağlantı köprüsü
+          const sep = 0.34;
+          const d1x = horiz ? midX - sep : midX;
+          const d1y = horiz ? midY : midY - sep;
+          const d2x = horiz ? midX + sep : midX;
+          const d2y = horiz ? midY : midY + sep;
+          drawIsoCylinder(d1x, d1y, 0.20, deckZ, 0.56, getShaded(accent, 0.94), getShaded(accent, 0.66), getShaded(accent, 0.42), "#06252c", 0.9, hw, hh, elev, halfW, halfH);
+          drawIsoCylinder(d2x, d2y, 0.20, deckZ, 0.56, getShaded(accent, 0.94), getShaded(accent, 0.66), getShaded(accent, 0.42), "#06252c", 0.9, hw, hh, elev, halfW, halfH);
+          drawIsoBox(
+            midX - (horiz ? 0.32 : 0.12), midY - (horiz ? 0.12 : 0.32),
+            midX + (horiz ? 0.32 : 0.12), midY + (horiz ? 0.12 : 0.32),
+            0.46, 0.56, accent, getShaded(accent, 0.7), getShaded(accent, 0.46), "#06252c", 0.9, hw, hh, elev, halfW, halfH, false
+          );
+          badgeZ = 0.58;
         }
 
-        // Merkez operatör rozeti ve işleme halkası
+        // 6. Merkez operatör sembolü ve işlem ilerleme yayı
+        const bSx = isoX(midX, midY, hw, halfW);
+        const bSy = isoY(midX, midY, badgeZ, hh, elev, halfH);
+        const badgeR = Math.max(5.5, scale * 0.24);
         ctx.beginPath();
-        ctx.arc(midX, midY, badgeR, 0, Math.PI * 2);
-        ctx.fillStyle = previewMode ? borderColor : (isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent);
+        ctx.arc(bSx, bSy, badgeR, 0, Math.PI * 2);
+        ctx.fillStyle = isError ? CONFIG.COLORS.procErrorBorder : accent;
         ctx.fill();
+        ctx.strokeStyle = "#0b1017";
+        ctx.lineWidth = Math.max(1, scale * 0.03);
+        ctx.stroke();
 
-        if (!previewMode && isProcessing && scale >= 20) {
+        if (isProcessing && scale >= 20) {
           const prog = clamp(proc.processTimer / getProcessDuration(), 0, 1);
           ctx.beginPath();
-          ctx.arc(midX, midY, badgeR + Math.max(2, scale * 0.055), -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+          ctx.arc(bSx, bSy, badgeR + Math.max(1.8, scale * 0.05), -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
           ctx.strokeStyle = "#f8fafc";
-          ctx.lineWidth = Math.max(1.5, scale * 0.045);
-          ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(1.5, scale * 0.042);
           ctx.stroke();
         }
 
-        if (scale >= 14) {
-          ctx.fillStyle = previewMode ? "#ffffff" : (isError ? "#ffffff" : opStyle.darkText);
-          ctx.font = `800 ${Math.round(scale * 0.4)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        if (scale >= 12) {
+          ctx.fillStyle = isError ? "#ffffff" : opStyle.darkText;
+          ctx.font = `800 ${Math.max(8, Math.round(scale * 0.32))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(previewMode && !previewMode.valid ? "✕" : opStyle.symbol, midX, midY + scale * 0.02);
+          ctx.fillText(opStyle.symbol, bSx, bSy + 0.5);
         }
 
-        // Gerçek 8-durum LED göstergesi (sağ üst köşe)
-        if (!previewMode && scale >= 20) {
-          ctx.fillStyle = state.led;
-          ctx.beginPath();
-          ctx.arc(bodyX + bodyW - scale * 0.14, bodyY + scale * 0.14, Math.max(2, scale * 0.048), 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "#0b1017";
-          ctx.lineWidth = 1;
-          ctx.stroke();
+        // 7. 8-durum LED işaret direği
+        if (scale >= 18) {
+          const ledX = maxX - 0.16;
+          const ledY = minY + 0.16;
+          drawIsoCornerRivet(ledX, ledY, deckZ + 0.08, Math.max(2.2, scale * 0.055), state.led, hw, hh, elev, halfW, halfH);
+          if (scale >= 28) {
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(isoX(ledX, ledY, hw, halfW), isoY(ledX, ledY, deckZ, hh, elev, halfH));
+            ctx.lineTo(isoX(ledX, ledY, hw, halfW), isoY(ledX, ledY, deckZ + 0.08, hh, elev, halfH));
+            ctx.stroke();
+          }
         }
 
         ctx.restore();
       }
 
-      /** Duran makinelerin üstünde yüksek kontrastlı Türkçe durma nedeni etiketi çizer */
+      /** Duran makinelerin çatısı üzerinde yüksek kontrastlı Türkçe durma etiketi */
       function renderStallBanner(proc, scale, halfW, halfH) {
-        if (!proc.stalled || !proc.stallReason || scale < 18) return;
-        const minX = Math.min(proc.x, proc.bx);
-        const maxX = Math.max(proc.x, proc.bx) + 1;
-        const minY = Math.min(proc.y, proc.by);
-        const cx = ((minX + maxX) * 0.5 - camera.x) * scale + halfW;
-        const cy = (minY - camera.y) * scale + halfH - Math.max(13, scale * 0.34);
+        if (!proc.stalled || !proc.stallReason || scale < 16) return;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        const midX = (Math.min(proc.x, proc.bx) + Math.max(proc.x, proc.bx) + 1) * 0.5;
+        const midY = (Math.min(proc.y, proc.by) + Math.max(proc.y, proc.by) + 1) * 0.5;
+        const cx = isoX(midX, midY, hw, halfW);
+        const cy = isoY(midX, midY, 0.92, hh, elev, halfH);
 
         const text = `⚠ ${proc.stallReason}`;
         const fontSize = clamp(Math.round(scale * 0.22), 10, 12.5);
@@ -5172,137 +5466,167 @@
         ctx.restore();
       }
 
+      // =====================================================================
+      // Anıtsal 4×4 Altın Merkez Hub (3 katmanlı 2.5D kale + 16 giriş yuvası)
+      // =====================================================================
       function renderHub(scale, halfW, halfH) {
-        const hx = (HUB_MIN_X - camera.x) * scale + halfW;
-        const hy = (HUB_MIN_Y - camera.y) * scale + halfH;
-        const hw = 4 * scale;
-        const hh = 4 * scale;
-        const pad = Math.max(2, scale * 0.08);
-        const radius = Math.max(6, scale * 0.36);
-        const bx = hx + pad;
-        const by = hy + pad;
-        const bw = hw - pad * 2;
-        const bh = hh - pad * 2;
-        const cx = hx + hw * 0.5;
-        const cy = hy + hh * 0.5;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        const x0 = HUB_MIN_X;
+        const y0 = HUB_MIN_Y;
+        const x1 = HUB_MAX_X + 1;
+        const y1 = HUB_MAX_Y + 1;
+        const cx = (x0 + x1) * 0.5;
+        const cy = (y0 + y1) * 0.5;
+        const goldRim = !reducedMotion && hubFlash > 0.12 ? "#fde047" : CONFIG.COLORS.hubBorder;
 
         ctx.save();
 
-        // Ana gövde gölgesi
-        drawRoundedRectPath(bx, by + Math.max(3, scale * 0.08), bw, bh, radius);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
-        ctx.fill();
+        // Geniş ortam gölgesi
+        drawIsoGroundShadow(x0 + 0.04, y0 + 0.04, x1 - 0.04, y1 - 0.04, 0.68, hw, hh, elev, halfW, halfH, 0.44);
 
-        // Teslim anında yumuşak dış ışık halkası (Az Hareket modunda kapalı)
-        if (!reducedMotion && (hubFlash > 0.03 || hubAnyFlash > 0.05)) {
-          const glowAlpha = Math.max(hubFlash * 0.24, hubAnyFlash * 0.12);
-          drawRoundedRectPath(hx - 2, hy - 2, hw + 4, hh + 4, radius + 3);
-          ctx.fillStyle = `rgba(234, 179, 8, ${glowAlpha.toFixed(3)})`;
-          ctx.fill();
+        // Teslim anında dış ışık halkası
+        if (!reducedMotion && (hubFlash > 0.04 || hubAnyFlash > 0.06)) {
+          const glowAlpha = Math.max(hubFlash * 0.22, hubAnyFlash * 0.11);
+          drawIsoQuad(x0 - 0.14, y0 - 0.14, x1 + 0.14, y1 + 0.14, 0.01, `rgba(234, 179, 8, ${glowAlpha.toFixed(3)})`, null, 0, hw, hh, elev, halfW, halfH);
         }
 
-        // Dış metalik kasa
-        drawRoundedRectPath(bx, by, bw, bh, radius);
-        ctx.fillStyle = CONFIG.COLORS.hubBase;
-        ctx.fill();
+        // Katman 1: Zırhlı 4×4 çelik temel (z=0..0.28)
+        drawIsoBox(
+          x0 + 0.04, y0 + 0.04, x1 - 0.04, y1 - 0.04, 0, 0.28,
+          "#192438", "#111a29", "#0a101b", goldRim, Math.max(1.8, scale * 0.05),
+          hw, hh, elev, halfW, halfH, true
+        );
 
-        // İç zırh plakası
-        if (scale >= 18) {
-          const inPad = scale * 0.18;
-          drawRoundedRectPath(bx + inPad, by + inPad, bw - inPad * 2, bh - inPad * 2, Math.max(4, radius - inPad * 0.5));
-          ctx.fillStyle = CONFIG.COLORS.hubPanel;
-          ctx.fill();
-          ctx.strokeStyle = CONFIG.COLORS.hubTrim;
-          ctx.lineWidth = Math.max(1, scale * 0.025);
-          ctx.stroke();
-        }
-
-        // Çift altın kenarlık
-        drawRoundedRectPath(bx, by, bw, bh, radius);
-        ctx.strokeStyle = !reducedMotion && hubFlash > 0.12 ? "#fde047" : CONFIG.COLORS.hubBorder;
-        ctx.lineWidth = Math.max(2, scale * 0.072);
-        ctx.stroke();
-
-        // Köşe ankraj cıvataları (yakın zoom)
-        if (scale >= 24) {
-          drawCornerBolts(bx, by, bw, bh, scale * 0.34, Math.max(1.5, scale * 0.045), "#ca8a04");
-        }
-
-        // Çevre giriş yuvaları (16 kenar yuvası + ince iç çentikler)
-        const notchW = scale * 0.38;
-        const notchD = scale * 0.13;
-        ctx.fillStyle = !reducedMotion && hubAnyFlash > 0.15 ? "rgba(250, 204, 21, 0.75)" : "rgba(234, 179, 8, 0.42)";
+        // 16 çevresel konveyör giriş yuvası (bant yüksekliği BELT_Z ile hizalı)
+        const bayCol = !reducedMotion && hubAnyFlash > 0.15 ? "#facc15" : "#a16207";
         for (let i = 0; i < 4; i++) {
-          const ox = hx + (i + 0.5) * scale - notchW * 0.5;
-          const oy = hy + (i + 0.5) * scale - notchW * 0.5;
-          ctx.fillRect(ox, by, notchW, notchD);
-          ctx.fillRect(ox, by + bh - notchD, notchW, notchD);
-          ctx.fillRect(bx, oy, notchD, notchW);
-          ctx.fillRect(bx + bw - notchD, oy, notchD, notchW);
+          const px = x0 + i + 0.5;
+          const py = y0 + i + 0.5;
+          // Ön-sol duvar yuvaları (y = y1)
+          drawIsoBox(px - 0.22, y1 - 0.14, px + 0.22, y1 + 0.02, 0.04, CONFIG.BELT_Z + 0.08, "#293548", bayCol, "#1c2433", "#0b1017", 0.7, hw, hh, elev, halfW, halfH, false);
+          // Ön-sağ duvar yuvaları (x = x1)
+          drawIsoBox(x1 - 0.14, py - 0.22, x1 + 0.02, py + 0.22, 0.04, CONFIG.BELT_Z + 0.08, "#293548", "#1c2433", bayCol, "#0b1017", 0.7, hw, hh, elev, halfW, halfH, false);
+          // Arka kenar yuvaları (üst güverte çentiği)
+          if (scale >= 20) {
+            drawIsoQuad(px - 0.2, y0 + 0.04, px + 0.2, y0 + 0.18, 0.285, bayCol, null, 0, hw, hh, elev, halfW, halfH);
+            drawIsoQuad(x0 + 0.04, py - 0.2, x0 + 0.18, py + 0.2, 0.285, bayCol, null, 0, hw, hh, elev, halfW, halfH);
+          }
         }
 
-        // İç çekirdek kadranı ve ilerleme halkası
+        // Katman 2: Altın çerçeveli yükseltilmiş platform (z=0.28..0.48)
+        drawIsoBox(
+          x0 + 0.34, y0 + 0.34, x1 - 0.34, y1 - 0.34, 0.28, 0.48,
+          "#1c2940", "#131e30", "#0c1421", CONFIG.COLORS.hubTrim, Math.max(1.2, scale * 0.032),
+          hw, hh, elev, halfW, halfH, true
+        );
+
+        // 4 Altın köşe kulesi (pylon buttresses)
+        const pSize = 0.48;
+        const pylons = [
+          [x0 + 0.16, y0 + 0.16],
+          [x1 - 0.16 - pSize, y0 + 0.16],
+          [x0 + 0.16, y1 - 0.16 - pSize],
+          [x1 - 0.16 - pSize, y1 - 0.16 - pSize],
+        ];
+        for (let i = 0; i < 4; i++) {
+          const [px, py] = pylons[i];
+          drawIsoBox(px, py, px + pSize, py + pSize, 0.28, 0.62, "#facc15", "#ca8a04", "#854d0e", "#422006", 0.9, hw, hh, elev, halfW, halfH, true);
+        }
+
+        // Katman 3: Merkez silindirik altın çekirdek kasa (z=0.48..0.70)
         const cfg = getLevelConfig(currentLevel);
         const progress = clamp(levelDelivered / cfg.count, 0, 1);
-        const ringR = scale * 1.24;
+        drawIsoCylinder(
+          cx, cy, 1.06, 0.48, 0.70,
+          CONFIG.COLORS.hubInner, "#2a3548", "#182130", goldRim, Math.max(1.8, scale * 0.048),
+          hw, hh, elev, halfW, halfH
+        );
 
-        // 24 bölmeli kalibrasyon kadranı (yakın zoom)
-        if (scale >= 26) {
-          const tickInner = ringR + scale * 0.12;
-          const tickOuter = ringR + scale * 0.21;
-          ctx.strokeStyle = "rgba(234, 179, 8, 0.22)";
-          ctx.lineWidth = Math.max(1, scale * 0.028);
+        // 24 bölmeli kalibrasyon kadranı ve izometrik ilerleme halkası
+        const vSx = isoX(cx, cy, hw, halfW);
+        const vSy = isoY(cx, cy, 0.70, hh, elev, halfH);
+        const rx = 0.88 * hw * 1.414;
+        const ry = 0.88 * hh * 1.414;
+
+        if (scale >= 24) {
+          ctx.strokeStyle = "rgba(234, 179, 8, 0.26)";
+          ctx.lineWidth = Math.max(1, scale * 0.025);
           ctx.beginPath();
           for (let i = 0; i < 24; i++) {
-            const ang = (i * Math.PI * 2) / 24;
-            ctx.moveTo(cx + Math.cos(ang) * tickInner, cy + Math.sin(ang) * tickInner);
-            ctx.lineTo(cx + Math.cos(ang) * tickOuter, cy + Math.sin(ang) * tickOuter);
+            const a = (i * Math.PI * 2) / 24;
+            ctx.moveTo(vSx + Math.cos(a) * rx * 1.06, vSy + Math.sin(a) * ry * 1.06);
+            ctx.lineTo(vSx + Math.cos(a) * rx * 1.15, vSy + Math.sin(a) * ry * 1.15);
           }
           ctx.stroke();
         }
 
         ctx.beginPath();
-        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-        ctx.fillStyle = CONFIG.COLORS.hubInner;
-        ctx.fill();
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
-        ctx.lineWidth = Math.max(3, scale * 0.135);
+        ctx.ellipse(vSx, vSy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+        ctx.lineWidth = Math.max(2.6, scale * 0.11);
         ctx.stroke();
 
-        // Teslim anında nabız halkası (Az Hareket modunda kapalı)
         if (!reducedMotion && hubFlash > 0.04) {
+          const pulseMul = 1.0 + (1 - hubFlash) * 0.22;
           ctx.beginPath();
-          ctx.arc(cx, cy, ringR + (1 - hubFlash) * scale * 0.28, 0, Math.PI * 2);
+          ctx.ellipse(vSx, vSy, rx * pulseMul, ry * pulseMul, 0, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(253, 224, 71, ${(hubFlash * 0.45).toFixed(3)})`;
-          ctx.lineWidth = Math.max(1.5, scale * 0.045);
+          ctx.lineWidth = Math.max(1.4, scale * 0.04);
           ctx.stroke();
         }
 
         if (progress > 0) {
           ctx.beginPath();
-          ctx.arc(cx, cy, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + progress * Math.PI * 2);
+          ctx.ellipse(vSx, vSy, rx, ry, 0, -Math.PI * 0.5, -Math.PI * 0.5 + progress * Math.PI * 2);
           ctx.strokeStyle = !reducedMotion && hubFlash > 0.15 ? "#fef08a" : CONFIG.COLORS.hubGold;
-          ctx.lineWidth = Math.max(3, scale * 0.135);
+          ctx.lineWidth = Math.max(2.8, scale * 0.115);
           ctx.lineCap = "round";
           ctx.stroke();
         }
 
+        // Dik ve çakışmasız hedef sayı göstergesi (çekirdek üzerinde)
         if (scale >= 12) {
-          ctx.fillStyle = CONFIG.COLORS.hubGold;
-          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.25))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          const tStr = String(cfg.target);
+          const tSize = tStr.length >= 4 ? 0.42 : tStr.length === 3 ? 0.52 : 0.62;
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = `800 ${Math.max(11, Math.round(scale * tSize))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(cfg.endless ? `SONSUZ #${cfg.level - LEVEL_TABLE.length}` : `SEVİYE ${cfg.level}`, cx, cy - scale * 0.62);
+          ctx.fillText(tStr, vSx, vSy + 0.5, rx * 1.45);
 
-          const tStr = String(cfg.target);
-          const tSize = tStr.length >= 4 ? 0.50 : tStr.length === 3 ? 0.66 : 0.80;
-          ctx.fillStyle = "#f8fafc";
-          ctx.font = `800 ${Math.max(12, Math.round(scale * tSize))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-          ctx.fillText(tStr, cx, cy + scale * 0.02, ringR * 1.65);
+          // Üst seviye etiketi (elips üst kenarının yukarısında, çakışmasız)
+          const lvlLabel = cfg.endless ? `SNZ #${cfg.level - LEVEL_TABLE.length}` : `SV. ${cfg.level}`;
+          const lvlFs = Math.max(8, Math.round(scale * 0.19));
+          ctx.font = `800 ${lvlFs}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          const lvlW = lvlLabel.length * lvlFs * 0.64 + 12;
+          const lvlH = lvlFs + 5;
+          const lvlY = vSy - ry - lvlH * 0.55;
+          drawRoundedRectPath(vSx - lvlW * 0.5, lvlY - lvlH * 0.5, lvlW, lvlH, lvlH * 0.5);
+          ctx.fillStyle = "rgba(11, 16, 23, 0.9)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(234, 179, 8, 0.55)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#fde047";
+          ctx.fillText(lvlLabel, vSx, lvlY + 0.5);
 
-          ctx.fillStyle = "#94a3b8";
-          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.28))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-          ctx.fillText(`${levelDelivered}/${cfg.count}`, cx, cy + scale * 0.65);
+          // Alt adet etiketi (elips alt kenarının altında, çakışmasız)
+          const cntLabel = `${levelDelivered}/${cfg.count}`;
+          const cntFs = Math.max(8, Math.round(scale * 0.20));
+          ctx.font = `700 ${cntFs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          const cntW = cntLabel.length * cntFs * 0.68 + 12;
+          const cntH = cntFs + 5;
+          const cntY = vSy + ry + cntH * 0.55;
+          drawRoundedRectPath(vSx - cntW * 0.5, cntY - cntH * 0.5, cntW, cntH, cntH * 0.5);
+          ctx.fillStyle = "rgba(11, 16, 23, 0.92)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fillText(cntLabel, vSx, cntY + 0.5);
         }
 
         ctx.restore();
@@ -5310,20 +5634,24 @@
 
       function renderHubDeliveryEffects(scale, halfW, halfH) {
         if (reducedMotion || hubDeliveryPulses.length === 0 || scale < 16) return;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
         ctx.save();
         for (let i = 0; i < hubDeliveryPulses.length; i++) {
           const p = hubDeliveryPulses[i];
           const k = clamp(p.age / p.maxAge, 0, 1);
           const alpha = 1 - k;
-          const sx = (p.x - camera.x) * scale + halfW;
-          const sy = (p.y - camera.y) * scale + halfH;
-          const r = scale * (0.14 + k * (p.isTarget ? 0.34 : 0.22));
+          const sx = isoX(p.x, p.y, hw, halfW);
+          const sy = isoY(p.x, p.y, 0.24, hh, elev, halfH);
+          const rx = scale * (0.14 + k * (p.isTarget ? 0.34 : 0.22));
+          const ry = rx * (CONFIG.ISO_HALF_H / CONFIG.ISO_HALF_W);
           ctx.strokeStyle = p.isTarget
             ? `rgba(253, 224, 71, ${(alpha * 0.85).toFixed(3)})`
             : `rgba(20, 184, 166, ${(alpha * 0.68).toFixed(3)})`;
           ctx.lineWidth = Math.max(1.2, scale * (p.isTarget ? 0.045 : 0.032));
           ctx.beginPath();
-          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.restore();
@@ -5331,165 +5659,188 @@
 
       function renderInspectedHighlight(scale, halfW, halfH) {
         if (!inspectedTarget) return;
-        let gx = 0;
-        let gy = 0;
-        let gw = 1;
-        let gh = 1;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
+        let x0 = 0, y0 = 0, x1 = 1, y1 = 1, zTop = 0.56;
         let accent = "#14b8a6";
 
         if (inspectedTarget.type === "proc") {
           const p = inspectedTarget.proc;
           if (!p || !processors.has(p.id)) return;
-          gx = Math.min(p.x, p.bx);
-          gy = Math.min(p.y, p.by);
-          gw = p.x === p.bx ? 1 : 2;
-          gh = p.y === p.by ? 1 : 2;
+          x0 = Math.min(p.x, p.bx);
+          y0 = Math.min(p.y, p.by);
+          x1 = Math.max(p.x, p.bx) + 1;
+          y1 = Math.max(p.y, p.by) + 1;
+          zTop = 0.62;
           accent = p.stalled ? CONFIG.COLORS.procErrorBorder : CONFIG.OP_STYLES[p.op].accent;
         } else if (inspectedTarget.type === "extractor") {
           const ext = getExtractorAt(inspectedTarget.x, inspectedTarget.y);
           if (!ext) return;
-          gx = ext.x;
-          gy = ext.y;
+          x0 = ext.x; y0 = ext.y; x1 = ext.x + 1; y1 = ext.y + 1;
+          zTop = 0.56;
           accent = CONFIG.COLORS.extractorAccent;
         } else if (inspectedTarget.type === "belt") {
-          if (!getBeltCell(inspectedTarget.x, inspectedTarget.y)) return;
-          gx = inspectedTarget.x;
-          gy = inspectedTarget.y;
+          const cell = getBeltCell(inspectedTarget.x, inspectedTarget.y);
+          if (!cell) return;
+          x0 = cell.x; y0 = cell.y; x1 = cell.x + 1; y1 = cell.y + 1;
+          zTop = cell.tracks.length === 2 ? CONFIG.BRIDGE_Z + 0.14 : CONFIG.BELT_Z + 0.16;
           accent = CONFIG.COLORS.originDot;
         }
 
-        const x = (gx - camera.x) * scale + halfW - 3;
-        const y = (gy - camera.y) * scale + halfH - 3;
-        const w = gw * scale + 6;
-        const h = gh * scale + 6;
-        const len = Math.max(6, Math.min(scale * 0.3, 14));
-
         ctx.save();
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
-        ctx.moveTo(x + w - len, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + len);
-        ctx.moveTo(x, y + h - len); ctx.lineTo(x, y + h); ctx.lineTo(x + len, y + h);
-        ctx.moveTo(x + w - len, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - len);
-        ctx.stroke();
+        drawIsoQuad(x0, y0, x1, y1, 0.01, "rgba(255, 255, 255, 0.06)", accent, 2.0, hw, hh, elev, halfW, halfH);
+        drawIsoQuad(x0, y0, x1, y1, zTop, null, accent, 2.0, hw, hh, elev, halfW, halfH);
         ctx.restore();
       }
 
-      const visibleCellsBuf = [];
-      const visibleBridgesBuf = [];
+      // =====================================================================
+      // Katmanlı Fabrika Zemini (8×8 Çelik Sektörler & İzometrik Grid)
+      // =====================================================================
+      function renderIsoFloor(bounds, scale, hw, hh, elev, halfW, halfH, dpr) {
+        const chunk = CONFIG.CHUNK_CELLS;
+        const minCx = Math.floor(bounds.minX / chunk);
+        const maxCx = Math.floor(bounds.maxX / chunk);
+        const minCy = Math.floor(bounds.minY / chunk);
+        const maxCy = Math.floor(bounds.maxY / chunk);
+
+        // Alternatif 8×8 çelik fabrika plakaları
+        for (let cy = minCy; cy <= maxCy; cy++) {
+          for (let cx = minCx; cx <= maxCx; cx++) {
+            const alt = ((cx + cy) & 1) === 0;
+            drawIsoQuad(
+              cx * chunk, cy * chunk, (cx + 1) * chunk, (cy + 1) * chunk, 0,
+              alt ? "#0e1520" : "#0b111a",
+              null, 0, hw, hh, elev, halfW, halfH
+            );
+          }
+        }
+
+        // İnce izometrik hücre çizgileri
+        const minorAlpha = clamp((scale - 10) / 18, 0, 1);
+        if (minorAlpha > 0.02) {
+          ctx.strokeStyle = `rgba(25, 38, 56, ${minorAlpha.toFixed(3)})`;
+          ctx.lineWidth = 1 / dpr;
+          ctx.beginPath();
+          for (let gx = bounds.minX; gx <= bounds.maxX; gx++) {
+            if (gx % chunk === 0) continue;
+            ctx.moveTo(isoX(gx, bounds.minY, hw, halfW), isoY(gx, bounds.minY, 0, hh, elev, halfH));
+            ctx.lineTo(isoX(gx, bounds.maxY, hw, halfW), isoY(gx, bounds.maxY, 0, hh, elev, halfH));
+          }
+          for (let gy = bounds.minY; gy <= bounds.maxY; gy++) {
+            if (gy % chunk === 0) continue;
+            ctx.moveTo(isoX(bounds.minX, gy, hw, halfW), isoY(bounds.minX, gy, 0, hh, elev, halfH));
+            ctx.lineTo(isoX(bounds.maxX, gy, hw, halfW), isoY(bounds.maxX, gy, 0, hh, elev, halfH));
+          }
+          ctx.stroke();
+        }
+
+        // 8×8 çelik kiriş dikiş çizgileri
+        ctx.strokeStyle = "#1d2c42";
+        ctx.lineWidth = Math.max(1, 1.3 / dpr);
+        ctx.beginPath();
+        for (let cx = minCx; cx <= maxCx + 1; cx++) {
+          const gx = cx * chunk;
+          if (gx === 0) continue;
+          ctx.moveTo(isoX(gx, bounds.minY, hw, halfW), isoY(gx, bounds.minY, 0, hh, elev, halfH));
+          ctx.lineTo(isoX(gx, bounds.maxY, hw, halfW), isoY(gx, bounds.maxY, 0, hh, elev, halfH));
+        }
+        for (let cy = minCy; cy <= maxCy + 1; cy++) {
+          const gy = cy * chunk;
+          if (gy === 0) continue;
+          ctx.moveTo(isoX(bounds.minX, gy, hw, halfW), isoY(bounds.minX, gy, 0, hh, elev, halfH));
+          ctx.lineTo(isoX(bounds.maxX, gy, hw, halfW), isoY(bounds.maxX, gy, 0, hh, elev, halfH));
+        }
+        ctx.stroke();
+
+        // Köşe ankraj işaretleri (yakın zoom)
+        if (scale >= 28) {
+          ctx.fillStyle = "rgba(148, 163, 184, 0.2)";
+          for (let cy = minCy; cy <= maxCy + 1; cy++) {
+            for (let cx = minCx; cx <= maxCx + 1; cx++) {
+              const px = isoX(cx * chunk, cy * chunk, hw, halfW);
+              const py = isoY(cx * chunk, cy * chunk, 0, hh, elev, halfH);
+              ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+            }
+          }
+        }
+
+        // Koordinat eksenleri (x=0, y=0)
+        ctx.strokeStyle = "#2b4260";
+        ctx.lineWidth = Math.max(1.1, 1.6 / dpr);
+        ctx.beginPath();
+        if (0 >= bounds.minX && 0 <= bounds.maxX) {
+          ctx.moveTo(isoX(0, bounds.minY, hw, halfW), isoY(0, bounds.minY, 0, hh, elev, halfH));
+          ctx.lineTo(isoX(0, bounds.maxY, hw, halfW), isoY(0, bounds.maxY, 0, hh, elev, halfH));
+        }
+        if (0 >= bounds.minY && 0 <= bounds.maxY) {
+          ctx.moveTo(isoX(bounds.minX, 0, hw, halfW), isoY(bounds.minX, 0, 0, hh, elev, halfH));
+          ctx.lineTo(isoX(bounds.maxX, 0, hw, halfW), isoY(bounds.maxX, 0, 0, hh, elev, halfH));
+        }
+        ctx.stroke();
+      }
+
+      // =====================================================================
+      // Havuzlu Derinlik Sıralaması (Zero-Allocation Painter's Algorithm)
+      // =====================================================================
+      const drawQueue = [];
+      let lastDepthQueueCount = 0;
+
+      function pushQueueItem(idx, kind, depth, tie, ref) {
+        let slot = drawQueue[idx];
+        if (!slot) {
+          slot = { kind: 0, depth: 0, tie: 0, ref: null };
+          drawQueue[idx] = slot;
+        }
+        slot.kind = kind; // 0: hub, 1: proc, 2: ext, 3: belt
+        slot.depth = depth;
+        slot.tie = tie;
+        slot.ref = ref;
+      }
 
       function render() {
         const { width, height, dpr } = viewport;
         const scale = CONFIG.CELL_SIZE * camera.zoom;
         const halfW = width * 0.5;
         const halfH = height * 0.5;
+        const hw = scale * CONFIG.ISO_HALF_W;
+        const hh = scale * CONFIG.ISO_HALF_H;
+        const elev = scale * CONFIG.ISO_ELEV;
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = CONFIG.COLORS.background;
         ctx.fillRect(0, 0, width, height);
 
-        const minWorldX = Math.floor(camera.x - halfW / scale) - 1;
-        const maxWorldX = Math.ceil(camera.x + halfW / scale) + 1;
-        const minWorldY = Math.floor(camera.y - halfH / scale) - 1;
-        const maxWorldY = Math.ceil(camera.y + halfH / scale) + 1;
+        const bounds = getVisibleWorldBounds(width, height, scale);
+        const minWorldX = bounds.minX;
+        const maxWorldX = bounds.maxX;
+        const minWorldY = bounds.minY;
+        const maxWorldY = bounds.maxY;
 
-        ctx.lineWidth = 1 / dpr;
+        // Katman 0: Katmanlı fabrika zemini ve izometrik grid
+        renderIsoFloor(bounds, scale, hw, hh, elev, halfW, halfH, dpr);
 
-        // İnce hücre çizgileri
-        const minorAlpha = clamp((scale - 10) / 18, 0, 1);
-        if (minorAlpha > 0.02) {
-          const [r, g, b] = CONFIG.COLORS.minorLine;
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${minorAlpha.toFixed(3)})`;
-          ctx.beginPath();
-          for (let gx = minWorldX; gx <= maxWorldX; gx++) {
-            if (gx % CONFIG.CHUNK_CELLS === 0) continue;
-            const sx = snapToPixel((gx - camera.x) * scale + halfW, dpr);
-            ctx.moveTo(sx, 0);
-            ctx.lineTo(sx, height);
-          }
-          for (let gy = minWorldY; gy <= maxWorldY; gy++) {
-            if (gy % CONFIG.CHUNK_CELLS === 0) continue;
-            const sy = snapToPixel((gy - camera.y) * scale + halfH, dpr);
-            ctx.moveTo(0, sy);
-            ctx.lineTo(width, sy);
-          }
-          ctx.stroke();
-        }
+        const camX = camera.x;
+        const camY = camera.y;
+        const pad = scale * 1.6;
+        const minSX = -pad;
+        const maxSX = width + pad;
+        const minSY = -pad;
+        const maxSY = height + pad;
 
-        // 8×8 ana çizgiler
-        const chunk = CONFIG.CHUNK_CELLS;
-        const firstMajorX = Math.floor(minWorldX / chunk) * chunk;
-        const firstMajorY = Math.floor(minWorldY / chunk) * chunk;
-        {
-          const [r, g, b] = CONFIG.COLORS.majorLine;
-          ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
-          ctx.beginPath();
-          for (let gx = firstMajorX; gx <= maxWorldX; gx += chunk) {
-            if (gx === 0) continue;
-            const sx = snapToPixel((gx - camera.x) * scale + halfW, dpr);
-            ctx.moveTo(sx, 0);
-            ctx.lineTo(sx, height);
-          }
-          for (let gy = firstMajorY; gy <= maxWorldY; gy += chunk) {
-            if (gy === 0) continue;
-            const sy = snapToPixel((gy - camera.y) * scale + halfH, dpr);
-            ctx.moveTo(0, sy);
-            ctx.lineTo(width, sy);
-          }
-          ctx.stroke();
-        }
-
-        // Eksen çizgileri
-        {
-          const [r, g, b] = CONFIG.COLORS.axisLine;
-          ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
-          ctx.beginPath();
-          if (0 >= minWorldX && 0 <= maxWorldX) {
-            const sx0 = snapToPixel((0 - camera.x) * scale + halfW, dpr);
-            ctx.moveTo(sx0, 0);
-            ctx.lineTo(sx0, height);
-          }
-          if (0 >= minWorldY && 0 <= maxWorldY) {
-            const sy0 = snapToPixel((0 - camera.y) * scale + halfH, dpr);
-            ctx.moveTo(0, sy0);
-            ctx.lineTo(width, sy0);
-          }
-          ctx.stroke();
-        }
-
-        // Merkez 4×4 Hub
-        renderHub(scale, halfW, halfH);
-
-        // Görünür bantları ve köprüleri topla
-        visibleCellsBuf.length = 0;
-        visibleBridgesBuf.length = 0;
-        for (const cell of beltCells.values()) {
-          if (cell.x >= minWorldX && cell.x <= maxWorldX && cell.y >= minWorldY && cell.y <= maxWorldY) {
-            visibleCellsBuf.push(cell);
-            renderBeltCellBase(cell, scale, halfW, halfH);
-            if (cell.tracks.length === 2) visibleBridgesBuf.push(cell);
-          }
-        }
-
-        // Köprü alt hattındaki sayılar (köprü tabliyesinin altından geçer)
-        for (let i = 0; i < visibleBridgesBuf.length; i++) {
-          const lower = visibleBridgesBuf[i].tracks[0];
-          if (lower.item) renderBeltItem(lower, scale, halfW, halfH, true);
-        }
-
-        // Köprü üst tabliyesi ve üst hattı
-        for (let i = 0; i < visibleBridgesBuf.length; i++) {
-          renderBridgeUpperTrack(visibleBridgesBuf[i], scale, halfW, halfH);
-        }
-
-        // Kaynak hücreleri
+        // Katman 1: Maden yatakları (1–9 önbellekli 3D kristaller)
         for (const s of STARTER_SOURCES.values()) {
           if (s.x >= minWorldX && s.x <= maxWorldX && s.y >= minWorldY && s.y <= maxWorldY) {
-            renderSourceTile(s.x, s.y, s.value, scale, halfW, halfH);
+            const dx = s.x + 0.5 - camX;
+            const dy = s.y + 0.5 - camY;
+            const sx = halfW + (dx - dy) * hw;
+            const sy = halfH + (dx + dy) * hh;
+            if (sx >= minSX && sx <= maxSX && sy >= minSY && sy <= maxSY) {
+              renderSourceTile(s.x, s.y, s.value, scale, halfW, halfH);
+            }
           }
         }
+        const chunk = CONFIG.CHUNK_CELLS;
         const minChunkX = Math.floor(minWorldX / chunk);
         const maxChunkX = Math.floor(maxWorldX / chunk);
         const minChunkY = Math.floor(minWorldY / chunk);
@@ -5500,108 +5851,142 @@
             for (let i = 0; i < list.length; i++) {
               const s = list[i];
               if (s.x >= minWorldX && s.x <= maxWorldX && s.y >= minWorldY && s.y <= maxWorldY) {
-                renderSourceTile(s.x, s.y, s.value, scale, halfW, halfH);
+                const dx = s.x + 0.5 - camX;
+                const dy = s.y + 0.5 - camY;
+                const sx = halfW + (dx - dy) * hw;
+                const sy = halfH + (dx + dy) * hh;
+                if (sx >= minSX && sx <= maxSX && sy >= minSY && sy <= maxSY) {
+                  renderSourceTile(s.x, s.y, s.value, scale, halfW, halfH);
+                }
               }
             }
           }
         }
 
-        // Çıkarıcılar (yatak üzerine kurulu)
+        // Katman 2 & 3: Sıkı arkadan-öne derinlik sıralaması (Hub, İşlemciler, Çıkarıcılar, Bantlar/Köprüler)
+        let qLen = 0;
+        if (HUB_MAX_X >= minWorldX && HUB_MIN_X <= maxWorldX && HUB_MAX_Y >= minWorldY && HUB_MIN_Y <= maxWorldY) {
+          pushQueueItem(qLen++, 0, -1.0, 0, null);
+        }
+        for (const proc of processors.values()) {
+          const pMinX = Math.min(proc.x, proc.bx);
+          const pMaxX = Math.max(proc.x, proc.bx);
+          const pMinY = Math.min(proc.y, proc.by);
+          const pMaxY = Math.max(proc.y, proc.by);
+          if (pMaxX >= minWorldX && pMinX <= maxWorldX && pMaxY >= minWorldY && pMinY <= maxWorldY) {
+            const dx = (pMinX + pMaxX + 1) * 0.5 - camX;
+            const dy = (pMinY + pMaxY + 1) * 0.5 - camY;
+            const sx = halfW + (dx - dy) * hw;
+            const sy = halfH + (dx + dy) * hh;
+            if (sx >= minSX - hw && sx <= maxSX + hw && sy >= minSY && sy <= maxSY + hh) {
+              const depth = (pMinX + pMinY + pMaxX + pMaxY) * 0.5;
+              pushQueueItem(qLen++, 1, depth, (pMinX + pMaxX) * 0.5 - (pMinY + pMaxY) * 0.5, proc);
+            }
+          }
+        }
         for (const ext of extractors.values()) {
           if (ext.x >= minWorldX && ext.x <= maxWorldX && ext.y >= minWorldY && ext.y <= maxWorldY) {
-            renderExtractor(ext, scale, halfW, halfH, null);
+            const dx = ext.x + 0.5 - camX;
+            const dy = ext.y + 0.5 - camY;
+            const sx = halfW + (dx - dy) * hw;
+            const sy = halfH + (dx + dy) * hh;
+            if (sx >= minSX && sx <= maxSX && sy >= minSY && sy <= maxSY) {
+              pushQueueItem(qLen++, 2, ext.x + ext.y, ext.x - ext.y, ext);
+            }
+          }
+        }
+        for (const cell of beltCells.values()) {
+          if (cell.x >= minWorldX && cell.x <= maxWorldX && cell.y >= minWorldY && cell.y <= maxWorldY) {
+            const dx = cell.x + 0.5 - camX;
+            const dy = cell.y + 0.5 - camY;
+            const sx = halfW + (dx - dy) * hw;
+            const sy = halfH + (dx + dy) * hh;
+            if (sx >= minSX && sx <= maxSX && sy >= minSY && sy <= maxSY) {
+              pushQueueItem(qLen++, 3, cell.x + cell.y, cell.x - cell.y, cell);
+            }
           }
         }
 
-        // İşlemciler
-        for (const proc of processors.values()) {
-          if (
-            Math.max(proc.x, proc.bx) >= minWorldX && Math.min(proc.x, proc.bx) <= maxWorldX &&
-            Math.max(proc.y, proc.by) >= minWorldY && Math.min(proc.y, proc.by) <= maxWorldY
-          ) {
-            renderProcessor(proc, scale, halfW, halfH, null);
+        drawQueue.length = qLen;
+        lastDepthQueueCount = qLen;
+        if (qLen > 1) {
+          drawQueue.sort((a, b) => (a.depth !== b.depth ? a.depth - b.depth : a.tie - b.tie));
+        }
+
+        for (let i = 0; i < qLen; i++) {
+          const node = drawQueue[i];
+          if (node.kind === 0) {
+            renderHub(scale, halfW, halfH);
+          } else if (node.kind === 1) {
+            renderProcessor(node.ref, scale, halfW, halfH, null);
+          } else if (node.kind === 2) {
+            renderExtractor(node.ref, scale, halfW, halfH, null);
+          } else {
+            const cell = node.ref;
+            renderBeltCellBase(cell, scale, halfW, halfH);
+            if (cell.tracks.length === 2) {
+              const lower = cell.tracks[0];
+              if (lower.item) renderBeltItem(lower, scale, halfW, halfH, true);
+              renderBridgeUpperTrack(cell, scale, halfW, halfH);
+              const upper = cell.tracks[1];
+              if (upper.item) renderBeltItem(upper, scale, halfW, halfH, false);
+            } else {
+              const tr = cell.tracks[0];
+              if (tr.item) renderBeltItem(tr, scale, halfW, halfH, false);
+            }
           }
         }
 
-        // Tekil bantlar ve köprü üst hattındaki sayı çipleri
-        for (let i = 0; i < visibleCellsBuf.length; i++) {
-          const cell = visibleCellsBuf[i];
-          const topTrack = cell.tracks[cell.tracks.length - 1];
-          if (topTrack.item) renderBeltItem(topTrack, scale, halfW, halfH, false);
-        }
-
-        // Hub teslim halkaları
+        // Katman 4: Efektler, seçim vurguları, uyarı etiketleri ve hayalet önizlemeler
         renderHubDeliveryEffects(scale, halfW, halfH);
-
-        // Seçili nesne köşe vurgusu
         renderInspectedHighlight(scale, halfW, halfH);
 
-        // Duran makine uyarı etiketleri (çip ve bantların üstünde okunaklı)
         for (const proc of processors.values()) {
           if (proc.stalled) {
             renderStallBanner(proc, scale, halfW, halfH);
           }
         }
 
-        // Yerleştirme hayalet önizlemesi (çıkarıcı veya işlemci)
         if (activeTool === "extractor" && previewCell) {
           renderExtractor(
             { x: previewCell.x, y: previewCell.y, dir: placementDir, value: getSourceAt(previewCell.x, previewCell.y) },
-            scale,
-            halfW,
-            halfH,
-            { valid: canPlaceExtractor(previewCell.x, previewCell.y) }
+            scale, halfW, halfH, { valid: canPlaceExtractor(previewCell.x, previewCell.y) }
           );
         } else if (isProcessorTool(activeTool) && previewCell) {
           const fp = getProcessorFootprint(previewCell.x, previewCell.y, placementDir);
           const valid = canPlaceProcessor(previewCell.x, previewCell.y, placementDir);
           renderProcessor(
             { op: activeTool, x: fp.ax, y: fp.ay, bx: fp.bx, by: fp.by, dir: placementDir, swapped: placementSwapped, slotA: null, slotB: null, stalled: false, errorFlash: 0 },
-            scale,
-            halfW,
-            halfH,
-            { valid }
+            scale, halfW, halfH, { valid }
           );
         }
 
-        // Alan seçimi dikdörtgeni
+        // İzometrik alan seçimi
         if (selectionRect) {
-          const sx = (selectionRect.minX - camera.x) * scale + halfW;
-          const sy = (selectionRect.minY - camera.y) * scale + halfH;
-          const sw = (selectionRect.maxX - selectionRect.minX + 1) * scale;
-          const sh = (selectionRect.maxY - selectionRect.minY + 1) * scale;
           ctx.save();
-          ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
-          ctx.fillRect(sx, sy, sw, sh);
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 2;
-          ctx.setLineDash([7, 5]);
-          ctx.strokeRect(sx + 1, sy + 1, sw - 2, sh - 2);
+          drawIsoQuad(
+            selectionRect.minX, selectionRect.minY,
+            selectionRect.maxX + 1, selectionRect.maxY + 1,
+            0.03, "rgba(56, 189, 248, 0.14)", "#38bdf8", 2.0, hw, hh, elev, halfW, halfH
+          );
           ctx.restore();
         }
 
-        // Kopyala / Taşı hayalet önizlemesi
+        // İzometrik Kopyala / Taşı hayalet önizlemesi
         if (pasteBlueprint) {
           const ox = pasteBlueprint.anchorX;
           const oy = pasteBlueprint.anchorY;
-          const bx = (ox - camera.x) * scale + halfW;
-          const by = (oy - camera.y) * scale + halfH;
           ctx.save();
-          ctx.fillStyle = "rgba(16, 185, 129, 0.1)";
-          ctx.fillRect(bx, by, pasteBlueprint.w * scale, pasteBlueprint.h * scale);
-          ctx.strokeStyle = "#10b981";
-          ctx.lineWidth = 2;
-          ctx.setLineDash([6, 4]);
-          ctx.strokeRect(bx + 1, by + 1, pasteBlueprint.w * scale - 2, pasteBlueprint.h * scale - 2);
-          ctx.setLineDash([]);
+          drawIsoQuad(ox, oy, ox + pasteBlueprint.w, oy + pasteBlueprint.h, 0.03, "rgba(16, 185, 129, 0.12)", "#10b981", 1.8, hw, hh, elev, halfW, halfH);
           ctx.globalAlpha = 0.72;
           for (let i = 0; i < pasteBlueprint.belts.length; i++) {
             const b = pasteBlueprint.belts[i];
-            const bsx = (ox + b.dx - camera.x) * scale + halfW;
-            const bsy = (oy + b.dy - camera.y) * scale + halfH;
+            const gx = ox + b.dx;
+            const gy = oy + b.dy;
             for (let t = 0; t < b.tracks.length; t++) {
               const tr = b.tracks[t];
-              drawBeltSegment(bsx, bsy, OPPOSITE_DIR[tr.dir], tr.dir, scale, "#0f766e", "#10b981", "#ecfdf5", false, 0, false);
+              const z = t === 1 ? CONFIG.BRIDGE_Z : CONFIG.BELT_Z;
+              drawIsoBeltSegment(gx, gy, OPPOSITE_DIR[tr.dir], tr.dir, z, scale, "#0f766e", "#10b981", "#ecfdf5", false, 0, false, hw, hh, elev, halfW, halfH, t === 1);
             }
           }
           for (let i = 0; i < pasteBlueprint.exts.length; i++) {
@@ -5797,8 +6182,12 @@
           const currentMid = getMidpoint(p1, p2);
           camera.zoom = clamp(pinchState.startZoom * (currentDist / pinchState.startDistance), CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
           const scale = CONFIG.CELL_SIZE * camera.zoom;
-          camera.x = pinchState.anchorWorld.x - (currentMid.x - viewport.width * 0.5) / scale;
-          camera.y = pinchState.anchorWorld.y - (currentMid.y - viewport.height * 0.5) / scale;
+          const hw = scale * CONFIG.ISO_HALF_W;
+          const hh = scale * CONFIG.ISO_HALF_H;
+          const ux = (currentMid.x - viewport.width * 0.5) / hw;
+          const uy = (currentMid.y - viewport.height * 0.5) / hh;
+          camera.x = pinchState.anchorWorld.x - (ux + uy) * 0.5;
+          camera.y = pinchState.anchorWorld.y - (uy - ux) * 0.5;
           requestRender();
         } else if (toolDragState && e.pointerId === toolDragState.pointerId) {
           const currCell = screenToCell(pt.x, pt.y);
@@ -5856,8 +6245,10 @@
                 toolDragState.eraseAxis = dx >= dy ? "H" : "V";
                 eraseAt(toolDragState.lastCell.x, toolDragState.lastCell.y, toolDragState.eraseAxis);
               } else {
-                const dx = Math.abs(pt.x - toolDragState.startX);
-                const dy = Math.abs(pt.y - toolDragState.startY);
+                const w0 = screenToTile(toolDragState.startX, toolDragState.startY);
+                const w1 = screenToTile(pt.x, pt.y);
+                const dx = Math.abs(w1.x - w0.x);
+                const dy = Math.abs(w1.y - w0.y);
                 toolDragState.eraseAxis = dx >= dy ? "H" : "V";
                 eraseAt(toolDragState.lastCell.x, toolDragState.lastCell.y, toolDragState.eraseAxis);
               }
@@ -5881,8 +6272,12 @@
           }
         } else if (panState && e.pointerId === panState.pointerId) {
           const scale = CONFIG.CELL_SIZE * camera.zoom;
-          camera.x = panState.startCameraX - (pt.x - panState.startScreenX) / scale;
-          camera.y = panState.startCameraY - (pt.y - panState.startScreenY) / scale;
+          const hw = scale * CONFIG.ISO_HALF_W;
+          const hh = scale * CONFIG.ISO_HALF_H;
+          const dux = (pt.x - panState.startScreenX) / hw;
+          const duy = (pt.y - panState.startScreenY) / hh;
+          camera.x = panState.startCameraX - (dux + duy) * 0.5;
+          camera.y = panState.startCameraY - (duy - dux) * 0.5;
           requestRender();
         }
       });
@@ -5894,6 +6289,28 @@
         }
       });
 
+      function inspectAtScreen(sx, sy) {
+        const scale = CONFIG.CELL_SIZE * camera.zoom;
+        const elev = scale * CONFIG.ISO_ELEV;
+        // 1. Yüksek makine ve çıkarıcı çatı düzlemini kontrol et
+        const roofCell = screenToCell(sx, sy + elev * 0.36);
+        if (getProcessorAt(roofCell.x, roofCell.y) || getExtractorAt(roofCell.x, roofCell.y)) {
+          return inspectAt(roofCell.x, roofCell.y);
+        }
+        // 2. Yükseltilmiş köprü / bant düzlemini kontrol et
+        const bridgeCell = screenToCell(sx, sy + elev * CONFIG.BRIDGE_Z * 0.65);
+        if (isBridgeCell(getBeltCell(bridgeCell.x, bridgeCell.y))) {
+          return inspectAt(bridgeCell.x, bridgeCell.y);
+        }
+        const beltCell = screenToCell(sx, sy + elev * CONFIG.BELT_Z);
+        if (getBeltCell(beltCell.x, beltCell.y)) {
+          return inspectAt(beltCell.x, beltCell.y);
+        }
+        // 3. Zemin düzlemi
+        const floorCell = screenToCell(sx, sy);
+        return inspectAt(floorCell.x, floorCell.y);
+      }
+
       function handlePointerEnd(e, isCancel) {
         if (!activePointers.has(e.pointerId)) return;
         const pt = getCanvasPoint(e.clientX, e.clientY);
@@ -5901,8 +6318,7 @@
         if (!isCancel && activeTool === null && !pasteBlueprint && panState && panState.pointerId === e.pointerId && !pinchState) {
           const moved = Math.hypot(pt.x - panState.startScreenX, pt.y - panState.startScreenY);
           if (moved < 8) {
-            const cell = screenToCell(pt.x, pt.y);
-            inspectAt(cell.x, cell.y);
+            inspectAtScreen(pt.x, pt.y);
           }
         }
 
@@ -5965,7 +6381,7 @@
           e.preventDefault();
           cancelResetAnimation();
           const pt = getCanvasPoint(e.clientX, e.clientY);
-          const worldBefore = screenToWorld(pt.x, pt.y);
+          const worldBefore = screenToTile(pt.x, pt.y);
           let deltaY = e.deltaY;
           if (e.deltaMode === 1) deltaY *= 16;
           else if (e.deltaMode === 2) deltaY *= viewport.height;
@@ -5973,8 +6389,12 @@
           if (nextZoom === camera.zoom) return;
           camera.zoom = nextZoom;
           const scale = CONFIG.CELL_SIZE * camera.zoom;
-          camera.x = worldBefore.x - (pt.x - viewport.width * 0.5) / scale;
-          camera.y = worldBefore.y - (pt.y - viewport.height * 0.5) / scale;
+          const hw = scale * CONFIG.ISO_HALF_W;
+          const hh = scale * CONFIG.ISO_HALF_H;
+          const ux = (pt.x - viewport.width * 0.5) / hw;
+          const uy = (pt.y - viewport.height * 0.5) / hh;
+          camera.x = worldBefore.x - (ux + uy) * 0.5;
+          camera.y = worldBefore.y - (uy - ux) * 0.5;
           if (activePointers.size > 0 && !toolDragState) syncGestureMode();
           requestRender();
         },
@@ -6164,7 +6584,7 @@
       }
 
       function saveGame() {
-        if (IS_BENCH_MODE) return false;
+        if (IS_SANDBOX_MODE) return false;
         try {
           if (typeof window.localStorage === "undefined") return false;
           const payload = serializeState();
@@ -6178,7 +6598,7 @@
       }
 
       function scheduleSave() {
-        if (IS_BENCH_MODE) return;
+        if (IS_SANDBOX_MODE) return;
         if (saveTimer !== null) clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
           saveTimer = null;
@@ -6187,7 +6607,7 @@
       }
 
       function loadGame() {
-        if (IS_BENCH_MODE) return false;
+        if (IS_SANDBOX_MODE) return false;
         try {
           if (typeof window.localStorage === "undefined") return false;
           const raw = window.localStorage.getItem(SAVE_KEY);
@@ -6636,7 +7056,108 @@
           return false;
         }
       })();
+      const IS_PROTO_MODE = (() => {
+        try {
+          return typeof window.location !== "undefined" && String(window.location.search || "").includes("proto=1");
+        } catch (_) {
+          return false;
+        }
+      })();
+      const IS_SANDBOX_MODE = IS_BENCH_MODE || IS_PROTO_MODE;
       const benchPillEl = document.getElementById("bench-pill");
+
+      /** 2.5D prototip test alanı: çıkarıcı, +, ×, düz bant, köşe, birleştirme, dağıtma, köprü ve canlı çipler */
+      function spawnPrototypeArea() {
+        beltCells.clear();
+        allTracks.length = 0;
+        extractors.clear();
+        processors.clear();
+        processorCells.clear();
+        deliveryEvents.length = 0;
+        hubBank.clear();
+        hubDeliveryPulses.length = 0;
+        inspectedTarget = null;
+        inspectedProcessor = null;
+        upgrades.belt = 2;
+        upgrades.extractor = 2;
+        upgrades.machine = 2;
+        currentLevel = 10;
+        levelDelivered = 0;
+        tutorialSeen = true;
+
+        const seed = (gx, gy, dir, val, prog = 0.35) => {
+          const tr = placeBelt(gx, gy, dir);
+          if (tr && val !== null) tr.item = { value: val, progress: prog, fromDir: OPPOSITE_DIR[dir], toDir: dir };
+          return tr;
+        };
+
+        // 1. Çıkarıcılar (1, 2, 3, 5, 6 yatakları)
+        placeExtractor(-2, -4, 1); // 1 -> (-1,-4)
+        placeExtractor(1, -4, 3);  // 2 -> (0,-4)
+        placeExtractor(2, -4, 2);  // 2 -> (2,-3)
+        placeExtractor(-3, 3, 0);  // 3 -> (-3,2)
+        placeExtractor(-6, -1, 1); // 5 -> (-5,-1)
+        placeExtractor(-6, 0, 1);  // 5 -> (-5,0)
+        placeExtractor(5, -1, 3);  // 6 -> (4,-1)
+        placeExtractor(5, 0, 3);   // 6 -> (4,0)
+
+        // 2. Toplama Makinesi (+): (1 + 2 = 3) -> doğrudan Hub üst girişi (0,-2)
+        const addP = placeProcessor("add", 0, -3, 2, false); // primary (0,-3), secondary (-1,-3)
+        if (addP) { addP.slotA = 2; addP.slotB = 1; }
+        seed(-1, -4, 2, 1, 0.35);
+        seed(0, -4, 2, 2, 0.45);
+
+        // 3. Yan Birleştirme (Merge): iki 5 hattı (-4,-1) üzerinde birleşir
+        seed(-5, -1, 1, 5, 0.25);
+        seed(-5, 0, 1, 5, 0.4);
+        seed(-4, 0, 0, 5, 0.65);
+        seed(-4, -1, 1, 5, 0.25);
+
+        // 4. Köprü (Bridge): (-3,-1)'de yatay 5 alttan, dikey 3 üstten karışmadan geçer
+        seed(-3, -1, 1, 5, 0.35);
+        seed(-3, 2, 0, 3, 0.2);
+        seed(-3, 1, 0, 3, 0.5);
+        seed(-3, 0, 0, 3, 0.15);
+        ensureBridge(-3, -1, 0);
+        const brCell = getBeltCell(-3, -1);
+        if (brCell && brCell.tracks[1]) {
+          brCell.tracks[1].item = { value: 3, progress: 0.45, fromDir: 2, toDir: 0 };
+        }
+        seed(-3, -2, 0, 3, 0.3);
+        seed(-3, -3, 1, 3, 0.4);
+        seed(-2, -3, 2, 3, 0.25);
+
+        // 5. Eşit Dağıtıcı (2-way Splitter): (2,-2)'den Hub (-1,-1) ve yan hat (3,-2)
+        seed(2, -3, 2, 2, 0.35);
+        seed(2, -2, 2, 2, 0.45);
+        seed(2, -1, 3, 2, 0.3);
+        seed(3, -2, 1, 2, 0.4);
+        seed(4, -2, 1, 2, 0.2);
+
+        // 6. Çarpma Makinesi (×): (6 × 6 = 36) -> dönen çark + Hub (1,0)
+        const mulP = placeProcessor("mul", 3, 0, 3, false); // primary (3,0), secondary (3,-1)
+        if (mulP) { mulP.slotA = 6; mulP.slotB = 6; }
+        seed(4, 0, 3, 6, 0.3);
+        seed(4, -1, 3, 6, 0.45);
+        seed(2, 0, 3, 36, 0.35);
+
+        camera.x = -0.25;
+        camera.y = -0.65;
+        camera.zoom = 0.90;
+        if (benchPillEl) benchPillEl.hidden = false;
+        updateToolLocksUI();
+        updateGoalHud();
+        updateUpgradeBadge();
+        updateInspectorUI();
+        requestRender();
+        return {
+          belts: beltCells.size,
+          tracks: allTracks.length,
+          bridges: getBridgeCount(),
+          extractors: extractors.size,
+          processors: processors.size,
+        };
+      }
 
       /** 600+ aktif bant, 20+ köprü, 20+ çıkarıcı, 20+ makine ve 250+ sayı çipi oluşturan stres testi fabrikası */
       function spawnBenchmarkFactory() {
@@ -6668,7 +7189,6 @@
         }
 
         // 2. 624+ aktif bant hücresinden oluşan düzenli yatay/dikey ağ (24 dik kesişim -> 24 köprü!)
-        // 12 yatay otoyol (x = -26..25, toplam 12 × 52 = 624 hücre; Hub alanı atlanır)
         const hRows = [-16, -14, -12, -10, -8, -6, 5, 7, 9, 11, 13, 15];
         for (let r = 0; r < hRows.length; r++) {
           const y = hRows[r];
@@ -6682,7 +7202,6 @@
           }
         }
 
-        // 24+ dikey geçiş (x = -12, -10, -4, 4, 10, 12 -> her biri 12 yatay satırın üzerinden KÖPRÜ kurar!)
         const vCols = [-12, -10, 10, 12];
         for (let c = 0; c < vCols.length; c++) {
           const x = vCols[c];
@@ -6703,7 +7222,7 @@
           }
         }
 
-        // 3. Hub'a doğrudan teslim yapan 4 besleme bandı (canlı teslim akışı + hız göstergesi)
+        // 3. Hub'a doğrudan teslim yapan 4 besleme bandı
         const hubFeeds = [
           [-3, -2, 1], [-4, -2, 1], [-5, -2, 1],
           [2, -2, 3], [3, -2, 3], [4, -2, 3],
@@ -6715,7 +7234,7 @@
           if (tr) tr.item = { value: 18, progress: 0.4, fromDir: OPPOSITE_DIR[d], toDir: d };
         }
 
-        // 4. 20 adet aktif işlemci (+, ×, −, ÷) Hub dışındaki açık satırlarda
+        // 4. 20 adet aktif işlemci (+, ×, −, ÷)
         const ops = ["add", "mul", "sub", "div"];
         let placedProcs = 0;
         for (let row = -20; row <= 20 && placedProcs < 20; row += 2) {
@@ -6770,6 +7289,15 @@
             }
           }, 500);
         }
+      } else if (IS_PROTO_MODE) {
+        spawnPrototypeArea();
+        if (typeof window.setInterval === "function") {
+          window.setInterval(() => {
+            if (benchPillEl) {
+              benchPillEl.textContent = `2.5D PROTOTİP • ${Math.round(currentFps)} fps • ${lastSimMs.toFixed(1)}/${lastRenderMs.toFixed(1)}ms`;
+            }
+          }, 500);
+        }
       } else {
         const loaded = loadGame();
         if (!loaded && typeof window.matchMedia === "function") {
@@ -6790,7 +7318,12 @@
         getPlacementDir: () => placementDir,
         getPlacementSwapped: () => placementSwapped,
         getInspectedProcessor: () => inspectedProcessor,
-        // Visual Overhaul 2.0 API
+        // 2.5D & Visual Overhaul 2.0 API
+        tileToScreen,
+        screenToTile,
+        inspectAtScreen,
+        spawnPrototypeArea,
+        getDepthQueueStats: () => ({ drawnEntities: lastDepthQueueCount, cacheHits: depositCacheHits, cacheMisses: depositCacheMisses, zoomBucket: depositCacheBucket }),
         getInspectedTarget: () => inspectedTarget,
         inspectAt,
         clearInspection,

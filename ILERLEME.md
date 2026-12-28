@@ -62,3 +62,41 @@
     - `test_visual_overhaul_2.js`: GEÇTİ (1–17 tüm ölçütler, 8 gerçek durum, `workPhase` kilidi, bant hızı/donma, köprü/birleştirme/dağıtım, eski `v1` kayıt, Az Hareket Modu, detay paneli eylemleri, dokunmatik kaydırma/pinch-to-zoom, 3 zoom seviyesi render testi: `0 shadowBlur`, `0 gradient`, `30686` çizim çağrısı, 600 tick `avg=0.386ms`).
     - Tarayıcı doğrulaması: `390×844` (sıfır konsol hatası, `ÇIKARICI MK-I` / `KONVEYÖR BANT` / `TOPLAMA MK-III` panelleri, Az Hareket Modu anahtarı, `?bench=1` `60 fps • 0.4/1.8ms`), `360×740` ve `430×932` (tüm paneller, üst bar, `#bench-pill` ve 8 düğmeli alt menü taşmasız/çakışmasız).
 
+## 2.5D Revolution (İzometrik Fabrika Dünyası)
+- [x] **2.5D Revolution (`main` üzerinde `1fa5b27` checkpoint üstüne yerel commit)**: Mevcut tüm oyun mekaniği, kayıt biçimi (`sayihatti_save_v1`, `v: 1`), yükseltmeler, seviyeler, Sonsuz mod, geri al, kopyala/taşı/sil, öğretici ve mobil paneller korunarak düz 2D görünüm hacimli 2.5D izometrik fabrika dünyasına geçirildi (`README.md` değiştirilmedi).
+  - **Prototip alanı (`?proto=1`) doğrulaması ve tam geçiş**:
+    - `IS_PROTO_MODE` ve `IS_SANDBOX_MODE = IS_BENCH_MODE || IS_PROTO_MODE` eklendi (`localStorage` sızıntısı sıfır). `spawnPrototypeArea()` içinde Çıkarıcı, `+`, `×`, düz/köşe bantlar, birleştirme, 2-yollu dağıtıcı, iki katlı köprü ve canlı `36` teslimatı doğrulandı.
+    - `390×844` tarayıcı prototip testi: `2.5D PROTOTİP • 60 fps • 0.1/1.6ms`, canlı teslimat (`5/45`, `60/dk`), `0` konsol hatası. Doğrulamanın ardından aynı 2.5D tasarım dili tüm oyuna uygulandı.
+  - **Ayrık 2.5D izometrik projeksiyon ve derinlik sıralaması**:
+    - `CONFIG.ISO_HALF_W = 0.62`, `ISO_HALF_H = 0.36`, `ISO_ELEV = 0.56`, `BELT_Z = 0.16`, `BRIDGE_Z = 0.54` (1.72:1 oran; 4×4 Hub ve başlangıç `1–4` çiftleri `390×844` varsayılan `zoom = 1.0` kadrajına sığar).
+    - `isoX`, `isoY`, `tileToScreen(wx, wy, wz)`, `screenToTile(sx, sy)`, `getVisibleWorldBounds`, `inspectAtScreen(sx, sy)` (yükseltilmiş çatı -> köprü -> bant -> zemin dokunma önceliği) ve yön rozetleri/okları (`↗ ↘ ↙ ↖`) güncellendi. Kaydırma, tekerlek zoom ve iki parmakla yakınlaştırma analitik ters dönüşümle çapalanıyor.
+    - Havuzlu arkadan-öne Painter derinlik sıralaması (`drawQueue`): `4×4 Hub = -1.0`, `2×1 işlemciler = (minX+minY+maxX+maxY)*0.5`, çıkarıcı ve bantlar `x+y`.
+    - `render()` içinde ekran sınırı ayıklaması (screen-bounds culling, `pad = scale * 1.6`): döndürülmüş izometrik AABB'nin ekran dışı köşeleri doğrudan atlanır.
+  - **Ortak ışıklandırma, önbellek ve katmanlı zemin**:
+    - Sabit sol-üst ışık yönü (`Üst 1.0x`, `Sol-ön 0.72x`, `Sağ-ön 0.48x`), `getShaded` renk önbelleği, `drawIsoQuad`, `drawIsoBox`, `drawIsoCylinder`, `drawIsoGroundShadow`, `drawIsoArrow`, `drawIsoCornerRivet`, `drawIsoStallOutline`.
+    - `depositSpriteCache`: `1–9` maden yatakları için zoom kovasına göre offscreen sprite önbelleği (gömülü 3D yuva + 3 yüzeyli kristal + rakam; headless Node için güvenli geri dönüş).
+    - `renderIsoFloor`: alternatif 8×8 çelik fabrika plakaları, kiriş dikişleri, izometrik ızgara, eksenler ve köşe ankraj işaretleri. `shadowBlur`: **0**, kare başı gradient: **0**.
+  - **Hacimli 3D makineler, yükseltilmiş bantlar/köprüler ve 3D sayı çipleri**:
+    - **Çıkarıcı (`renderExtractor`)**: Çelik kaide, bakır portal, yalnızca üretim anında hareket eden silindir matkap (`!reducedMotion`), eliptik ilerleme yayı, çıkıntılı tahliye oluğu ve durum LED'i.
+    - **Matematik makineleri (`renderProcessor`)**: Her işlem için ayrı 3D mimari siluet (`+` mavi ikiz hunili füzyon kulesi, `×` yeşil silindirik türbin + `workPhase` ile dönen 6 dişli çark, `−` amber hidrolik makas kemeri, `÷` camgöbeği çift tamburlu santrifüj), girintili giriş hunileri, aktif emissive şerit, çatı üstü LED direği ve `z = 0.92` konumunda yüzen `renderStallBanner`.
+    - **4×4 Altın Hub (`renderHub`)**: 3 katmanlı kale gövdesi (`z = 0..0.70`), `BELT_Z` hizasında 16 çevre giriş yuvası, 4 köşe pilonu, 24 bölmeli kadran, eliptik ilerleme halkası ve çakışmasız `SV. X` / `X/Y` rozetleri.
+    - **Konveyör bantlar ve köprüler (`renderBeltCellBase`, `renderBridgeUpperTrack`)**: `BELT_Z = 0.16` yüksekliğinde taşıyıcı ayaklı bantlar, hareketli 3 palet çıtası ve 2 yön oku (durduğunda donar), özel 3D birleştirme bileziği ve dağıtıcı kulesi, iki katlı köprülerde (`BRIDGE_Z = 0.54`) alt bant üstüne düşen gölge ve perçinli çift korkuluk.
+    - **3D sayı çipleri (`renderBeltItem`)**: Renkli ekstrüde yan duvarlar, fildişi üst yüzey, hedef değerde altın çerçeve, çıkma/girme mikro ölçekleme (`!reducedMotion`) ve `maxWidth` taşma koruması.
+  - **Düzeltilen hatalar ve iyileştirmeler**:
+    - Hub merkezindeki `SEVİYE`, hedef rakam ve `X/Y` metinlerinin izometrik elipste çakışması, üst/alt koyu rozetlere alınarak giderildi.
+    - İzometrik 90° bant köşelerindeki üçgen boşluklar `drawIsoBeltSegment` içinde `lineCap = "round"` yapılarak kapatıldı.
+    - Headless Node test ortamındaki `ctx.measureText` uyumsuzluğu, `renderHub` içinde hızlı analitik genişlik hesabına geçilerek çözüldü.
+    - `?bench=1` ekran sınırı ayıklaması eklenerek çizim süresi `9.5–17.0 ms` aralığından `5.2–5.6 ms` seviyesine indirildi.
+  - **Test sonuçları (son kodla doğrulandı)**:
+    - `test_stage3_solvability.js`: GEÇTİ (`24/24` seviye + `Sonsuz #1–#10`).
+    - `test_stage4.js`: GEÇTİ.
+    - `test_stage5.js`: GEÇTİ.
+    - `test_stage6_e2e_bench.js`: GEÇTİ (`0` harici URL, `0` `Beltmatic` metni; 701 bant 600 tick `avg=0.487ms`, `p95=0.783ms`, `max=8.246ms`, `delivered=8`).
+    - `test_visual_overhaul_2.js`: GEÇTİ (`0 shadowBlur`, `0 gradient`, `88638` çağrı, 600 tick `avg=0.462ms`).
+    - `test_25d_revolution.js`: GEÇTİ (exact `tileToScreen ↔ screenToTile`, wheel/pan/pinch analitik kilit, Hub & 2×1 derinlik sıralaması, `?proto=1` `delivered=6` / `entities=32` / `0` depolama sızıntısı, çatı & zemin dokunma testi, 701 bant `0 shadowBlur` / `0 gradient` / `93972` çağrı / 600 tick `avg=0.401ms`).
+    - Tarayıcı `390×844` normal oyun: HTTP `200`, `0` konsol hatası, öğretici atlama, `2` yatağına Çıkarıcı + izometrik bant → Hub teslimatı (`Sv. 1` → `Sv. 2`), `ÇIKARICI MK-I` ve `KONVEYÖR BANT` panelleri, **Ayarlar → Az Hareket Modu** geçişi ve yenileme sonrası otomatik kayıt koruması doğrulandı.
+    - Tarayıcı `390×844` stres testi (`?bench=1`, `701 bant • 46 köprü`): `0` konsol hatası; ayıklama öncesi `33–37 fps` (`0.4–0.5 / 9.5–17.0ms`), ayıklama sonrası **`39–44 fps`** (anlık tepe `50 fps`, yazılımsal rasterizasyon altında), **`0.4 / 5.2–5.6ms`** JS süresi (~`5.8ms` toplam çerçeve bütçesi). `ÇIKARMA MK-III` detay paneli taşmasız doğrulandı; yakınlaştırılmış ve uzaklaştırılmış kenarlarda kırpılma yok.
+    - Tarayıcı duyarlı yerleşim (`360×740`, `430×932`, `390×844`, `#inspector-bar` açık): `#hud-goal`, `.top-actions`, `#bench-pill`, `#inspector-bar` ve 8 düğmeli `#tool-menu` tüm boyutlarda ekran içinde, taşmasız ve çakışmasız.
+  - **Bilinen sınırlar**: Başsız yazılımsal Canvas rasterizasyonu nedeniyle `?bench=1` FPS sayacı `39–44 fps` bandında görünse de JS simülasyon+çizim süresi `~5.8 ms` düzeyindedir (60 FPS `16.67 ms` bütçesinin çok altında). Fiziksel çoklu dokunma (iki parmakla yakınlaştırma) gerçek mobil cihazda ayrıca denenmelidir.
+
+
