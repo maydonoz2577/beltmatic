@@ -504,21 +504,114 @@
       box-shadow: 0 2px 12px rgba(244, 63, 94, 0.4);
     }
 
+    .tool-btn.is-locked {
+      opacity: 0.4;
+      position: relative;
+    }
+
+    .tool-btn.is-locked::after {
+      content: "🔒";
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      font-size: 9px;
+      line-height: 1;
+    }
+
+    .hud-goal {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 12px 0 10px;
+      border-radius: 999px;
+      background: var(--surface-hud);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      box-shadow: var(--shadow-hud);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-goal__level {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #eab308;
+      white-space: nowrap;
+    }
+
+    .hud-goal__target {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 2px solid #eab308;
+      color: #0f172a;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .hud-goal__prog {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 58px;
+    }
+
+    .hud-goal__count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .hud-goal__bar {
+      width: 58px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .hud-goal__fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #eab308;
+      transition: width 180ms ease;
+    }
+
     .hud-hint {
       position: fixed;
       left: 50%;
-      top: calc(56px + env(safe-area-inset-top, 0px));
+      top: calc(58px + env(safe-area-inset-top, 0px));
       transform: translateX(-50%);
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(17, 25, 39, 0.85);
-      border: 1px solid rgba(20, 184, 166, 0.35);
-      color: #cbd5e1;
-      font-size: 11px;
-      font-weight: 500;
+      background: rgba(17, 25, 39, 0.92);
+      border: 1px solid rgba(20, 184, 166, 0.45);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
       pointer-events: none;
       white-space: nowrap;
-      z-index: 9;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 14;
       opacity: 0;
       transition: opacity 180ms ease;
     }
@@ -527,15 +620,22 @@
       opacity: 1;
     }
 
+    .hud-hint.is-gold {
+      border-color: rgba(234, 179, 8, 0.7);
+      background: rgba(34, 28, 10, 0.95);
+      color: #fef08a;
+    }
+
     @media (max-width: 375px) {
       .tool-btn {
-        padding: 0 9px;
-        font-size: 12px;
-        gap: 4px;
+        min-width: 40px;
+        padding: 0 6px;
+        font-size: 9px;
       }
 
       .tool-btn--op {
-        width: 36px;
+        width: 34px;
+        min-width: 34px;
         padding: 0;
         font-size: 18px;
       }
@@ -548,17 +648,22 @@
 
     <canvas
       id="grid-canvas"
-      aria-label="SayıHattı oyun alanı. Bant döşemek, köprü kurmak, birleştirmek, dağıtmak veya işlemci yerleştirmek için alt menüdeki araçları seçin."
+      aria-label="SayıHattı oyun alanı. Sayı yataklarına çıkarıcı koyun, bantlarla Hub'a veya makinelere bağlayın."
     ></canvas>
 
-    <div id="hud-brand" class="hud-brand" aria-live="off">
-      <span class="hud-brand__title">SayıHattı</span>
-      <span class="hud-brand__divider" aria-hidden="true"></span>
-      <span class="hud-coords">
-        <span><span class="hud-coords__label">X</span><span id="hud-x">0</span></span>
-        <span><span class="hud-coords__label">Y</span><span id="hud-y">0</span></span>
-        <span id="hud-zoom">100%</span>
-      </span>
+    <div id="hud-goal" class="hud-goal" aria-live="polite">
+      <span id="hud-level" class="hud-goal__level">Sv. 1</span>
+      <span id="hud-target" class="hud-goal__target">2</span>
+      <div class="hud-goal__prog">
+        <span id="hud-delivered" class="hud-goal__count">0/10</span>
+        <div class="hud-goal__bar"><div id="hud-progress-fill" class="hud-goal__fill"></div></div>
+      </div>
+    </div>
+
+    <div id="hud-coords-sr" class="sr-only" aria-hidden="true">
+      <span id="hud-x">0</span>
+      <span id="hud-y">0</span>
+      <span id="hud-zoom">100%</span>
     </div>
 
     <div id="hud-hint" class="hud-hint" role="status" aria-live="polite"></div>
@@ -719,6 +824,11 @@
           extractorAccent: "#f97316",
           extractorBody: "#27170b",
           extractorInner: "#180f08",
+          // Hub
+          hubBase: "#121a26",
+          hubBorder: "#eab308",
+          hubInner: "#1e2a3c",
+          hubGold: "#eab308",
           // Sayı çipleri (yüksek kontrast fildişi)
           chipFill: "#f8fafc",
           chipText: "#0f172a",
@@ -736,10 +846,15 @@
           previewInvalidFill: "rgba(244, 63, 94, 0.18)",
         },
         SOURCE_STYLES: {
-          1: { fill: "#0f2537", border: "#38bdf8", text: "#7dd3fc", spout: "#38bdf8" },
-          2: { fill: "#0d2b25", border: "#10b981", text: "#6ee7b7", spout: "#10b981" },
-          3: { fill: "#2e220c", border: "#f59e0b", text: "#fcd34d", spout: "#f59e0b" },
-          4: { fill: "#30131e", border: "#f43f5e", text: "#fda4af", spout: "#f43f5e" },
+          1: { fill: "#0d2236", border: "#38bdf8", text: "#7dd3fc" },
+          2: { fill: "#0c2923", border: "#10b981", text: "#6ee7b7" },
+          3: { fill: "#2e220c", border: "#f59e0b", text: "#fcd34d" },
+          4: { fill: "#30131e", border: "#f43f5e", text: "#fda4af" },
+          5: { fill: "#0a2a30", border: "#06b6d4", text: "#67e8f9" },
+          6: { fill: "#1b2a10", border: "#84cc16", text: "#bef264" },
+          7: { fill: "#2d1a0d", border: "#f97316", text: "#fdba74" },
+          8: { fill: "#182436", border: "#94a3b8", text: "#e2e8f0" },
+          9: { fill: "#2e2508", border: "#eab308", text: "#fef08a" },
         },
         OP_STYLES: {
           add: { symbol: "+", accent: "#38bdf8", soft: "rgba(56, 189, 248, 0.1)", ordered: false, darkText: "#082032" },
@@ -749,9 +864,73 @@
         },
       };
 
+      // =====================================================================
+      // 24 Özgün Seviye + Sonsuz Mod + Sıralı Araç Açılımı (+, ×, −, ÷)
+      // =====================================================================
+      const TOOL_UNLOCK_LEVEL = {
+        belt: 1,
+        extractor: 1,
+        eraser: 1,
+        add: 2,
+        mul: 6,
+        sub: 11,
+        div: 16,
+      };
+
+      const LEVEL_TABLE = [
+        { target: 2, count: 10 },                    // 1: Çıkarıcı + Bant
+        { target: 5, count: 15, unlock: "add" },     // 2: + açılır
+        { target: 7, count: 20 },                    // 3
+        { target: 10, count: 25 },                   // 4
+        { target: 13, count: 30 },                   // 5
+        { target: 12, count: 25, unlock: "mul" },    // 6: × açılır
+        { target: 16, count: 30 },                   // 7
+        { target: 21, count: 35 },                   // 8
+        { target: 28, count: 40 },                   // 9
+        { target: 36, count: 45 },                   // 10
+        { target: 11, count: 35, unlock: "sub" },    // 11: − açılır
+        { target: 23, count: 40 },                   // 12
+        { target: 35, count: 45 },                   // 13
+        { target: 47, count: 50 },                   // 14
+        { target: 63, count: 55 },                   // 15
+        { target: 18, count: 45, unlock: "div" },    // 16: ÷ açılır
+        { target: 54, count: 55 },                   // 17
+        { target: 75, count: 60 },                   // 18
+        { target: 96, count: 65 },                   // 19
+        { target: 125, count: 70 },                  // 20
+        { target: 144, count: 80 },                  // 21
+        { target: 189, count: 85 },                  // 22
+        { target: 256, count: 90 },                  // 23
+        { target: 360, count: 100 },                 // 24
+      ];
+
+      function getLevelConfig(lvl) {
+        if (lvl <= LEVEL_TABLE.length) {
+          const cfg = LEVEL_TABLE[lvl - 1];
+          return {
+            level: lvl,
+            label: `Sv. ${lvl}`,
+            target: cfg.target,
+            count: cfg.count,
+            unlock: cfg.unlock || null,
+            endless: false,
+          };
+        }
+        const n = lvl - LEVEL_TABLE.length;
+        // Sonsuz mod: deterministik, okunaklı ve büyüyen tam sayı hedefler
+        const stepTarget = 360 + n * 55 + ((n * n * 5) % 40);
+        return {
+          level: lvl,
+          label: `Sonsuz #${n}`,
+          target: stepTarget,
+          count: 100 + n * 15,
+          unlock: null,
+          endless: true,
+        };
+      }
+
       const PROCESSOR_TOOLS = new Set(["add", "sub", "mul", "div"]);
 
-      // Yönler: 0 = Yukarı, 1 = Sağ, 2 = Aşağı, 3 = Sol
       const DIRS = [
         { dx: 0, dy: -1, ex: 0.5, ey: 0.0, arrow: "↑" },
         { dx: 1, dy: 0, ex: 1.0, ey: 0.5, arrow: "→" },
@@ -765,6 +944,10 @@
       // =====================================================================
       const canvas = document.getElementById("grid-canvas");
       const ctx = canvas.getContext("2d", { alpha: false });
+      const hudLevelEl = document.getElementById("hud-level");
+      const hudTargetEl = document.getElementById("hud-target");
+      const hudDeliveredEl = document.getElementById("hud-delivered");
+      const hudProgressFillEl = document.getElementById("hud-progress-fill");
       const hudXEl = document.getElementById("hud-x");
       const hudYEl = document.getElementById("hud-y");
       const hudZoomEl = document.getElementById("hud-zoom");
@@ -792,7 +975,7 @@
       };
 
       // =====================================================================
-      // Sayısal Hücre Anahtarı (Zero-allocation Map erişimi)
+      // Sayısal Hücre Anahtarı & Yardımcılar
       // =====================================================================
       function cellKey(gx, gy) {
         return (gx + KEY_OFFSET) * KEY_STRIDE + (gy + KEY_OFFSET);
@@ -858,31 +1041,106 @@
         return { x: Math.floor(w.x), y: Math.floor(w.y) };
       }
 
-      // Kısa bildirim balonu
       let hintTimer = null;
-      function showHint(text, durationMs = 1800) {
+      function showHint(text, durationMs = 1900, isGold = false) {
         if (!hudHintEl) return;
         hudHintEl.textContent = text;
         hudHintEl.classList.add("is-visible");
+        if (hudHintEl.classList.toggle) hudHintEl.classList.toggle("is-gold", isGold);
         if (hintTimer !== null) clearTimeout(hintTimer);
         hintTimer = setTimeout(() => {
           hudHintEl.classList.remove("is-visible");
+          if (hudHintEl.classList.remove) hudHintEl.classList.remove("is-gold");
           hintTimer = null;
         }, durationMs);
       }
 
       // =====================================================================
-      // Harita Kaynakları (Aşama 1: mevcut 1–4 kaynakları korunur)
+      // Merkez 4×4 Hub ve Seviye İlerleme Durumu
       // =====================================================================
-      const STARTER_SOURCES = new Map([
-        [cellKey(-2, -3), { x: -2, y: -3, value: 1 }],
-        [cellKey(2, -3), { x: 2, y: -3, value: 2 }],
-        [cellKey(-2, 3), { x: -2, y: 3, value: 3 }],
-        [cellKey(2, 3), { x: 2, y: 3, value: 4 }],
-      ]);
+      const HUB_MIN_X = -2;
+      const HUB_MAX_X = 1;
+      const HUB_MIN_Y = -2;
+      const HUB_MAX_Y = 1;
 
-      function isInStarterZone(gx, gy) {
-        return gx >= -5 && gx <= 5 && gy >= -6 && gy <= 6;
+      function isHubCell(gx, gy) {
+        return gx >= HUB_MIN_X && gx <= HUB_MAX_X && gy >= HUB_MIN_Y && gy <= HUB_MAX_Y;
+      }
+
+      let currentLevel = 1;
+      let levelDelivered = 0;
+      let hubFlash = 0;
+      let totalDelivered = 0;
+      const hubBank = new Map(); // value -> toplam stok adedi
+
+      function isToolUnlocked(tool) {
+        const req = TOOL_UNLOCK_LEVEL[tool] || 1;
+        return currentLevel >= req;
+      }
+
+      function updateToolLocksUI() {
+        for (const [toolName, btn] of Object.entries(toolButtons)) {
+          if (!btn) continue;
+          const unlocked = isToolUnlocked(toolName);
+          if (btn.classList && btn.classList.toggle) btn.classList.toggle("is-locked", !unlocked);
+          if (btn.setAttribute) btn.setAttribute("aria-disabled", String(!unlocked));
+        }
+      }
+
+      function updateGoalHud() {
+        const cfg = getLevelConfig(currentLevel);
+        if (hudLevelEl) hudLevelEl.textContent = cfg.label;
+        if (hudTargetEl) hudTargetEl.textContent = String(cfg.target);
+        if (hudDeliveredEl) hudDeliveredEl.textContent = `${levelDelivered}/${cfg.count}`;
+        if (hudProgressFillEl && hudProgressFillEl.style) {
+          hudProgressFillEl.style.width = `${Math.min(100, (levelDelivered / cfg.count) * 100).toFixed(1)}%`;
+        }
+      }
+
+      function deliverToHub(value) {
+        totalDelivered++;
+        hubBank.set(value, (hubBank.get(value) || 0) + 1);
+        const cfg = getLevelConfig(currentLevel);
+        if (value === cfg.target) {
+          levelDelivered++;
+          hubFlash = 1.0;
+          if (levelDelivered >= cfg.count) {
+            const doneLevel = currentLevel;
+            currentLevel++;
+            levelDelivered = 0;
+            const nextCfg = getLevelConfig(currentLevel);
+            const unlockSym = nextCfg.unlock ? ` • Yeni: ${CONFIG.OP_STYLES[nextCfg.unlock].symbol}` : "";
+            showHint(`Seviye ${doneLevel} Tamamlandı! Hedef: ${nextCfg.target}${unlockSym}`, 3200, true);
+            updateToolLocksUI();
+          }
+          updateGoalHud();
+        }
+      }
+
+      // =====================================================================
+      // Harita Kaynak Yatakları (1–9, Hub çevresinden uzağa doğru açılır)
+      // =====================================================================
+      const STARTER_DEPOSITS = [
+        // 1..4 başlangıç çiftleri (390×844 zoom 1.0'da Hub çevresinde net görünür)
+        [-3, -4, 1], [-2, -4, 1],
+        [1, -4, 2], [2, -4, 2],
+        [-3, 3, 3], [-2, 3, 3],
+        [1, 3, 4], [2, 3, 4],
+        // 5..9 yakın kilometre taşı kümeleri
+        [-6, -1, 5], [-6, 0, 5],
+        [5, -1, 6], [5, 0, 6],
+        [-1, -7, 7], [0, -7, 7],
+        [-1, 6, 8], [0, 6, 8],
+        [-7, -6, 9], [-6, -6, 9],
+        [6, 6, 9], [7, 6, 9],
+      ];
+      const STARTER_SOURCES = new Map(
+        STARTER_DEPOSITS.map(([x, y, value]) => [cellKey(x, y), { x, y, value }])
+      );
+
+      // Hub çevresi temiz bant alanı (yeni rastgele yatak konmaz)
+      function isInClearanceZone(gx, gy) {
+        return gx >= -7 && gx <= 7 && gy >= -7 && gy <= 7;
       }
 
       function hashChunk(cx, cy, salt) {
@@ -901,18 +1159,27 @@
         list = [];
         const baseX = cx * CONFIG.CHUNK_CELLS;
         const baseY = cy * CONFIG.CHUNK_CELLS;
+        const dist = Math.hypot(baseX + 4, baseY + 4);
+        // Uzaklaştıkça daha büyük yataklar (1..5 -> 1..7 -> 1..9)
+        const maxVal = dist < 18 ? 5 : dist < 32 ? 7 : 9;
         const count = 1 + (hashChunk(cx, cy, 1) % 2);
         const used = new Set();
 
         for (let i = 0; i < count; i++) {
-          const lx = 1 + (hashChunk(cx, cy, 10 + i * 3) % (CONFIG.CHUNK_CELLS - 2));
-          const ly = 1 + (hashChunk(cx, cy, 11 + i * 3) % (CONFIG.CHUNK_CELLS - 2));
+          const lx = 1 + (hashChunk(cx, cy, 10 + i * 3) % (CONFIG.CHUNK_CELLS - 3));
+          const ly = 1 + (hashChunk(cx, cy, 11 + i * 3) % (CONFIG.CHUNK_CELLS - 3));
           const gx = baseX + lx;
           const gy = baseY + ly;
-          const k = cellKey(gx, gy);
-          if (used.has(k) || isInStarterZone(gx, gy)) continue;
-          used.add(k);
-          list.push({ x: gx, y: gy, value: 1 + (hashChunk(cx, cy, 12 + i * 3) % 4) });
+          const value = 1 + (hashChunk(cx, cy, 12 + i * 3) % maxVal);
+          const horiz = (hashChunk(cx, cy, 13 + i * 3) & 1) === 0;
+          const pair = [[gx, gy], [gx + (horiz ? 1 : 0), gy + (horiz ? 0 : 1)]];
+          for (let j = 0; j < pair.length; j++) {
+            const [px, py] = pair[j];
+            const k = cellKey(px, py);
+            if (used.has(k) || isInClearanceZone(px, py) || isHubCell(px, py)) continue;
+            used.add(k);
+            list.push({ x: px, y: py, value });
+          }
         }
 
         chunkSourceCache.set(key, list);
@@ -920,9 +1187,10 @@
       }
 
       function getSourceAt(gx, gy) {
+        if (isHubCell(gx, gy)) return 0;
         const starter = STARTER_SOURCES.get(cellKey(gx, gy));
         if (starter) return starter.value;
-        if (isInStarterZone(gx, gy)) return 0;
+        if (isInClearanceZone(gx, gy)) return 0;
         const cx = Math.floor(gx / CONFIG.CHUNK_CELLS);
         const cy = Math.floor(gy / CONFIG.CHUNK_CELLS);
         const sources = getChunkSources(cx, cy);
@@ -942,6 +1210,7 @@
       }
 
       function canPlaceExtractor(gx, gy) {
+        if (isHubCell(gx, gy)) return false;
         const k = cellKey(gx, gy);
         return getSourceAt(gx, gy) > 0 && !extractors.has(k) && !processorCells.has(k) && !beltCells.has(k);
       }
@@ -1012,7 +1281,7 @@
         for (let i = 0; i < coords.length; i++) {
           const [cx, cy] = coords[i];
           const k = cellKey(cx, cy);
-          if (getSourceAt(cx, cy) > 0 || extractors.has(k) || processorCells.has(k) || beltCells.has(k)) {
+          if (isHubCell(cx, cy) || getSourceAt(cx, cy) > 0 || extractors.has(k) || processorCells.has(k) || beltCells.has(k)) {
             return false;
           }
         }
@@ -1261,6 +1530,10 @@
           const d = track.dir;
           const tx = track.x + DIRS[d].dx;
           const ty = track.y + DIRS[d].dy;
+          if (isHubCell(tx, ty)) {
+            outputs.push({ dir: d, type: "hub" });
+            return outputs;
+          }
           const procCell = getProcessorCellAt(tx, ty);
           if (procCell && procCell.proc.dir === d) {
             outputs.push({ dir: d, type: "proc", procCell });
@@ -1284,6 +1557,10 @@
           const ty = track.y + DIRS[d].dy;
 
           if (!isSide) {
+            if (isHubCell(tx, ty)) {
+              outputs.push({ dir: d, type: "hub" });
+              continue;
+            }
             const procCell = getProcessorCellAt(tx, ty);
             if (procCell && procCell.proc.dir === d) {
               outputs.push({ dir: d, type: "proc", procCell });
@@ -1292,7 +1569,6 @@
             const recv = getReceivingTrack(tx, ty, d);
             if (recv) outputs.push({ dir: d, type: "belt", track: recv });
           } else {
-            // Yandan çıkış: yalnızca bizden dışarı yönelen tekil bant (veya işlemci girişi yok)
             const nbCell = getBeltCell(tx, ty);
             if (nbCell && nbCell.tracks.length === 1 && nbCell.tracks[0].dir === d) {
               outputs.push({ dir: d, type: "belt", track: nbCell.tracks[0] });
@@ -1376,7 +1652,7 @@
 
       /** Hücreye tek bant yerleştirir veya yönünü günceller (köprü yoksa) */
       function placeBelt(gx, gy, dir, options = null) {
-        if (getSourceAt(gx, gy) > 0 || extractors.has(cellKey(gx, gy)) || getProcessorCellAt(gx, gy) !== null) return null;
+        if (isHubCell(gx, gy) || getSourceAt(gx, gy) > 0 || extractors.has(cellKey(gx, gy)) || getProcessorCellAt(gx, gy) !== null) return null;
         const k = cellKey(gx, gy);
         let cell = beltCells.get(k);
         lastBeltDir = dir;
@@ -1493,10 +1769,15 @@
       }
 
       function placeSmartSingleBelt(gx, gy) {
-        if (getSourceAt(gx, gy) > 0 || extractors.has(cellKey(gx, gy)) || getProcessorCellAt(gx, gy) !== null) return null;
+        if (isHubCell(gx, gy) || getSourceAt(gx, gy) > 0 || extractors.has(cellKey(gx, gy)) || getProcessorCellAt(gx, gy) !== null) return null;
         const existingCell = getBeltCell(gx, gy);
         if (existingCell) return existingCell.tracks[existingCell.tracks.length - 1];
 
+        for (let d = 0; d < 4; d++) {
+          if (isHubCell(gx + DIRS[d].dx, gy + DIRS[d].dy)) {
+            return placeBelt(gx, gy, d);
+          }
+        }
         for (let d = 0; d < 4; d++) {
           const pCell = getProcessorCellAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
           if (pCell && pCell.role === "primary" && pCell.proc.dir === OPPOSITE_DIR[d]) {
@@ -1522,24 +1803,38 @@
         return placeBelt(gx, gy, lastBeltDir);
       }
 
-      /** Sürükleme adımı: çıkarıcıdan çıkış, otomatik köşe, otomatik köprü, yandan birleştirme ve dağıtım */
+      /** Sürükleme adımı: çıkarıcıdan çıkış, Hub'a giriş, otomatik köşe, köprü, birleştirme ve dağıtım */
       function stepBeltDrag(prevX, prevY, currX, currY, dragCtx) {
         const stepDir = directionBetween(prevX, prevY, currX, currY);
         if (stepDir === -1) return;
 
+        const prevHub = isHubCell(prevX, prevY);
+        const currHub = isHubCell(currX, currY);
         const prevExt = getExtractorAt(prevX, prevY);
         const prevSource = getSourceAt(prevX, prevY) > 0;
         const prevProc = getProcessorCellAt(prevX, prevY);
         const currSource = getSourceAt(currX, currY) > 0;
         const currProc = getProcessorCellAt(currX, currY);
 
-        // Çıkarıcı üzerinden sürüklemeye başlandıysa çıkarıcıyı çıkış yönüne çevir!
+        if (prevHub) {
+          dragCtx.lastStepDir = stepDir;
+          return;
+        }
+
         if (prevExt && !currSource) {
           prevExt.dir = stepDir;
           requestRender();
         }
 
         if (currSource) {
+          dragCtx.lastStepDir = stepDir;
+          return;
+        }
+
+        if (currHub) {
+          if (!prevSource && !prevProc) {
+            placeBelt(prevX, prevY, stepDir);
+          }
           dragCtx.lastStepDir = stepDir;
           return;
         }
@@ -1568,7 +1863,8 @@
             const frontCell = getBeltCell(prevX + DIRS[baseTrack.dir].dx, prevY + DIRS[baseTrack.dir].dy);
             const hasForward =
               (frontCell && frontCell.tracks.some((t) => t.dir !== OPPOSITE_DIR[baseTrack.dir])) ||
-              Boolean(getProcessorCellAt(prevX + DIRS[baseTrack.dir].dx, prevY + DIRS[baseTrack.dir].dy));
+              Boolean(getProcessorCellAt(prevX + DIRS[baseTrack.dir].dx, prevY + DIRS[baseTrack.dir].dy)) ||
+              isHubCell(prevX + DIRS[baseTrack.dir].dx, prevY + DIRS[baseTrack.dir].dy);
             if (!hasForward && !currProc) {
               placeBelt(prevX, prevY, stepDir);
             }
@@ -1671,6 +1967,7 @@
         if (outputs.length === 0) return null;
         if (outputs.length === 1) {
           const out = outputs[0];
+          if (out.type === "hub") return out;
           if (out.type === "belt") {
             const fromSide = OPPOSITE_DIR[out.dir];
             if (out.track.reservedFrom !== -1 && out.track.reservedFrom !== fromSide) return null;
@@ -1683,6 +1980,9 @@
         for (let offset = 0; offset < outputs.length; offset++) {
           const idx = (track.splitCursor + offset) % outputs.length;
           const out = outputs[idx];
+          if (out.type === "hub") {
+            return { out, nextIdx: (idx + 1) % outputs.length };
+          }
           if (out.type === "belt") {
             const fromSide = OPPOSITE_DIR[out.dir];
             if (out.track.item === null && (out.track.reservedFrom === -1 || out.track.reservedFrom === fromSide)) {
@@ -1698,8 +1998,12 @@
         return null;
       }
 
-      /** Bir sayı değerini (çıkarıcı veya makine çıkışı) (tx, ty) hücresindeki banta veya makineye aktarır */
+      /** Bir sayı değerini (çıkarıcı veya makine çıkışı) (tx, ty) hücresindeki Hub'a, banta veya makineye aktarır */
       function pushValueToTarget(tx, ty, flowDir, value) {
+        if (isHubCell(tx, ty)) {
+          deliverToHub(value);
+          return true;
+        }
         const procCell = getProcessorCellAt(tx, ty);
         if (procCell && procCell.proc.dir === flowDir) {
           const slotKey = getSlotForCell(procCell.proc, procCell.role);
@@ -1723,6 +2027,7 @@
       }
 
       function stepSimulation(dt) {
+        if (hubFlash > 0) hubFlash = Math.max(0, hubFlash - dt * 2.4);
         if (allTracks.length === 0 && processors.size === 0 && extractors.size === 0) return;
 
         beltAnimTime += dt;
@@ -1742,7 +2047,6 @@
                 proc.slotB = null;
                 proc.output = res.value;
               } else {
-                // Girişleri silmeden dur ve nedenini sakla
                 proc.stalled = true;
                 proc.stallReason = res.reason;
                 proc.errorFlash = CONFIG.ERROR_FLASH_DURATION;
@@ -1783,7 +2087,10 @@
             track.item.toDir = out.dir;
             const nextProgress = track.item.progress + moveStep;
             if (nextProgress >= 1) {
-              if (out.type === "proc") {
+              if (out.type === "hub") {
+                deliverToHub(track.item.value);
+                track.item = null;
+              } else if (out.type === "proc") {
                 const slotKey = getSlotForCell(out.procCell.proc, out.procCell.role);
                 out.procCell.proc[slotKey] = track.item.value;
                 track.item = null;
@@ -1822,7 +2129,7 @@
           if (t.item && !t.moved) advanceTrack(t);
         }
 
-        // 3. İşlemci çıkışlarını önündeki banta veya makineye aktar
+        // 3. İşlemci çıkışlarını önündeki Hub'a, banta veya makineye aktar
         for (const proc of processors.values()) {
           if (proc.output === null) continue;
           const outDir = DIRS[proc.dir];
@@ -1911,6 +2218,10 @@
       }
 
       function setActiveTool(nextTool) {
+        if (nextTool !== null && !isToolUnlocked(nextTool)) {
+          showHint(`Bu araç Seviye ${TOOL_UNLOCK_LEVEL[nextTool]}'te açılır`);
+          return;
+        }
         activeTool = activeTool === nextTool ? null : nextTool;
         if (!isRotatableTool(activeTool)) previewCell = null;
         if (activeTool !== null) {
@@ -2597,6 +2908,95 @@
         ctx.restore();
       }
 
+      function renderHub(scale, halfW, halfH) {
+        const hx = (HUB_MIN_X - camera.x) * scale + halfW;
+        const hy = (HUB_MIN_Y - camera.y) * scale + halfH;
+        const hw = 4 * scale;
+        const hh = 4 * scale;
+        const pad = Math.max(2, scale * 0.08);
+        const radius = Math.max(6, scale * 0.36);
+
+        ctx.save();
+        // Gölge ve teslim parlaması
+        if (hubFlash > 0.02) {
+          drawRoundedRectPath(hx - 4, hy - 4, hw + 8, hh + 8, radius + 4);
+          ctx.fillStyle = `rgba(234, 179, 8, ${(hubFlash * 0.28).toFixed(3)})`;
+          ctx.fill();
+        }
+
+        // Ana 4×4 gövde
+        drawRoundedRectPath(hx + pad, hy + pad + 3, hw - pad * 2, hh - pad * 2, radius);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fill();
+
+        drawRoundedRectPath(hx + pad, hy + pad, hw - pad * 2, hh - pad * 2, radius);
+        ctx.fillStyle = CONFIG.COLORS.hubBase;
+        ctx.fill();
+        ctx.strokeStyle = hubFlash > 0.1 ? "#fde047" : CONFIG.COLORS.hubBorder;
+        ctx.lineWidth = Math.max(2, scale * 0.075);
+        ctx.stroke();
+
+        // Çevre giriş çentikleri (16 kenar yuvası)
+        ctx.fillStyle = "rgba(234, 179, 8, 0.38)";
+        const notchW = scale * 0.36;
+        const notchD = scale * 0.12;
+        for (let i = 0; i < 4; i++) {
+          const ox = hx + (i + 0.5) * scale - notchW * 0.5;
+          const oy = hy + (i + 0.5) * scale - notchW * 0.5;
+          ctx.fillRect(ox, hy + pad, notchW, notchD);
+          ctx.fillRect(ox, hy + hh - pad - notchD, notchW, notchD);
+          ctx.fillRect(hx + pad, oy, notchD, notchW);
+          ctx.fillRect(hx + hw - pad - notchD, oy, notchD, notchW);
+        }
+
+        // İç çekirdek ve dairesel ilerleme halkası
+        const cx = hx + hw * 0.5;
+        const cy = hy + hh * 0.5;
+        const cfg = getLevelConfig(currentLevel);
+        const progress = clamp(levelDelivered / cfg.count, 0, 1);
+        const ringR = scale * 1.24;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+        ctx.fillStyle = CONFIG.COLORS.hubInner;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = Math.max(3, scale * 0.14);
+        ctx.stroke();
+
+        if (progress > 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + progress * Math.PI * 2);
+          ctx.strokeStyle = hubFlash > 0.15 ? "#fef08a" : CONFIG.COLORS.hubGold;
+          ctx.lineWidth = Math.max(3, scale * 0.14);
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        if (scale >= 12) {
+          // Üst seviye etiketi
+          ctx.fillStyle = "#eab308";
+          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.26))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(cfg.endless ? `SNZ #${cfg.level - LEVEL_TABLE.length}` : `SEVİYE ${cfg.level}`, cx, cy - scale * 0.62);
+
+          // Hedef sayı
+          const tStr = String(cfg.target);
+          const tSize = tStr.length >= 4 ? 0.52 : tStr.length === 3 ? 0.68 : 0.82;
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = `800 ${Math.max(12, Math.round(scale * tSize))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.fillText(tStr, cx, cy + scale * 0.02);
+
+          // Adet ilerlemesi
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.29))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.fillText(`${levelDelivered}/${cfg.count}`, cx, cy + scale * 0.66);
+        }
+
+        ctx.restore();
+      }
+
       const visibleCellsBuf = [];
       const visibleBridgesBuf = [];
 
@@ -2679,30 +3079,8 @@
           ctx.stroke();
         }
 
-        // Merkez (0, 0) işareti
-        const originScreen = worldToScreen(0, 0);
-        const margin = scale + 24;
-        if (
-          originScreen.x >= -margin && originScreen.x <= width + margin &&
-          originScreen.y >= -margin && originScreen.y <= height + margin
-        ) {
-          ctx.fillStyle = CONFIG.COLORS.originFill;
-          ctx.fillRect(originScreen.x, originScreen.y, scale, scale);
-          if (scale >= 12) {
-            ctx.strokeStyle = CONFIG.COLORS.originBorder;
-            ctx.lineWidth = Math.max(1, 1.25 / Math.sqrt(dpr));
-            ctx.strokeRect(
-              snapToPixel(originScreen.x, dpr),
-              snapToPixel(originScreen.y, dpr),
-              Math.round(scale * dpr) / dpr,
-              Math.round(scale * dpr) / dpr
-            );
-          }
-          ctx.fillStyle = CONFIG.COLORS.originDot;
-          ctx.beginPath();
-          ctx.arc(originScreen.x, originScreen.y, clamp(3.5 * Math.sqrt(camera.zoom), 2.5, 5.5), 0, Math.PI * 2);
-          ctx.fill();
-        }
+        // Merkez 4×4 Hub
+        renderHub(scale, halfW, halfH);
 
         // Görünür bantları ve köprüleri topla
         visibleCellsBuf.length = 0;
@@ -3118,6 +3496,8 @@
 
       resizeCanvas();
       updateRotateUI();
+      updateToolLocksUI();
+      updateGoalHud();
       requestRender();
 
       // Test ve inceleme API'si
@@ -3127,6 +3507,16 @@
         getPlacementDir: () => placementDir,
         getPlacementSwapped: () => placementSwapped,
         getInspectedProcessor: () => inspectedProcessor,
+        getLevel: () => currentLevel,
+        getLevelConfig,
+        getLevelDelivered: () => levelDelivered,
+        getTotalDelivered: () => totalDelivered,
+        getHubBank: () => Object.fromEntries(hubBank),
+        isHubCell,
+        isToolUnlocked,
+        deliverToHub,
+        LEVEL_TABLE,
+        TOOL_UNLOCK_LEVEL,
         getSourceAt,
         getExtractorAt,
         getExtractorCount: () => extractors.size,
