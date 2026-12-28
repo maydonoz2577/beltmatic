@@ -3,30 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="Mobil tarayıcı uyumlu, tek dosyalık ve harici kütüphanesiz Beltmatic klonu — sonsuz grid, 1–4 sayı kaynakları, sürükleyerek bant döşeme ve +, −, ×, ÷ işlemcileri.">
-  <meta name="theme-color" content="#f2f4f7">
+  <meta name="description" content="SayıHattı — mobil uyumlu, tek HTML dosyalık, harici kütüphanesiz özgün sayı fabrikası oyunu.">
+  <meta name="theme-color" content="#0b1017">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Beltmatic</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f2f4f7'/%3E%3Cpath d='M11 0v32M21 0v32M0 11h32M0 21h32' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%232563eb'/%3E%3C/svg%3E">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>SayıHattı</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1017'/%3E%3Cpath d='M10 0v32M22 0v32M0 10h32M0 22h32' stroke='%231f2e42' stroke-width='1.5'/%3E%3Crect x='7' y='12' width='18' height='8' rx='3' fill='%2314b8a6'/%3E%3Cpath d='M14 13.5L18.5 16 14 18.5z' fill='%230b1017'/%3E%3C/svg%3E">
   <style>
     :root {
-      --bg-canvas: #f2f4f7;
-      --surface-hud: rgba(255, 255, 255, 0.92);
-      --surface-hud-active: rgba(241, 245, 249, 0.96);
-      --border-hud: rgba(15, 23, 42, 0.1);
-      --text-primary: #1e293b;
-      --text-secondary: #64748b;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --op-add: #2563eb;
-      --op-sub: #d97706;
-      --op-mul: #059669;
-      --op-div: #0891b2;
-      --danger: #e11d48;
-      --danger-hover: #be123c;
-      --shadow-hud: 0 2px 10px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-dock: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+      --bg-canvas: #0b1017;
+      --surface-hud: rgba(17, 25, 39, 0.92);
+      --surface-hud-hover: rgba(25, 37, 56, 0.96);
+      --surface-hud-active: rgba(30, 45, 68, 0.98);
+      --border-hud: rgba(148, 163, 184, 0.18);
+      --text-primary: #edf2f7;
+      --text-secondary: #94a3b8;
+      --accent-belt: #14b8a6;
+      --accent-belt-dark: #0f766e;
+      --op-add: #38bdf8;
+      --op-sub: #f59e0b;
+      --op-mul: #10b981;
+      --op-div: #06b6d4;
+      --danger: #f43f5e;
+      --danger-dark: #e11d48;
+      --shadow-hud: 0 4px 16px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -95,44 +96,52 @@
       cursor: not-allowed;
     }
 
-    .hud-status {
+    .hud-brand {
       position: fixed;
       top: calc(12px + env(safe-area-inset-top, 0px));
       left: calc(12px + env(safe-area-inset-left, 0px));
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 7px 12px;
+      height: 36px;
+      padding: 0 12px;
       border-radius: 999px;
       background: var(--surface-hud);
       border: 1px solid var(--border-hud);
       box-shadow: var(--shadow-hud);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.01em;
-      color: var(--text-primary);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       pointer-events: none;
+      z-index: 10;
     }
 
-    .hud-status__item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+    .hud-brand__title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--accent-belt);
     }
 
-    .hud-status__label {
-      color: var(--text-secondary);
-      font-weight: 400;
-    }
-
-    .hud-status__divider {
+    .hud-brand__divider {
       width: 1px;
       height: 12px;
       background: var(--border-hud);
+    }
+
+    .hud-coords {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .hud-coords__label {
+      color: var(--text-secondary);
+      margin-right: 2px;
     }
 
     .hud-reset-btn {
@@ -142,14 +151,14 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 34px;
+      height: 36px;
       padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--border-hud);
       background: var(--surface-hud);
       box-shadow: var(--shadow-hud);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: 12px;
@@ -157,20 +166,21 @@
       letter-spacing: -0.01em;
       cursor: pointer;
       touch-action: manipulation;
+      z-index: 10;
       transition: transform 120ms ease, background-color 120ms ease;
     }
 
     .hud-reset-btn:hover {
-      background: #ffffff;
+      background: var(--surface-hud-hover);
     }
 
     .hud-reset-btn:active {
       background: var(--surface-hud-active);
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
 
     .hud-reset-btn:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--accent-belt);
       outline-offset: 2px;
     }
 
@@ -178,14 +188,17 @@
       width: 15px;
       height: 15px;
       flex-shrink: 0;
-      color: var(--accent);
+      color: var(--accent-belt);
     }
 
     .rotate-bar {
       position: fixed;
       left: 50%;
-      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       z-index: 10;
     }
 
@@ -209,14 +222,13 @@
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.01em;
       cursor: pointer;
       touch-action: manipulation;
       transition: transform 120ms ease, background-color 120ms ease;
     }
 
     .rotate-btn:hover {
-      background: #ffffff;
+      background: var(--surface-hud-hover);
     }
 
     .rotate-btn:active {
@@ -225,7 +237,7 @@
     }
 
     .rotate-btn:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--accent-belt);
       outline-offset: 2px;
     }
 
@@ -233,7 +245,7 @@
       width: 15px;
       height: 15px;
       flex-shrink: 0;
-      color: var(--accent);
+      color: var(--op-add);
     }
 
     .rotate-btn__dir {
@@ -243,8 +255,8 @@
       width: 22px;
       height: 22px;
       border-radius: 999px;
-      background: rgba(37, 99, 235, 0.1);
-      color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--op-add);
       font-size: 13px;
       font-weight: 700;
       line-height: 1;
@@ -264,9 +276,15 @@
       background: var(--surface-hud);
       border: 1px solid var(--border-hud);
       box-shadow: var(--shadow-dock);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow-x: auto;
+      scrollbar-width: none;
       z-index: 10;
+    }
+
+    .tool-menu::-webkit-scrollbar {
+      display: none;
     }
 
     .tool-menu__divider {
@@ -299,7 +317,7 @@
     }
 
     .tool-btn:hover {
-      background: rgba(15, 23, 42, 0.05);
+      background: rgba(148, 163, 184, 0.12);
     }
 
     .tool-btn:active {
@@ -307,7 +325,7 @@
     }
 
     .tool-btn:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--accent-belt);
       outline-offset: 2px;
     }
 
@@ -325,14 +343,14 @@
       line-height: 1;
     }
 
-    .tool-btn--belt[aria-pressed="true"] {
-      background: var(--accent);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    .tool-btn--belt {
+      color: var(--accent-belt);
     }
 
-    .tool-btn--belt[aria-pressed="true"]:hover {
-      background: var(--accent-hover);
+    .tool-btn--belt[aria-pressed="true"] {
+      background: var(--accent-belt);
+      color: #06211e;
+      box-shadow: 0 2px 12px rgba(20, 184, 166, 0.4);
     }
 
     .tool-btn--add {
@@ -341,18 +359,8 @@
 
     .tool-btn--add[aria-pressed="true"] {
       background: var(--op-add);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
-    }
-
-    .tool-btn--sub {
-      color: var(--op-sub);
-    }
-
-    .tool-btn--sub[aria-pressed="true"] {
-      background: var(--op-sub);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.34);
+      color: #082032;
+      box-shadow: 0 2px 12px rgba(56, 189, 248, 0.4);
     }
 
     .tool-btn--mul {
@@ -361,8 +369,18 @@
 
     .tool-btn--mul[aria-pressed="true"] {
       background: var(--op-mul);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.34);
+      color: #052e22;
+      box-shadow: 0 2px 12px rgba(16, 185, 129, 0.4);
+    }
+
+    .tool-btn--sub {
+      color: var(--op-sub);
+    }
+
+    .tool-btn--sub[aria-pressed="true"] {
+      background: var(--op-sub);
+      color: #291803;
+      box-shadow: 0 2px 12px rgba(245, 158, 11, 0.4);
     }
 
     .tool-btn--div {
@@ -371,18 +389,41 @@
 
     .tool-btn--div[aria-pressed="true"] {
       background: var(--op-div);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(8, 145, 178, 0.34);
+      color: #06252c;
+      box-shadow: 0 2px 12px rgba(6, 182, 212, 0.4);
+    }
+
+    .tool-btn--eraser {
+      color: var(--danger);
     }
 
     .tool-btn--eraser[aria-pressed="true"] {
       background: var(--danger);
       color: #ffffff;
-      box-shadow: 0 2px 8px rgba(225, 29, 72, 0.32);
+      box-shadow: 0 2px 12px rgba(244, 63, 94, 0.4);
     }
 
-    .tool-btn--eraser[aria-pressed="true"]:hover {
-      background: var(--danger-hover);
+    .hud-hint {
+      position: fixed;
+      left: 50%;
+      top: calc(56px + env(safe-area-inset-top, 0px));
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(17, 25, 39, 0.85);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 500;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 9;
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+
+    .hud-hint.is-visible {
+      opacity: 1;
     }
 
     @media (max-width: 375px) {
@@ -402,31 +443,30 @@
 </head>
 <body>
   <main>
-    <h1 class="sr-only">Beltmatic</h1>
+    <h1 class="sr-only">SayıHattı</h1>
 
     <canvas
       id="grid-canvas"
-      aria-label="Oyun gridi. Bant döşemek, işlemci yerleştirmek veya silmek için alttaki araçları seçin; iki parmakla yakınlaştırıp kaydırabilirsiniz."
+      aria-label="SayıHattı oyun alanı. Bant döşemek, köprü kurmak, birleştirmek, dağıtmak veya işlemci yerleştirmek için alt menüdeki araçları seçin."
     ></canvas>
 
-    <div id="hud-status" class="hud-status" aria-live="off">
-      <span class="hud-status__item">
-        <span class="hud-status__label">X</span>
-        <span id="hud-x">0</span>
+    <div id="hud-brand" class="hud-brand" aria-live="off">
+      <span class="hud-brand__title">SayıHattı</span>
+      <span class="hud-brand__divider" aria-hidden="true"></span>
+      <span class="hud-coords">
+        <span><span class="hud-coords__label">X</span><span id="hud-x">0</span></span>
+        <span><span class="hud-coords__label">Y</span><span id="hud-y">0</span></span>
+        <span id="hud-zoom">100%</span>
       </span>
-      <span class="hud-status__item">
-        <span class="hud-status__label">Y</span>
-        <span id="hud-y">0</span>
-      </span>
-      <span class="hud-status__divider" aria-hidden="true"></span>
-      <span class="hud-status__item" id="hud-zoom">100%</span>
     </div>
+
+    <div id="hud-hint" class="hud-hint" role="status" aria-live="polite"></div>
 
     <button
       id="reset-view-btn"
       class="hud-reset-btn"
       type="button"
-      aria-label="Kamerayı başlangıç merkezine sıfırla"
+      aria-label="Kamerayı merkeze döndür"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"></circle>
@@ -472,41 +512,10 @@
 
       <span class="tool-menu__divider" aria-hidden="true"></span>
 
-      <button
-        id="tool-add-btn"
-        class="tool-btn tool-btn--op tool-btn--add"
-        type="button"
-        data-tool="add"
-        aria-label="Toplama işlemcisi"
-        aria-pressed="false"
-      >+</button>
-
-      <button
-        id="tool-sub-btn"
-        class="tool-btn tool-btn--op tool-btn--sub"
-        type="button"
-        data-tool="sub"
-        aria-label="Çıkarma işlemcisi"
-        aria-pressed="false"
-      >−</button>
-
-      <button
-        id="tool-mul-btn"
-        class="tool-btn tool-btn--op tool-btn--mul"
-        type="button"
-        data-tool="mul"
-        aria-label="Çarpma işlemcisi"
-        aria-pressed="false"
-      >×</button>
-
-      <button
-        id="tool-div-btn"
-        class="tool-btn tool-btn--op tool-btn--div"
-        type="button"
-        data-tool="div"
-        aria-label="Bölme işlemcisi"
-        aria-pressed="false"
-      >÷</button>
+      <button id="tool-add-btn" class="tool-btn tool-btn--op tool-btn--add" type="button" data-tool="add" aria-label="Toplama makinesi" aria-pressed="false">+</button>
+      <button id="tool-mul-btn" class="tool-btn tool-btn--op tool-btn--mul" type="button" data-tool="mul" aria-label="Çarpma makinesi" aria-pressed="false">×</button>
+      <button id="tool-sub-btn" class="tool-btn tool-btn--op tool-btn--sub" type="button" data-tool="sub" aria-label="Çıkarma makinesi" aria-pressed="false">−</button>
+      <button id="tool-div-btn" class="tool-btn tool-btn--op tool-btn--div" type="button" data-tool="div" aria-label="Bölme makinesi" aria-pressed="false">÷</button>
 
       <span class="tool-menu__divider" aria-hidden="true"></span>
 
@@ -531,8 +540,11 @@
       "use strict";
 
       // =====================================================================
-      // Yapılandırma Sabitleri
+      // Yapılandırma Sabitleri — SayıHattı Koyu Endüstriyel Tema
       // =====================================================================
+      const KEY_OFFSET = 100000;
+      const KEY_STRIDE = 200001;
+
       const CONFIG = {
         CELL_SIZE: 48,
         CHUNK_CELLS: 8,
@@ -540,57 +552,65 @@
         MAX_ZOOM: 4.0,
         WHEEL_ZOOM_SENSITIVITY: 0.0015,
         RESET_DURATION_MS: 220,
-        BELT_SPEED: 1.5,            // Hücre / saniye
-        SPAWN_INTERVAL: 0.85,       // Kaynak çıkış aralığı (saniye)
+        BELT_SPEED: 1.6,
+        SPAWN_INTERVAL: 0.9,
         INITIAL_SPAWN_DELAY: 0.15,
-        PROCESS_DURATION: 0.2,      // İşlemci hesaplama süresi (saniye)
-        ERROR_FLASH_DURATION: 0.65, // Geçersiz işlem kırmızı uyarı süresi (saniye)
+        PROCESS_DURATION: 0.28,
+        ERROR_FLASH_DURATION: 0.65,
         DRAG_COMMIT_PX: 8,
         COLORS: {
-          background: "#f2f4f7",
-          minorLine: [215, 222, 232],
-          majorLine: [190, 200, 214],
-          axisLine: [165, 179, 199],
-          originFill: "rgba(37, 99, 235, 0.06)",
-          originBorder: "rgba(37, 99, 235, 0.26)",
-          originDot: "#2563eb",
-          beltBorder: "#8c9cb0",
-          beltTrack: "#d3dce6",
-          beltChevron: "rgba(71, 85, 105, 0.55)",
-          chipFill: "#ffffff",
-          chipShadow: "rgba(15, 23, 42, 0.16)",
-          zeroBorder: "#64748b",
-          zeroText: "#334155",
-          computedBorder: "#334155",
-          computedText: "#0f172a",
-          procFill: "#ffffff",
-          procShadow: "rgba(15, 23, 42, 0.12)",
-          procInputArrow: "#475569",
-          procSlotBg: "#f1f5f9",
-          procErrorFill: "#fee2e2",
-          procErrorBorder: "#e11d48",
-          previewValidBorder: "#16a34a",
-          previewValidFill: "rgba(22, 163, 74, 0.14)",
-          previewInvalidBorder: "#e11d48",
-          previewInvalidFill: "rgba(225, 29, 72, 0.16)",
+          background: "#0b1017",
+          minorLine: [21, 31, 45],
+          majorLine: [31, 46, 66],
+          axisLine: [42, 62, 88],
+          originFill: "rgba(20, 184, 166, 0.08)",
+          originBorder: "rgba(20, 184, 166, 0.35)",
+          originDot: "#14b8a6",
+          // Bant renkleri
+          beltRail: "#33475f",
+          beltRailLower: "#223042",
+          beltTrack: "#182434",
+          beltTrackLower: "#111926",
+          beltChevron: "rgba(45, 212, 191, 0.58)",
+          beltChevronLower: "rgba(45, 212, 191, 0.3)",
+          bridgeDeck: "#1f3045",
+          bridgeBorder: "#14b8a6",
+          bridgeShadow: "rgba(0, 0, 0, 0.6)",
+          splitterDot: "#14b8a6",
+          splitterBg: "#0f1c2b",
+          // Sayı çipleri (yüksek kontrast fildişi)
+          chipFill: "#f8fafc",
+          chipText: "#0f172a",
+          chipShadow: "rgba(0, 0, 0, 0.45)",
+          computedBorder: "#14b8a6",
+          // İşlemciler
+          procFill: "#131e2e",
+          procShadow: "rgba(0, 0, 0, 0.5)",
+          procInputArrow: "#94a3b8",
+          procErrorFill: "#2a1219",
+          procErrorBorder: "#f43f5e",
+          previewValidBorder: "#10b981",
+          previewValidFill: "rgba(16, 185, 129, 0.16)",
+          previewInvalidBorder: "#f43f5e",
+          previewInvalidFill: "rgba(244, 63, 94, 0.18)",
         },
         SOURCE_STYLES: {
-          1: { fill: "#dbeafe", border: "#3b82f6", text: "#1d4ed8", spout: "#60a5fa" },
-          2: { fill: "#d1fae5", border: "#10b981", text: "#047857", spout: "#34d399" },
-          3: { fill: "#fef3c7", border: "#f59e0b", text: "#b45309", spout: "#fbbf24" },
-          4: { fill: "#ffe4e6", border: "#f43f5e", text: "#be123c", spout: "#fb7185" },
+          1: { fill: "#0f2537", border: "#38bdf8", text: "#7dd3fc", spout: "#38bdf8" },
+          2: { fill: "#0d2b25", border: "#10b981", text: "#6ee7b7", spout: "#10b981" },
+          3: { fill: "#2e220c", border: "#f59e0b", text: "#fcd34d", spout: "#f59e0b" },
+          4: { fill: "#30131e", border: "#f43f5e", text: "#fda4af", spout: "#f43f5e" },
         },
         OP_STYLES: {
-          add: { symbol: "+", accent: "#2563eb", soft: "#eff6ff", ordered: false },
-          sub: { symbol: "−", accent: "#d97706", soft: "#fffbeb", ordered: true },
-          mul: { symbol: "×", accent: "#059669", soft: "#ecfdf5", ordered: false },
-          div: { symbol: "÷", accent: "#0891b2", soft: "#ecfeff", ordered: true },
+          add: { symbol: "+", accent: "#38bdf8", soft: "rgba(56, 189, 248, 0.1)", ordered: false, darkText: "#082032" },
+          mul: { symbol: "×", accent: "#10b981", soft: "rgba(16, 185, 129, 0.1)", ordered: false, darkText: "#052e22" },
+          sub: { symbol: "−", accent: "#f59e0b", soft: "rgba(245, 158, 11, 0.1)", ordered: true, darkText: "#291803" },
+          div: { symbol: "÷", accent: "#06b6d4", soft: "rgba(6, 182, 212, 0.1)", ordered: true, darkText: "#06252c" },
         },
       };
 
       const PROCESSOR_TOOLS = new Set(["add", "sub", "mul", "div"]);
 
-      // Yön sabitleri: 0 = Yukarı, 1 = Sağ, 2 = Aşağı, 3 = Sol
+      // Yönler: 0 = Yukarı, 1 = Sağ, 2 = Aşağı, 3 = Sol
       const DIRS = [
         { dx: 0, dy: -1, ex: 0.5, ey: 0.0, arrow: "↑" },
         { dx: 1, dy: 0, ex: 1.0, ey: 0.5, arrow: "→" },
@@ -607,6 +627,7 @@
       const hudXEl = document.getElementById("hud-x");
       const hudYEl = document.getElementById("hud-y");
       const hudZoomEl = document.getElementById("hud-zoom");
+      const hudHintEl = document.getElementById("hud-hint");
       const resetBtn = document.getElementById("reset-view-btn");
       const rotateBar = document.getElementById("rotate-bar");
       const rotateBtn = document.getElementById("rotate-btn");
@@ -615,14 +636,49 @@
       const toolButtons = {
         belt: document.getElementById("tool-belt-btn"),
         add: document.getElementById("tool-add-btn"),
-        sub: document.getElementById("tool-sub-btn"),
         mul: document.getElementById("tool-mul-btn"),
+        sub: document.getElementById("tool-sub-btn"),
         div: document.getElementById("tool-div-btn"),
         eraser: document.getElementById("tool-eraser-btn"),
       };
 
       // =====================================================================
-      // Kamera ve Koordinat Dönüşüm Sistemi
+      // Sayısal Hücre Anahtarı (Zero-allocation Map erişimi)
+      // =====================================================================
+      function cellKey(gx, gy) {
+        return (gx + KEY_OFFSET) * KEY_STRIDE + (gy + KEY_OFFSET);
+      }
+
+      function parseCellKey(k) {
+        const q = Math.floor(k / KEY_STRIDE);
+        const r = k - q * KEY_STRIDE;
+        return { x: q - KEY_OFFSET, y: r - KEY_OFFSET };
+      }
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function isHorizontalDir(dir) {
+        return dir === 1 || dir === 3;
+      }
+
+      function axisOfDir(dir) {
+        return isHorizontalDir(dir) ? "H" : "V";
+      }
+
+      function directionBetween(ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        if (dx === 0 && dy === -1) return 0;
+        if (dx === 1 && dy === 0) return 1;
+        if (dx === 0 && dy === 1) return 2;
+        if (dx === -1 && dy === 0) return 3;
+        return -1;
+      }
+
+      // =====================================================================
+      // Kamera ve Koordinat Dönüşümleri
       // =====================================================================
       const viewport = {
         width: window.innerWidth,
@@ -630,19 +686,7 @@
         dpr: Math.min(window.devicePixelRatio || 1, 3),
       };
 
-      const camera = {
-        x: 0,
-        y: 0,
-        zoom: 1,
-      };
-
-      function clamp(value, min, max) {
-        return Math.min(max, Math.max(min, value));
-      }
-
-      function cellKey(gx, gy) {
-        return `${gx},${gy}`;
-      }
+      const camera = { x: 0, y: 0, zoom: 1 };
 
       function screenToWorld(sx, sy) {
         const scale = CONFIG.CELL_SIZE * camera.zoom;
@@ -662,20 +706,30 @@
 
       function screenToCell(sx, sy) {
         const w = screenToWorld(sx, sy);
-        return {
-          x: Math.floor(w.x),
-          y: Math.floor(w.y),
-        };
+        return { x: Math.floor(w.x), y: Math.floor(w.y) };
+      }
+
+      // Kısa bildirim balonu
+      let hintTimer = null;
+      function showHint(text, durationMs = 1800) {
+        if (!hudHintEl) return;
+        hudHintEl.textContent = text;
+        hudHintEl.classList.add("is-visible");
+        if (hintTimer !== null) clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => {
+          hudHintEl.classList.remove("is-visible");
+          hintTimer = null;
+        }, durationMs);
       }
 
       // =====================================================================
-      // Harita Kaynakları (1–4 arası sayı veren kalıcı hücreler)
+      // Harita Kaynakları (Aşama 1: mevcut 1–4 kaynakları korunur)
       // =====================================================================
       const STARTER_SOURCES = new Map([
-        [cellKey(-2, -3), 1],
-        [cellKey(2, -3), 2],
-        [cellKey(-2, 3), 3],
-        [cellKey(2, 3), 4],
+        [cellKey(-2, -3), { x: -2, y: -3, value: 1 }],
+        [cellKey(2, -3), { x: 2, y: -3, value: 2 }],
+        [cellKey(-2, 3), { x: -2, y: 3, value: 3 }],
+        [cellKey(2, 3), { x: 2, y: 3, value: 4 }],
       ]);
 
       function isInStarterZone(gx, gy) {
@@ -691,7 +745,7 @@
       const chunkSourceCache = new Map();
 
       function getChunkSources(cx, cy) {
-        const key = `${cx},${cy}`;
+        const key = cellKey(cx, cy);
         let list = chunkSourceCache.get(key);
         if (list) return list;
 
@@ -707,12 +761,9 @@
           const gx = baseX + lx;
           const gy = baseY + ly;
           const k = cellKey(gx, gy);
-
           if (used.has(k) || isInStarterZone(gx, gy)) continue;
           used.add(k);
-
-          const value = 1 + (hashChunk(cx, cy, 12 + i * 3) % 4);
-          list.push({ x: gx, y: gy, value });
+          list.push({ x: gx, y: gy, value: 1 + (hashChunk(cx, cy, 12 + i * 3) % 4) });
         }
 
         chunkSourceCache.set(key, list);
@@ -720,29 +771,25 @@
       }
 
       function getSourceAt(gx, gy) {
-        const key = cellKey(gx, gy);
-        const starter = STARTER_SOURCES.get(key);
-        if (starter !== undefined) return starter;
+        const starter = STARTER_SOURCES.get(cellKey(gx, gy));
+        if (starter) return starter.value;
         if (isInStarterZone(gx, gy)) return 0;
-
         const cx = Math.floor(gx / CONFIG.CHUNK_CELLS);
         const cy = Math.floor(gy / CONFIG.CHUNK_CELLS);
         const sources = getChunkSources(cx, cy);
         for (let i = 0; i < sources.length; i++) {
-          if (sources[i].x === gx && sources[i].y === gy) {
-            return sources[i].value;
-          }
+          if (sources[i].x === gx && sources[i].y === gy) return sources[i].value;
         }
         return 0;
       }
 
       // =====================================================================
-      // İşlemciler (+, −, ×, ÷ — 2×1 hücre, 2 giriş A/B, 1 çıkış A önünden)
+      // İşlemciler (2×1, A/B giriş, 1 çıkış — Aşama 1 uyumluluğu)
       // =====================================================================
-      const processors = new Map();     // id -> processor
-      const processorCells = new Map(); // "x,y" -> { proc, slot: "A" | "B" }
+      const processors = new Map();
+      const processorCells = new Map();
       let nextProcessorId = 1;
-      let placementDir = 0;             // Varsayılan çıkış yönü: Yukarı (0)
+      let placementDir = 0;
 
       function getProcessorFootprint(ax, ay, dir) {
         const sideDir = (dir + 1) % 4;
@@ -765,14 +812,11 @@
 
       function canPlaceProcessor(ax, ay, dir) {
         const { bx, by } = getProcessorFootprint(ax, ay, dir);
-        const cells = [
-          [ax, ay],
-          [bx, by],
-        ];
-        for (let i = 0; i < cells.length; i++) {
-          const [cx, cy] = cells[i];
+        const coords = [[ax, ay], [bx, by]];
+        for (let i = 0; i < coords.length; i++) {
+          const [cx, cy] = coords[i];
           const k = cellKey(cx, cy);
-          if (getSourceAt(cx, cy) > 0 || processorCells.has(k) || belts.has(k)) {
+          if (getSourceAt(cx, cy) > 0 || processorCells.has(k) || beltCells.has(k)) {
             return false;
           }
         }
@@ -798,7 +842,6 @@
           processTimer: 0,
           errorFlash: 0,
         };
-
         processors.set(proc.id, proc);
         processorCells.set(cellKey(ax, ay), { proc, slot: "A" });
         processorCells.set(cellKey(bx, by), { proc, slot: "B" });
@@ -810,31 +853,18 @@
         if (!proc) return false;
         processorCells.delete(cellKey(proc.x, proc.y));
         processorCells.delete(cellKey(proc.bx, proc.by));
-        const deleted = processors.delete(proc.id);
-        if (deleted) {
-          requestRender();
-        }
-        return deleted;
+        const ok = processors.delete(proc.id);
+        if (ok) requestRender();
+        return ok;
       }
 
-      /**
-       * İşlemci matematiği:
-       * - Negatif sonuç (A - B < 0): geçersiz -> çıktı üretilmez
-       * - Sıfır sonucu (ör. 2 - 2 = 0, 0 * x = 0, 0 / x = 0): geçerli 0 üretilir
-       * - Sıfıra bölme (B = 0): geçersiz -> çıktı üretilmez
-       * - Tam bölünmeyen bölme (A % B !== 0): geçersiz -> çıktı üretilmez
-       */
       function computeProcessorOp(op, a, b) {
-        if (op === "add") {
-          return { ok: true, value: Math.min(a + b, Number.MAX_SAFE_INTEGER) };
-        }
+        if (op === "add") return { ok: true, value: Math.min(a + b, Number.MAX_SAFE_INTEGER) };
         if (op === "sub") {
           if (a < b) return { ok: false };
           return { ok: true, value: a - b };
         }
-        if (op === "mul") {
-          return { ok: true, value: Math.min(a * b, Number.MAX_SAFE_INTEGER) };
-        }
+        if (op === "mul") return { ok: true, value: Math.min(a * b, Number.MAX_SAFE_INTEGER) };
         if (op === "div") {
           if (b === 0 || a % b !== 0) return { ok: false };
           return { ok: true, value: a / b };
@@ -843,240 +873,588 @@
       }
 
       // =====================================================================
-      // Bant ve Sayı Simülasyonu
+      // Çift Katmanlı Bant Hücre Modeli (Köprü + Sıralı Birleştirme + Dağıtım)
       // =====================================================================
-      const belts = new Map();
+      // beltCells: Map<numericKey, { x, y, tracks: [track0] | [track0, track1] }>
+      const beltCells = new Map();
+      const allTracks = []; // Simülasyonda hızlı düz dizi
       let beltAnimTime = 0;
       let lastBeltDir = 1;
 
+      function createTrack(gx, gy, dir) {
+        return {
+          x: gx,
+          y: gy,
+          key: cellKey(gx, gy),
+          dir,
+          fromDir: OPPOSITE_DIR[dir],
+          item: null,
+          moved: false,
+          mergeCursor: 0,
+          reservedFrom: -1,
+          splitCursor: 0,
+          spawnCooldown: CONFIG.INITIAL_SPAWN_DELAY,
+          isUpperBridge: false,
+        };
+      }
+
+      function rebuildTrackList() {
+        allTracks.length = 0;
+        for (const cell of beltCells.values()) {
+          for (let i = 0; i < cell.tracks.length; i++) {
+            const t = cell.tracks[i];
+            t.isUpperBridge = i === 1;
+            allTracks.push(t);
+          }
+        }
+      }
+
+      function getBeltCell(gx, gy) {
+        return beltCells.get(cellKey(gx, gy)) || null;
+      }
+
+      function getBeltTrackCount() {
+        return allTracks.length;
+      }
+
+      function getBridgeCount() {
+        let count = 0;
+        for (const cell of beltCells.values()) {
+          if (cell.tracks.length === 2) count++;
+        }
+        return count;
+      }
+
+      function isBridgeCell(cell) {
+        return cell !== null && cell.tracks.length === 2;
+      }
+
+      /** Dışarıdan bakıldığında eski API uyumluluğu: tek hat varsa o, köprüde üst hat döner */
       function getBeltAt(gx, gy) {
-        return belts.get(cellKey(gx, gy)) || null;
+        const cell = getBeltCell(gx, gy);
+        if (!cell) return null;
+        return cell.tracks[cell.tracks.length - 1];
       }
 
-      function directionBetween(ax, ay, bx, by) {
-        const dx = bx - ax;
-        const dy = by - ay;
-        if (dx === 0 && dy === -1) return 0;
-        if (dx === 1 && dy === 0) return 1;
-        if (dx === 0 && dy === 1) return 2;
-        if (dx === -1 && dy === 0) return 3;
-        return -1;
+      /** Belirli bir eksende (H/V) veya yönde çıktı kabul edebilecek hedef track'i bulur */
+      function getReceivingTrack(gx, gy, incomingFlowDir) {
+        const cell = getBeltCell(gx, gy);
+        if (!cell) return null;
+        if (cell.tracks.length === 2) {
+          // Köprüde yalnızca gelen akış yönüyle aynı doğrultudaki düz hat kabul edilir
+          for (let i = 0; i < 2; i++) {
+            if (cell.tracks[i].dir === incomingFlowDir) return cell.tracks[i];
+          }
+          return null;
+        }
+        const t = cell.tracks[0];
+        if (t.dir === OPPOSITE_DIR[incomingFlowDir]) return null;
+        return t;
       }
 
-      function getIncomingBeltDirs(belt) {
+      /** Bu track'in belirli bir yöne (d) akış çıkarıp çıkaramayacağını kontrol eder */
+      function trackOutputsToward(track, outDir) {
+        if (track.dir === outDir) return true;
+        const cell = getBeltCell(track.x, track.y);
+        if (isBridgeCell(cell)) return false;
+
+        // Yan çıkış (splitter): karşı tarafta BİZDEN DIŞARI doğru yönelmiş tekil bant varsa geçerli
+        const backDir = OPPOSITE_DIR[track.dir];
+        if (outDir === backDir) return false;
+
+        const nx = track.x + DIRS[outDir].dx;
+        const ny = track.y + DIRS[outDir].dy;
+        const nbCell = getBeltCell(nx, ny);
+        if (!nbCell || nbCell.tracks.length !== 1) return false;
+        return nbCell.tracks[0].dir === outDir;
+      }
+
+      /** Bu track'e (d yönündeki komşudan) besleme yapan kaynak bant yönlerini listeler */
+      function getIncomingBeltDirs(track) {
+        const cell = getBeltCell(track.x, track.y);
+        if (isBridgeCell(cell)) {
+          // Köprüde yalnızca tam arkadan gelen düz hat bağlanabilir
+          const backDir = OPPOSITE_DIR[track.dir];
+          const nbCell = getBeltCell(track.x + DIRS[backDir].dx, track.y + DIRS[backDir].dy);
+          if (!nbCell) return [];
+          for (let i = 0; i < nbCell.tracks.length; i++) {
+            if (nbCell.tracks[i].dir === track.dir) return [backDir];
+          }
+          return [];
+        }
+
         const incoming = [];
         for (let d = 0; d < 4; d++) {
-          if (d === belt.dir) continue;
-          const nb = getBeltAt(belt.x + DIRS[d].dx, belt.y + DIRS[d].dy);
-          if (nb && nb.dir === OPPOSITE_DIR[d]) {
-            incoming.push(d);
+          if (d === track.dir) continue;
+          const nbCell = getBeltCell(track.x + DIRS[d].dx, track.y + DIRS[d].dy);
+          if (!nbCell) continue;
+          const flowIntoMe = OPPOSITE_DIR[d];
+          let matches = false;
+          for (let i = 0; i < nbCell.tracks.length; i++) {
+            const nt = nbCell.tracks[i];
+            if (nt.dir === flowIntoMe) {
+              matches = true;
+              break;
+            }
           }
+          if (matches) incoming.push(d);
         }
         return incoming;
       }
 
-      /** Bu banta doğrudan besleme yapan bitişik işlemci çıkış yönünü (0..3) veya -1 döner */
-      function getIncomingProcessorDir(belt) {
-        const backDir = OPPOSITE_DIR[belt.dir];
+      /** Bu track'in ön veya yan çıkışlarından geçerli hedefleri döner */
+      function getTrackOutputs(track) {
+        const cell = getBeltCell(track.x, track.y);
+        const outputs = [];
+
+        if (isBridgeCell(cell)) {
+          const d = track.dir;
+          const tx = track.x + DIRS[d].dx;
+          const ty = track.y + DIRS[d].dy;
+          const procCell = getProcessorCellAt(tx, ty);
+          if (procCell && procCell.proc.dir === d) {
+            outputs.push({ dir: d, type: "proc", procCell });
+          } else {
+            const recv = getReceivingTrack(tx, ty, d);
+            if (recv) outputs.push({ dir: d, type: "belt", track: recv });
+          }
+          return outputs;
+        }
+
+        // Önce ileri yön, sonra sağ ve sol dallar (bize besleme yapan yön hariç!)
+        const order = [track.dir, (track.dir + 1) % 4, (track.dir + 3) % 4];
+        const incoming = getIncomingBeltDirs(track);
+
+        for (let i = 0; i < order.length; i++) {
+          const d = order[i];
+          const isSide = d !== track.dir;
+          if (isSide && incoming.includes(d)) continue;
+
+          const tx = track.x + DIRS[d].dx;
+          const ty = track.y + DIRS[d].dy;
+
+          if (!isSide) {
+            const procCell = getProcessorCellAt(tx, ty);
+            if (procCell && procCell.proc.dir === d) {
+              outputs.push({ dir: d, type: "proc", procCell });
+              continue;
+            }
+            const recv = getReceivingTrack(tx, ty, d);
+            if (recv) outputs.push({ dir: d, type: "belt", track: recv });
+          } else {
+            // Yandan çıkış: yalnızca bizden dışarı yönelen tekil bant (veya işlemci girişi yok)
+            const nbCell = getBeltCell(tx, ty);
+            if (nbCell && nbCell.tracks.length === 1 && nbCell.tracks[0].dir === d) {
+              outputs.push({ dir: d, type: "belt", track: nbCell.tracks[0] });
+            }
+          }
+        }
+        return outputs;
+      }
+
+      function getIncomingProcessorDir(track) {
+        const cell = getBeltCell(track.x, track.y);
+        if (isBridgeCell(cell)) {
+          const backDir = OPPOSITE_DIR[track.dir];
+          const pCell = getProcessorCellAt(track.x + DIRS[backDir].dx, track.y + DIRS[backDir].dy);
+          if (pCell && pCell.slot === "A" && pCell.proc.dir === track.dir) return backDir;
+          return -1;
+        }
+
+        const backDir = OPPOSITE_DIR[track.dir];
         const checkOrder = [backDir, (backDir + 1) % 4, (backDir + 3) % 4];
         for (let i = 0; i < checkOrder.length; i++) {
           const d = checkOrder[i];
-          if (d === belt.dir) continue;
-          const cell = getProcessorCellAt(belt.x + DIRS[d].dx, belt.y + DIRS[d].dy);
-          if (cell && cell.slot === "A" && cell.proc.dir === OPPOSITE_DIR[d]) {
-            return d;
-          }
+          if (d === track.dir) continue;
+          const pCell = getProcessorCellAt(track.x + DIRS[d].dx, track.y + DIRS[d].dy);
+          if (pCell && pCell.slot === "A" && pCell.proc.dir === OPPOSITE_DIR[d]) return d;
         }
         return -1;
       }
 
-      function getAdjacentFeedingSource(belt) {
-        if (getIncomingBeltDirs(belt).length > 0) return null;
-        if (getIncomingProcessorDir(belt) !== -1) return null;
+      function getAdjacentFeedingSource(track) {
+        if (getIncomingBeltDirs(track).length > 0) return null;
+        if (getIncomingProcessorDir(track) !== -1) return null;
 
-        const backDir = OPPOSITE_DIR[belt.dir];
+        const cell = getBeltCell(track.x, track.y);
+        if (isBridgeCell(cell)) {
+          const backDir = OPPOSITE_DIR[track.dir];
+          const val = getSourceAt(track.x + DIRS[backDir].dx, track.y + DIRS[backDir].dy);
+          return val > 0 ? { value: val, fromDir: backDir } : null;
+        }
+
+        const backDir = OPPOSITE_DIR[track.dir];
         const checkOrder = [backDir, (backDir + 1) % 4, (backDir + 3) % 4];
-
         for (let i = 0; i < checkOrder.length; i++) {
           const d = checkOrder[i];
-          if (d === belt.dir) continue;
-          const val = getSourceAt(belt.x + DIRS[d].dx, belt.y + DIRS[d].dy);
-          if (val > 0) {
-            return { value: val, fromDir: d };
-          }
+          if (d === track.dir) continue;
+          const val = getSourceAt(track.x + DIRS[d].dx, track.y + DIRS[d].dy);
+          if (val > 0) return { value: val, fromDir: d };
         }
         return null;
       }
 
-      function getVisualFromDir(belt) {
-        const backDir = OPPOSITE_DIR[belt.dir];
-        const incoming = getIncomingBeltDirs(belt);
-
-        if (incoming.length === 1) {
-          return incoming[0];
+      function isStraightTrack(track) {
+        const cell = getBeltCell(track.x, track.y);
+        if (isBridgeCell(cell)) return true;
+        const incoming = getIncomingBeltDirs(track);
+        const backDir = OPPOSITE_DIR[track.dir];
+        for (let i = 0; i < incoming.length; i++) {
+          if (incoming[i] !== backDir) return false;
         }
+        return true;
+      }
+
+      function getVisualFromDir(track) {
+        const cell = getBeltCell(track.x, track.y);
+        if (isBridgeCell(cell)) return OPPOSITE_DIR[track.dir];
+
+        const backDir = OPPOSITE_DIR[track.dir];
+        const incoming = getIncomingBeltDirs(track);
+        if (incoming.length === 1) return incoming[0];
         if (incoming.length > 1) {
           return incoming.includes(backDir) ? backDir : incoming[0];
         }
-
-        const procDir = getIncomingProcessorDir(belt);
-        if (procDir !== -1) {
-          return procDir;
-        }
-
-        const source = getAdjacentFeedingSource(belt);
-        if (source) {
-          return source.fromDir;
-        }
+        const procDir = getIncomingProcessorDir(track);
+        if (procDir !== -1) return procDir;
+        const source = getAdjacentFeedingSource(track);
+        if (source) return source.fromDir;
         return backDir;
       }
 
-      function placeBelt(gx, gy, dir) {
+      /** Hücreye tek bant yerleştirir veya yönünü günceller (köprü yoksa) */
+      function placeBelt(gx, gy, dir, options = null) {
         if (getSourceAt(gx, gy) > 0 || getProcessorCellAt(gx, gy) !== null) return null;
-        const key = cellKey(gx, gy);
-        const existing = belts.get(key);
+        const k = cellKey(gx, gy);
+        let cell = beltCells.get(k);
         lastBeltDir = dir;
 
-        if (existing) {
-          existing.dir = dir;
-          if (existing.item && existing.item.fromDir === dir) {
-            existing.item.fromDir = OPPOSITE_DIR[dir];
-          }
+        if (!cell) {
+          const track = createTrack(gx, gy, dir);
+          cell = { x: gx, y: gy, tracks: [track] };
+          beltCells.set(k, cell);
+          rebuildTrackList();
           requestRender();
+          return track;
+        }
+
+        if (options && options.addBridge && cell.tracks.length === 1) {
+          const existing = cell.tracks[0];
+          if (axisOfDir(existing.dir) !== axisOfDir(dir)) {
+            const bridgeTrack = createTrack(gx, gy, dir);
+            cell.tracks.push(bridgeTrack);
+            rebuildTrackList();
+            showHint("Köprü oluşturuldu — iki hat bağımsız çalışır");
+            requestRender();
+            return bridgeTrack;
+          }
+        }
+
+        // Köprüde aynı eksendeki hattı yönlendir
+        if (cell.tracks.length === 2) {
+          for (let i = 0; i < 2; i++) {
+            if (axisOfDir(cell.tracks[i].dir) === axisOfDir(dir)) {
+              cell.tracks[i].dir = dir;
+              cell.tracks[i].fromDir = OPPOSITE_DIR[dir];
+              requestRender();
+              return cell.tracks[i];
+            }
+          }
+          return null;
+        }
+
+        const existing = cell.tracks[0];
+        if (options && options.preserveIfPerpendicular && axisOfDir(existing.dir) !== axisOfDir(dir)) {
           return existing;
         }
 
-        const created = {
-          x: gx,
-          y: gy,
-          dir,
-          item: null,
-          spawnCooldown: CONFIG.INITIAL_SPAWN_DELAY,
-          moved: false,
-        };
-        belts.set(key, created);
+        existing.dir = dir;
+        existing.fromDir = OPPOSITE_DIR[dir];
+        if (existing.item && existing.item.fromDir === dir) {
+          existing.item.fromDir = OPPOSITE_DIR[dir];
+        }
         requestRender();
-        return created;
+        return existing;
       }
 
-      /** Hücredeki bandı veya işlemciyi (2×1 tamamını) siler; kaynakları korur */
-      function eraseAt(gx, gy) {
-        const key = cellKey(gx, gy);
-        if (belts.delete(key)) {
+      function canBeBridgeBase(cell, crossingDir) {
+        if (!cell || cell.tracks.length !== 1) return false;
+        const base = cell.tracks[0];
+        const backDir = OPPOSITE_DIR[base.dir];
+        const crossingFromDir = OPPOSITE_DIR[crossingDir];
+        const incoming = getIncomingBeltDirs(base);
+        // Arkadan düz giriş ve tam şu an köprüyle üzerinden geçtiğimiz yön dışındaki yan girişler köprüyü engeller
+        for (let i = 0; i < incoming.length; i++) {
+          if (incoming[i] !== backDir && incoming[i] !== crossingFromDir) return false;
+        }
+        return true;
+      }
+
+      /** İki dik düz hattı tek hücrede otomatik KÖPRÜ'ye çevirir */
+      function ensureBridge(gx, gy, crossingDir) {
+        const cell = getBeltCell(gx, gy);
+        if (!cell || cell.tracks.length !== 1) return false;
+        const base = cell.tracks[0];
+        if (axisOfDir(base.dir) === axisOfDir(crossingDir)) return false;
+        if (!canBeBridgeBase(cell, crossingDir)) return false;
+
+        const bridgeTrack = createTrack(gx, gy, crossingDir);
+        cell.tracks.push(bridgeTrack);
+        rebuildTrackList();
+        showHint("Köprü oluşturuldu — sayılar karışmaz");
+        requestRender();
+        return true;
+      }
+
+      /** Hücredeki bandı, köprüde yalnızca istenen hattı veya 2×1 işlemciyi siler */
+      function eraseAt(gx, gy, dragAxis = null) {
+        const k = cellKey(gx, gy);
+        const cell = beltCells.get(k);
+        if (cell) {
+          if (cell.tracks.length === 2) {
+            if (dragAxis === "H" || dragAxis === "V") {
+              const idx = cell.tracks.findIndex((t) => axisOfDir(t.dir) === dragAxis);
+              if (idx !== -1) {
+                cell.tracks.splice(idx, 1);
+                rebuildTrackList();
+                requestRender();
+                return true;
+              }
+            }
+            // Tek dokunuşta üstteki hattı sil, alttaki hat kalsın
+            cell.tracks.pop();
+            rebuildTrackList();
+            requestRender();
+            return true;
+          }
+          beltCells.delete(k);
+          rebuildTrackList();
           requestRender();
           return true;
         }
         const proc = getProcessorAt(gx, gy);
-        if (proc) {
-          return removeProcessor(proc);
-        }
+        if (proc) return removeProcessor(proc);
         return false;
       }
 
       function placeSmartSingleBelt(gx, gy) {
         if (getSourceAt(gx, gy) > 0 || getProcessorCellAt(gx, gy) !== null) return null;
-        if (getBeltAt(gx, gy)) return getBeltAt(gx, gy);
+        const existingCell = getBeltCell(gx, gy);
+        if (existingCell) return existingCell.tracks[existingCell.tracks.length - 1];
 
-        // 1. Önünde çıkış yapan bir işlemci varsa çıkış yönünde devam et
         for (let d = 0; d < 4; d++) {
           const pCell = getProcessorCellAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
           if (pCell && pCell.slot === "A" && pCell.proc.dir === OPPOSITE_DIR[d]) {
             return placeBelt(gx, gy, pCell.proc.dir);
           }
         }
-
-        // 2. Doğrudan bir işlemci girişine bakıyorsa işlemciye doğru yönel
         for (let d = 0; d < 4; d++) {
           const pCell = getProcessorCellAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
-          if (pCell && pCell.proc.dir === d) {
-            return placeBelt(gx, gy, d);
-          }
+          if (pCell && pCell.proc.dir === d) return placeBelt(gx, gy, d);
         }
-
-        // 3. Komşu kaynak varsa kaynaktan dışarı yönel
         for (let d = 0; d < 4; d++) {
           if (getSourceAt(gx + DIRS[d].dx, gy + DIRS[d].dy) > 0) {
             return placeBelt(gx, gy, OPPOSITE_DIR[d]);
           }
         }
-
-        // 4. Bu hücreye bakan komşu bant varsa aynı yönde devam et
         for (let d = 0; d < 4; d++) {
-          const nb = getBeltAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
-          if (nb && nb.dir === OPPOSITE_DIR[d]) {
-            return placeBelt(gx, gy, nb.dir);
+          const nb = getBeltCell(gx + DIRS[d].dx, gy + DIRS[d].dy);
+          if (nb && nb.tracks.some((t) => t.dir === OPPOSITE_DIR[d])) {
+            return placeBelt(gx, gy, OPPOSITE_DIR[d]);
           }
         }
-
         return placeBelt(gx, gy, lastBeltDir);
       }
 
-      function stepBeltDrag(prevX, prevY, currX, currY) {
+      /** Sürükleme adımı: otomatik köşe, otomatik köprü (dik kesişimde), yandan birleştirme ve eşit dağıtım dalı */
+      function stepBeltDrag(prevX, prevY, currX, currY, dragCtx) {
         const stepDir = directionBetween(prevX, prevY, currX, currY);
         if (stepDir === -1) return;
 
-        const prevBlocked = getSourceAt(prevX, prevY) > 0 || getProcessorCellAt(prevX, prevY) !== null;
+        const prevSource = getSourceAt(prevX, prevY) > 0;
+        const prevProc = getProcessorCellAt(prevX, prevY);
         const currSource = getSourceAt(currX, currY) > 0;
-        const currProcCell = getProcessorCellAt(currX, currY);
+        const currProc = getProcessorCellAt(currX, currY);
 
-        if (currSource) return;
-
-        // Sürükleme bir işlemcinin giriş yönüne doğru girdiyse önceki bandı girişe yönlendir
-        if (currProcCell) {
-          if (!prevBlocked && currProcCell.proc.dir === stepDir) {
-            placeBelt(prevX, prevY, stepDir);
-          }
+        if (currSource) {
+          dragCtx.lastStepDir = stepDir;
           return;
         }
 
-        if (!prevBlocked) {
+        // 1. Önceki hücrede dik bir düz bant vardı ve şimdi aynı yönde düz karşıya geçiyoruz -> KÖPRÜ!
+        const prevCell = getBeltCell(prevX, prevY);
+        if (
+          prevCell &&
+          prevCell.tracks.length === 1 &&
+          axisOfDir(prevCell.tracks[0].dir) !== axisOfDir(stepDir) &&
+          dragCtx.lastStepDir === stepDir
+        ) {
+          ensureBridge(prevX, prevY, stepDir);
+        } else if (
+          prevCell &&
+          prevCell.tracks.length === 1 &&
+          axisOfDir(prevCell.tracks[0].dir) !== axisOfDir(stepDir) &&
+          dragCtx.lastStepDir === -1
+        ) {
+          // Köprü üzerinde doğrudan sürüklemeye başlandıysa ve arkasında aynı yönde besleme varsa köprü kur
+          const backDir = OPPOSITE_DIR[stepDir];
+          const backCell = getBeltCell(prevX + DIRS[backDir].dx, prevY + DIRS[backDir].dy);
+          const backFeeds = backCell && backCell.tracks.some((t) => t.dir === stepDir);
+          if (backFeeds) {
+            ensureBridge(prevX, prevY, stepDir);
+          } else {
+            // Mevcut bandın önünde zaten devam eden bir hat varsa onu bozmadan yan dal (splitter) başlat!
+            const baseTrack = prevCell.tracks[0];
+            const frontCell = getBeltCell(prevX + DIRS[baseTrack.dir].dx, prevY + DIRS[baseTrack.dir].dy);
+            const hasForward =
+              (frontCell && frontCell.tracks.some((t) => t.dir !== OPPOSITE_DIR[baseTrack.dir])) ||
+              Boolean(getProcessorCellAt(prevX + DIRS[baseTrack.dir].dx, prevY + DIRS[baseTrack.dir].dy));
+            if (!hasForward && !currProc) {
+              placeBelt(prevX, prevY, stepDir);
+            }
+          }
+        } else if (!prevSource && !prevProc) {
+          // Normal önceki hücreyi adım yönüne çevir (köprüde aynı ekseni günceller)
           placeBelt(prevX, prevY, stepDir);
         }
 
-        const existingCurr = getBeltAt(currX, currY);
-        if (!existingCurr) {
+        // 2. Hedef hücre işlemci ise ve giriş yönü uyuyorsa bağla ve dur
+        if (currProc) {
+          if (!prevSource && !prevProc && currProc.proc.dir === stepDir) {
+            placeBelt(prevX, prevY, stepDir);
+          }
+          dragCtx.lastStepDir = stepDir;
+          return;
+        }
+
+        // 3. Hedef hücrede dik bir düz bant varsa ŞİMDİ ezme! (Burada durulursa yandan birleştirme, devam edilirse köprü olur)
+        const currCell = getBeltCell(currX, currY);
+        if (!currCell) {
           placeBelt(currX, currY, stepDir);
-        } else if (existingCurr.dir === OPPOSITE_DIR[stepDir]) {
-          placeBelt(currX, currY, stepDir);
+        } else if (currCell.tracks.length === 1) {
+          const existing = currCell.tracks[0];
+          if (existing.dir === OPPOSITE_DIR[stepDir]) {
+            placeBelt(currX, currY, stepDir);
+          } else {
+            lastBeltDir = stepDir;
+          }
         } else {
           lastBeltDir = stepDir;
         }
+
+        dragCtx.lastStepDir = stepDir;
       }
 
       function walkCells(fromX, fromY, toX, toY, onStep) {
         let cx = fromX;
         let cy = fromY;
-
         while (cx !== toX || cy !== toY) {
           const dx = toX - cx;
           const dy = toY - cy;
           let nx = cx;
           let ny = cy;
-
-          if (Math.abs(dx) >= Math.abs(dy)) {
-            nx += dx > 0 ? 1 : -1;
-          } else {
-            ny += dy > 0 ? 1 : -1;
-          }
-
+          if (Math.abs(dx) >= Math.abs(dy)) nx += dx > 0 ? 1 : -1;
+          else ny += dy > 0 ? 1 : -1;
           onStep(cx, cy, nx, ny);
           cx = nx;
           cy = ny;
         }
       }
 
+      // =====================================================================
+      // Simülasyon Döngüsü (Zero-allocation Set yeniden kullanımı)
+      // =====================================================================
+      const visitingTracks = new Set();
+
+      /** Yandan birleştirme (round-robin): hedef track boşken sıradaki hazır girişe kilit verir */
+      function updateMergeReservations() {
+        for (let i = 0; i < allTracks.length; i++) {
+          const t = allTracks[i];
+          if (t.item !== null) {
+            t.reservedFrom = -1;
+            continue;
+          }
+          const cell = getBeltCell(t.x, t.y);
+          if (isBridgeCell(cell)) {
+            t.reservedFrom = OPPOSITE_DIR[t.dir];
+            continue;
+          }
+
+          const incoming = getIncomingBeltDirs(t);
+          if (incoming.length <= 1) {
+            t.reservedFrom = incoming.length === 1 ? incoming[0] : -1;
+            continue;
+          }
+
+          // Mevcut kilit hâlâ hazırsa koru
+          if (t.reservedFrom !== -1 && incoming.includes(t.reservedFrom)) {
+            const nbCell = getBeltCell(t.x + DIRS[t.reservedFrom].dx, t.y + DIRS[t.reservedFrom].dy);
+            const flowDir = OPPOSITE_DIR[t.reservedFrom];
+            const srcTrack = nbCell ? nbCell.tracks.find((nt) => nt.dir === flowDir) : null;
+            if (srcTrack && srcTrack.item && srcTrack.item.progress >= 0.45) {
+              continue;
+            }
+          }
+
+          // Sıradaki hazır girişi mergeCursor'dan başlayarak seç
+          let chosen = -1;
+          for (let offset = 0; offset < 4; offset++) {
+            const d = (t.mergeCursor + offset) % 4;
+            if (!incoming.includes(d)) continue;
+            const nbCell = getBeltCell(t.x + DIRS[d].dx, t.y + DIRS[d].dy);
+            const flowDir = OPPOSITE_DIR[d];
+            const srcTrack = nbCell ? nbCell.tracks.find((nt) => nt.dir === flowDir) : null;
+            if (srcTrack && srcTrack.item && srcTrack.item.progress >= 0.45) {
+              chosen = d;
+              break;
+            }
+          }
+          t.reservedFrom = chosen;
+        }
+      }
+
+      /** Bir çıkıştan birden çok banda eşit dağıtım (round-robin splitter) */
+      function pickOutputTarget(track, outputs) {
+        if (outputs.length === 0) return null;
+        if (outputs.length === 1) {
+          const out = outputs[0];
+          if (out.type === "belt") {
+            const fromSide = OPPOSITE_DIR[out.dir];
+            if (out.track.reservedFrom !== -1 && out.track.reservedFrom !== fromSide) return null;
+            return out.track.item === null ? out : null;
+          }
+          const slotKey = out.procCell.slot === "A" ? "slotA" : "slotB";
+          return out.procCell.proc[slotKey] === null ? out : null;
+        }
+
+        // 2+ çıkış: splitCursor'dan başlayarak uygun olan ilk çıkışı seç
+        for (let offset = 0; offset < outputs.length; offset++) {
+          const idx = (track.splitCursor + offset) % outputs.length;
+          const out = outputs[idx];
+          if (out.type === "belt") {
+            const fromSide = OPPOSITE_DIR[out.dir];
+            if (out.track.item === null && (out.track.reservedFrom === -1 || out.track.reservedFrom === fromSide)) {
+              return { out, nextIdx: (idx + 1) % outputs.length };
+            }
+          } else {
+            const slotKey = out.procCell.slot === "A" ? "slotA" : "slotB";
+            if (out.procCell.proc[slotKey] === null) {
+              return { out, nextIdx: (idx + 1) % outputs.length };
+            }
+          }
+        }
+        return null;
+      }
+
       function stepSimulation(dt) {
-        if (belts.size === 0 && processors.size === 0) return;
+        if (allTracks.length === 0 && processors.size === 0) return;
 
         beltAnimTime += dt;
         const moveStep = CONFIG.BELT_SPEED * dt;
 
-        // 1. İşlemci uyarı sayaçları ve hesaplama ilerlemesi
+        // 1. İşlemcileri ilerlet
         for (const proc of processors.values()) {
-          if (proc.errorFlash > 0) {
-            proc.errorFlash = Math.max(0, proc.errorFlash - dt);
-          }
-
+          if (proc.errorFlash > 0) proc.errorFlash = Math.max(0, proc.errorFlash - dt);
           if (proc.slotA !== null && proc.slotB !== null && proc.output === null) {
             proc.processTimer += dt;
             if (proc.processTimer >= CONFIG.PROCESS_DURATION) {
@@ -1084,127 +1462,132 @@
               proc.slotA = null;
               proc.slotB = null;
               proc.processTimer = 0;
-              if (res.ok) {
-                proc.output = res.value;
-              } else {
-                proc.errorFlash = CONFIG.ERROR_FLASH_DURATION;
-              }
+              if (res.ok) proc.output = res.value;
+              else proc.errorFlash = CONFIG.ERROR_FLASH_DURATION;
             }
           }
         }
 
-        // 2. Bantlardaki sayıları akış yönünde ilerlet (bant -> bant ve bant -> işlemci)
-        for (const belt of belts.values()) {
-          belt.moved = false;
-        }
+        // 2. Birleştirme (round-robin) rezervasyonlarını güncelle
+        for (let i = 0; i < allTracks.length; i++) allTracks[i].moved = false;
+        updateMergeReservations();
 
-        function advanceBelt(belt, visiting) {
-          if (!belt.item || belt.moved) return;
-          visiting.add(belt);
+        function advanceTrack(track) {
+          if (!track.item || track.moved) return;
+          visitingTracks.add(track);
 
-          const dirVec = DIRS[belt.dir];
-          const tx = belt.x + dirVec.dx;
-          const ty = belt.y + dirVec.dy;
-          const targetProcCell = getProcessorCellAt(tx, ty);
+          const outputs = getTrackOutputs(track);
 
-          if (targetProcCell && targetProcCell.proc.dir === belt.dir) {
-            const slotKey = targetProcCell.slot === "A" ? "slotA" : "slotB";
-            if (targetProcCell.proc[slotKey] === null) {
-              const nextProgress = belt.item.progress + moveStep;
-              if (nextProgress >= 1) {
-                targetProcCell.proc[slotKey] = belt.item.value;
-                belt.item = null;
+          // Hedef boş değilse önce öndeki track'i ilerletmeye çalış
+          for (let i = 0; i < outputs.length; i++) {
+            const out = outputs[i];
+            if (out.type === "belt" && out.track.item && !out.track.moved && !visitingTracks.has(out.track)) {
+              advanceTrack(out.track);
+            }
+          }
+
+          let chosenInfo = null;
+          if (outputs.length === 1) {
+            const single = pickOutputTarget(track, outputs);
+            if (single) chosenInfo = { out: single, nextIdx: 0 };
+          } else if (outputs.length > 1) {
+            chosenInfo = pickOutputTarget(track, outputs);
+          }
+
+          if (chosenInfo) {
+            const out = chosenInfo.out;
+            track.item.toDir = out.dir;
+            const nextProgress = track.item.progress + moveStep;
+            if (nextProgress >= 1) {
+              if (out.type === "proc") {
+                const slotKey = out.procCell.slot === "A" ? "slotA" : "slotB";
+                out.procCell.proc[slotKey] = track.item.value;
+                track.item = null;
               } else {
-                belt.item.progress = nextProgress;
+                const target = out.track;
+                const fromSide = OPPOSITE_DIR[out.dir];
+                target.item = {
+                  value: track.item.value,
+                  progress: Math.min(nextProgress - 1, 0.45),
+                  fromDir: fromSide,
+                  toDir: target.dir,
+                };
+                target.moved = true;
+                target.mergeCursor = (fromSide + 1) % 4;
+                target.reservedFrom = -1;
+                track.item = null;
+              }
+              if (outputs.length > 1) {
+                track.splitCursor = chosenInfo.nextIdx;
               }
             } else {
-              belt.item.progress = Math.min(0.5, belt.item.progress + moveStep);
+              track.item.progress = nextProgress;
             }
           } else {
-            const next = getBeltAt(tx, ty);
-            const canFeedNext = next !== null && next.dir !== OPPOSITE_DIR[belt.dir];
-
-            if (canFeedNext && next.item && !next.moved && !visiting.has(next)) {
-              advanceBelt(next, visiting);
-            }
-
-            if (canFeedNext && next.item === null) {
-              const nextProgress = belt.item.progress + moveStep;
-              if (nextProgress >= 1) {
-                next.item = {
-                  value: belt.item.value,
-                  progress: Math.min(nextProgress - 1, 0.49),
-                  fromDir: OPPOSITE_DIR[belt.dir],
-                };
-                next.moved = true;
-                belt.item = null;
-              } else {
-                belt.item.progress = nextProgress;
-              }
-            } else {
-              belt.item.progress = Math.min(0.5, belt.item.progress + moveStep);
+            // Çıkış dolu veya sıra bekliyor: hücre ortasında düzenli dur
+            track.item.progress = Math.min(0.5, track.item.progress + moveStep);
+            if (track.item.progress <= 0.5) {
+              track.item.toDir = track.dir;
             }
           }
 
-          belt.moved = true;
-          visiting.delete(belt);
+          track.moved = true;
+          visitingTracks.delete(track);
         }
 
-        const visiting = new Set();
-        for (const belt of belts.values()) {
-          if (belt.item && !belt.moved) {
-            advanceBelt(belt, visiting);
-          }
+        visitingTracks.clear();
+        for (let i = 0; i < allTracks.length; i++) {
+          const t = allTracks[i];
+          if (t.item && !t.moved) advanceTrack(t);
         }
 
-        // 3. İşlemci çıkışlarını önündeki boş banta aktar
+        // 3. İşlemci çıkışlarını önündeki boş banta ver
         for (const proc of processors.values()) {
           if (proc.output === null) continue;
           const outDir = DIRS[proc.dir];
-          const outBelt = getBeltAt(proc.x + outDir.dx, proc.y + outDir.dy);
-          if (outBelt && outBelt.dir !== OPPOSITE_DIR[proc.dir] && outBelt.item === null) {
-            outBelt.item = {
+          const recv = getReceivingTrack(proc.x + outDir.dx, proc.y + outDir.dy, proc.dir);
+          if (recv && recv.item === null) {
+            recv.item = {
               value: proc.output,
               progress: 0,
               fromDir: OPPOSITE_DIR[proc.dir],
+              toDir: recv.dir,
             };
             proc.output = null;
           }
         }
 
-        // 4. Kaynaklardan bitişik besleme bantlarına sayı üret
-        for (const belt of belts.values()) {
-          if (belt.spawnCooldown > 0) {
-            belt.spawnCooldown = Math.max(0, belt.spawnCooldown - dt);
-          }
-
-          if (belt.item === null && belt.spawnCooldown <= 0) {
-            const source = getAdjacentFeedingSource(belt);
+        // 4. Kaynaklardan bitişik besleme bantlarına sayı üret (Aşama 2'de çıkarıcıya taşınacak)
+        for (let i = 0; i < allTracks.length; i++) {
+          const t = allTracks[i];
+          if (t.spawnCooldown > 0) t.spawnCooldown = Math.max(0, t.spawnCooldown - dt);
+          if (t.item === null && t.spawnCooldown <= 0) {
+            const source = getAdjacentFeedingSource(t);
             if (source) {
-              belt.item = {
+              t.item = {
                 value: source.value,
                 progress: 0,
                 fromDir: source.fromDir,
+                toDir: t.dir,
               };
-              belt.spawnCooldown = CONFIG.SPAWN_INTERVAL;
+              t.spawnCooldown = CONFIG.SPAWN_INTERVAL;
             }
           }
         }
       }
 
       // =====================================================================
-      // Araç Seçimi ve Döndürme Kontrolü
+      // Araç Seçimi ve Döndürme
       // =====================================================================
-      let activeTool = null; // null | "belt" | "add" | "sub" | "mul" | "div" | "eraser"
-      let previewCell = null; // { x, y } | null (işlemci hayalet önizlemesi)
+      let activeTool = null;
+      let previewCell = null;
 
       function isProcessorTool(tool) {
         return PROCESSOR_TOOLS.has(tool);
       }
 
       function updateRotateUI() {
-        const showRotate = isProcessorTool(activeTool);
-        rotateBar.hidden = !showRotate;
+        rotateBar.hidden = !isProcessorTool(activeTool);
         rotateDirBadge.textContent = DIRS[placementDir].arrow;
       }
 
@@ -1216,14 +1599,10 @@
 
       function setActiveTool(nextTool) {
         activeTool = activeTool === nextTool ? null : nextTool;
-        if (!isProcessorTool(activeTool)) {
-          previewCell = null;
-        }
-
+        if (!isProcessorTool(activeTool)) previewCell = null;
         for (const [toolName, btn] of Object.entries(toolButtons)) {
           btn.setAttribute("aria-pressed", String(activeTool === toolName));
         }
-
         canvas.classList.toggle("is-tool-belt", activeTool === "belt");
         canvas.classList.toggle("is-tool-proc", isProcessorTool(activeTool));
         canvas.classList.toggle("is-tool-eraser", activeTool === "eraser");
@@ -1235,15 +1614,12 @@
         btn.addEventListener("click", () => setActiveTool(toolName));
       }
       rotateBtn.addEventListener("click", rotatePlacement);
-
       window.addEventListener("keydown", (e) => {
-        if ((e.key === "r" || e.key === "R") && isProcessorTool(activeTool)) {
-          rotatePlacement();
-        }
+        if ((e.key === "r" || e.key === "R") && isProcessorTool(activeTool)) rotatePlacement();
       });
 
       // =====================================================================
-      // Render Döngüsü
+      // Render Döngüsü ve Çizim Yardımcıları
       // =====================================================================
       let needsRender = true;
       let rafId = null;
@@ -1251,7 +1627,7 @@
       let resetAnim = null;
 
       function hasActiveSimulation() {
-        return belts.size > 0 || processors.size > 0;
+        return allTracks.length > 0 || processors.size > 0;
       }
 
       function requestRender() {
@@ -1268,7 +1644,6 @@
 
       function frame(now) {
         rafId = null;
-
         const dt = lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, 0.05);
         lastFrameTime = now;
 
@@ -1276,12 +1651,10 @@
           const elapsed = now - resetAnim.startTime;
           const t = clamp(elapsed / CONFIG.RESET_DURATION_MS, 0, 1);
           const ease = 1 - Math.pow(1 - t, 3);
-
           camera.x = resetAnim.fromX + (0 - resetAnim.fromX) * ease;
           camera.y = resetAnim.fromY + (0 - resetAnim.fromY) * ease;
           camera.zoom = resetAnim.fromZoom + (1 - resetAnim.fromZoom) * ease;
           needsRender = true;
-
           if (t >= 1) {
             camera.x = 0;
             camera.y = 0;
@@ -1291,9 +1664,7 @@
         }
 
         if (hasActiveSimulation()) {
-          if (dt > 0) {
-            stepSimulation(dt);
-          }
+          if (dt > 0) stepSimulation(dt);
           needsRender = true;
         }
 
@@ -1325,12 +1696,10 @@
         ctx.closePath();
       }
 
-      /** Belirli merkez ve açıda küçük dolu yön üçgeni çizer */
       function drawTriangleArrow(cx, cy, dir, size, fillStyle) {
         const vec = DIRS[dir];
         const px = -vec.dy;
         const py = vec.dx;
-
         ctx.fillStyle = fillStyle;
         ctx.beginPath();
         ctx.moveTo(cx + vec.dx * size * 0.65, cy + vec.dy * size * 0.65);
@@ -1344,25 +1713,16 @@
         const entry = DIRS[fromDir];
         const exit = DIRS[toDir];
         const omt = 1 - t;
-
         const lx = omt * omt * entry.ex + 2 * omt * t * 0.5 + t * t * exit.ex;
         const ly = omt * omt * entry.ey + 2 * omt * t * 0.5 + t * t * exit.ey;
-
         const dx = 2 * omt * (0.5 - entry.ex) + 2 * t * (exit.ex - 0.5);
         const dy = 2 * omt * (0.5 - entry.ey) + 2 * t * (exit.ey - 0.5);
-
         return { lx, ly, angle: Math.atan2(dy, dx) };
       }
 
-      function renderBeltTile(belt, scale, halfW, halfH) {
-        const sx = (belt.x - camera.x) * scale + halfW;
-        const sy = (belt.y - camera.y) * scale + halfH;
-        const fromDir = getVisualFromDir(belt);
-        const toDir = belt.dir;
-
+      function drawBeltSegment(sx, sy, fromDir, toDir, scale, railColor, trackColor, chevColor, drawChevrons) {
         const entry = DIRS[fromDir];
         const exit = DIRS[toDir];
-
         const x0 = sx + entry.ex * scale;
         const y0 = sy + entry.ey * scale;
         const cx = sx + 0.5 * scale;
@@ -1370,32 +1730,28 @@
         const x1 = sx + exit.ex * scale;
         const y1 = sy + exit.ey * scale;
 
-        const outerW = scale * 0.64;
-        const innerW = scale * 0.54;
-
         ctx.lineCap = "butt";
         ctx.lineJoin = "round";
 
-        ctx.strokeStyle = CONFIG.COLORS.beltBorder;
-        ctx.lineWidth = outerW;
+        ctx.strokeStyle = railColor;
+        ctx.lineWidth = scale * 0.62;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
 
-        ctx.strokeStyle = CONFIG.COLORS.beltTrack;
-        ctx.lineWidth = innerW;
+        ctx.strokeStyle = trackColor;
+        ctx.lineWidth = scale * 0.5;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
 
-        if (scale >= 16) {
+        if (drawChevrons && scale >= 18) {
           const phase = (beltAnimTime * CONFIG.BELT_SPEED) % 1;
-          const chevSize = scale * 0.14;
-
-          ctx.strokeStyle = CONFIG.COLORS.beltChevron;
-          ctx.lineWidth = Math.max(1.2, scale * 0.048);
+          const chevSize = scale * 0.13;
+          ctx.strokeStyle = chevColor;
+          ctx.lineWidth = Math.max(1.2, scale * 0.044);
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
 
@@ -1406,14 +1762,12 @@
             const py = sy + pt.ly * scale;
             const cos = Math.cos(pt.angle);
             const sin = Math.sin(pt.angle);
-
             const tipX = px + cos * chevSize * 0.55;
             const tipY = py + sin * chevSize * 0.55;
             const backX = px - cos * chevSize * 0.45;
             const backY = py - sin * chevSize * 0.45;
             const wingX = -sin * chevSize * 0.72;
             const wingY = cos * chevSize * 0.72;
-
             ctx.beginPath();
             ctx.moveTo(backX + wingX, backY + wingY);
             ctx.lineTo(tipX, tipY);
@@ -1421,6 +1775,203 @@
             ctx.stroke();
           }
         }
+      }
+
+      function renderBeltCellBase(cell, scale, halfW, halfH) {
+        const sx = (cell.x - camera.x) * scale + halfW;
+        const sy = (cell.y - camera.y) * scale + halfH;
+
+        if (cell.tracks.length === 2) {
+          // Köprü: önce alt hattı koyu/gölgeli çiz
+          const lower = cell.tracks[0];
+          drawBeltSegment(
+            sx,
+            sy,
+            OPPOSITE_DIR[lower.dir],
+            lower.dir,
+            scale,
+            CONFIG.COLORS.beltRailLower,
+            CONFIG.COLORS.beltTrackLower,
+            CONFIG.COLORS.beltChevronLower,
+            true
+          );
+          return;
+        }
+
+        const track = cell.tracks[0];
+        const primaryFrom = getVisualFromDir(track);
+        const incoming = getIncomingBeltDirs(track);
+        const outputs = getTrackOutputs(track);
+
+        // Yanlardan giren ek bağlantı kolları (merge)
+        for (let i = 0; i < incoming.length; i++) {
+          if (incoming[i] !== primaryFrom) {
+            drawBeltSegment(
+              sx,
+              sy,
+              incoming[i],
+              track.dir,
+              scale,
+              CONFIG.COLORS.beltRail,
+              CONFIG.COLORS.beltTrack,
+              CONFIG.COLORS.beltChevron,
+              false
+            );
+          }
+        }
+
+        // Yanlara giden dağıtım kolları (splitter)
+        for (let i = 0; i < outputs.length; i++) {
+          if (outputs[i].dir !== track.dir) {
+            drawBeltSegment(
+              sx,
+              sy,
+              primaryFrom,
+              outputs[i].dir,
+              scale,
+              CONFIG.COLORS.beltRail,
+              CONFIG.COLORS.beltTrack,
+              CONFIG.COLORS.beltChevron,
+              false
+            );
+          }
+        }
+
+        // Ana hat
+        drawBeltSegment(
+          sx,
+          sy,
+          primaryFrom,
+          track.dir,
+          scale,
+          CONFIG.COLORS.beltRail,
+          CONFIG.COLORS.beltTrack,
+          CONFIG.COLORS.beltChevron,
+          true
+        );
+
+        // Birden fazla çıkış varsa zarif dağıtıcı rozeti
+        if (outputs.length >= 2 && scale >= 20) {
+          const cx = sx + scale * 0.5;
+          const cy = sy + scale * 0.5;
+          ctx.fillStyle = CONFIG.COLORS.splitterBg;
+          ctx.beginPath();
+          ctx.arc(cx, cy, scale * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = CONFIG.COLORS.splitterDot;
+          ctx.lineWidth = Math.max(1.2, scale * 0.032);
+          ctx.stroke();
+
+          for (let i = 0; i < outputs.length; i++) {
+            const dv = DIRS[outputs[i].dir];
+            drawTriangleArrow(
+              cx + dv.dx * scale * 0.25,
+              cy + dv.dy * scale * 0.25,
+              outputs[i].dir,
+              scale * 0.1,
+              CONFIG.COLORS.splitterDot
+            );
+          }
+        }
+      }
+
+      function renderBridgeUpperTrack(cell, scale, halfW, halfH) {
+        const sx = (cell.x - camera.x) * scale + halfW;
+        const sy = (cell.y - camera.y) * scale + halfH;
+        const upper = cell.tracks[1];
+        const horiz = isHorizontalDir(upper.dir);
+
+        // Köprü gölgesi ve yükseltilmiş tabliye
+        ctx.fillStyle = CONFIG.COLORS.bridgeShadow;
+        if (horiz) {
+          ctx.fillRect(sx, sy + scale * 0.12, scale, scale * 0.78);
+        } else {
+          ctx.fillRect(sx + scale * 0.12, sy, scale * 0.78, scale);
+        }
+
+        drawBeltSegment(
+          sx,
+          sy,
+          OPPOSITE_DIR[upper.dir],
+          upper.dir,
+          scale,
+          CONFIG.COLORS.bridgeDeck,
+          CONFIG.COLORS.beltTrack,
+          "rgba(94, 234, 212, 0.85)",
+          true
+        );
+
+        // Üst köprü turkuaz kenar korkulukları
+        ctx.strokeStyle = CONFIG.COLORS.bridgeBorder;
+        ctx.lineWidth = Math.max(1.5, scale * 0.045);
+        ctx.beginPath();
+        if (horiz) {
+          const yTop = sy + scale * 0.17;
+          const yBot = sy + scale * 0.83;
+          ctx.moveTo(sx + 1, yTop);
+          ctx.lineTo(sx + scale - 1, yTop);
+          ctx.moveTo(sx + 1, yBot);
+          ctx.lineTo(sx + scale - 1, yBot);
+        } else {
+          const xL = sx + scale * 0.17;
+          const xR = sx + scale * 0.83;
+          ctx.moveTo(xL, sy + 1);
+          ctx.lineTo(xL, sy + scale - 1);
+          ctx.moveTo(xR, sy + 1);
+          ctx.lineTo(xR, sy + scale - 1);
+        }
+        ctx.stroke();
+      }
+
+      function renderBeltItem(track, scale, halfW, halfH, isLowerBridgeItem) {
+        const item = track.item;
+        if (!item) return;
+
+        const sx = (track.x - camera.x) * scale + halfW;
+        const sy = (track.y - camera.y) * scale + halfH;
+        const toDir = item.toDir !== undefined ? item.toDir : track.dir;
+        const pt = evalBeltCurve(item.fromDir, toDir, item.progress);
+        const cx = sx + pt.lx * scale;
+        const cy = sy + pt.ly * scale;
+
+        const label = String(item.value);
+        const digits = label.length;
+        const chipH = scale * (isLowerBridgeItem ? 0.42 : 0.48);
+        const chipW = digits <= 2 ? chipH : Math.min(scale * 0.84, chipH + (digits - 2) * scale * 0.13);
+        const radius = Math.max(2, chipH * 0.28);
+        const borderColor = CONFIG.SOURCE_STYLES[item.value]
+          ? CONFIG.SOURCE_STYLES[item.value].border
+          : CONFIG.COLORS.computedBorder;
+
+        ctx.save();
+        if (isLowerBridgeItem) ctx.globalAlpha = 0.62;
+
+        drawRoundedRectPath(
+          cx - chipW * 0.5,
+          cy - chipH * 0.5 + Math.max(1, scale * 0.03),
+          chipW,
+          chipH,
+          radius
+        );
+        ctx.fillStyle = CONFIG.COLORS.chipShadow;
+        ctx.fill();
+
+        drawRoundedRectPath(cx - chipW * 0.5, cy - chipH * 0.5, chipW, chipH, radius);
+        ctx.fillStyle = CONFIG.COLORS.chipFill;
+        ctx.fill();
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = Math.max(1.3, scale * 0.044);
+        ctx.stroke();
+
+        if (scale >= 15) {
+          const fontRatio = digits <= 1 ? 0.3 : digits === 2 ? 0.26 : digits === 3 ? 0.22 : 0.18;
+          ctx.fillStyle = CONFIG.COLORS.chipText;
+          ctx.font = `800 ${Math.max(8, Math.round(scale * fontRatio))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, cx, cy + scale * 0.02);
+        }
+        ctx.restore();
       }
 
       function renderSourceTile(gx, gy, value, scale, halfW, halfH) {
@@ -1431,34 +1982,35 @@
         const sy = (gy - camera.y) * scale + halfH;
         const pad = Math.max(1.5, scale * 0.08);
         const size = scale - pad * 2;
-        const radius = Math.max(2, scale * 0.16);
+        const radius = Math.max(3, scale * 0.18);
 
         for (let d = 0; d < 4; d++) {
-          const nb = getBeltAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
+          const nb = getBeltCell(gx + DIRS[d].dx, gy + DIRS[d].dy);
           if (!nb) continue;
-          const feeding = getAdjacentFeedingSource(nb);
-          if (feeding && feeding.fromDir === OPPOSITE_DIR[d]) {
-            const spoutW = scale * 0.36;
-            const spoutH = pad + scale * 0.06;
-            ctx.fillStyle = style.spout;
-            if (d === 0) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy - 0.5, spoutW, spoutH);
-            else if (d === 1) ctx.fillRect(sx + scale - spoutH + 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
-            else if (d === 2) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy + scale - spoutH + 0.5, spoutW, spoutH);
-            else ctx.fillRect(sx - 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
+          for (let i = 0; i < nb.tracks.length; i++) {
+            const feeding = getAdjacentFeedingSource(nb.tracks[i]);
+            if (feeding && feeding.fromDir === OPPOSITE_DIR[d]) {
+              const spoutW = scale * 0.36;
+              const spoutH = pad + scale * 0.08;
+              ctx.fillStyle = style.spout;
+              if (d === 0) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy - 0.5, spoutW, spoutH);
+              else if (d === 1) ctx.fillRect(sx + scale - spoutH + 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
+              else if (d === 2) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy + scale - spoutH + 0.5, spoutW, spoutH);
+              else ctx.fillRect(sx - 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
+            }
           }
         }
 
         drawRoundedRectPath(sx + pad, sy + pad, size, size, radius);
         ctx.fillStyle = style.fill;
         ctx.fill();
-
         ctx.strokeStyle = style.border;
-        ctx.lineWidth = Math.max(1, scale * 0.045);
+        ctx.lineWidth = Math.max(1.2, scale * 0.048);
         ctx.stroke();
 
         if (scale >= 14) {
           ctx.fillStyle = style.text;
-          ctx.font = `700 ${Math.round(scale * 0.46)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.font = `800 ${Math.round(scale * 0.46)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(String(value), sx + scale * 0.5, sy + scale * 0.52);
@@ -1478,7 +2030,6 @@
         const ry = (minY - camera.y) * scale + halfH;
         const rw = wCells * scale;
         const rh = hCells * scale;
-
         const pad = Math.max(1.5, scale * 0.06);
         const bodyX = rx + pad;
         const bodyY = ry + pad;
@@ -1488,39 +2039,25 @@
 
         const isError = !previewMode && proc.errorFlash > 0;
         const borderColor = previewMode
-          ? previewMode.valid
-            ? CONFIG.COLORS.previewValidBorder
-            : CONFIG.COLORS.previewInvalidBorder
-          : isError
-          ? CONFIG.COLORS.procErrorBorder
-          : opStyle.accent;
-
+          ? previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder
+          : isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent;
         const fillColor = previewMode
-          ? previewMode.valid
-            ? CONFIG.COLORS.previewValidFill
-            : CONFIG.COLORS.previewInvalidFill
-          : isError
-          ? CONFIG.COLORS.procErrorFill
-          : CONFIG.COLORS.procFill;
+          ? previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill
+          : isError ? CONFIG.COLORS.procErrorFill : CONFIG.COLORS.procFill;
 
         ctx.save();
-        if (previewMode) {
-          ctx.globalAlpha = 0.82;
-        }
+        if (previewMode) ctx.globalAlpha = 0.85;
 
-        // Gövde gölgesi
         if (!previewMode) {
-          drawRoundedRectPath(bodyX, bodyY + Math.max(1.5, scale * 0.045), bodyW, bodyH, radius);
+          drawRoundedRectPath(bodyX, bodyY + Math.max(2, scale * 0.05), bodyW, bodyH, radius);
           ctx.fillStyle = CONFIG.COLORS.procShadow;
           ctx.fill();
         }
 
-        // Ana 2×1 gövde
         drawRoundedRectPath(bodyX, bodyY, bodyW, bodyH, radius);
         ctx.fillStyle = fillColor;
         ctx.fill();
 
-        // Hafif iç vurgu
         if (!previewMode && !isError) {
           drawRoundedRectPath(bodyX + 1, bodyY + 1, bodyW - 2, bodyH - 2, Math.max(2, radius - 1));
           ctx.fillStyle = opStyle.soft;
@@ -1529,14 +2066,12 @@
 
         ctx.strokeStyle = borderColor;
         ctx.lineWidth = Math.max(1.5, scale * 0.05);
-        if (previewMode) {
-          ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
-        }
+        if (previewMode) ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
         drawRoundedRectPath(bodyX, bodyY, bodyW, bodyH, radius);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Çıkış portu (A hücresinin ön kenarında belirgin renkli çıkış başlığı + beyaz ok)
+        // Çıkış portu
         const dirVec = DIRS[proc.dir];
         const aScreenX = (proc.x - camera.x) * scale + halfW;
         const aScreenY = (proc.y - camera.y) * scale + halfH;
@@ -1567,54 +2102,43 @@
           outCenterX = tx + portDepth * 0.5;
         }
         ctx.fill();
-        drawTriangleArrow(outCenterX, outCenterY, proc.dir, arrowSize * 0.92, "#ffffff");
+        drawTriangleArrow(outCenterX, outCenterY, proc.dir, arrowSize * 0.92, previewMode ? "#ffffff" : opStyle.darkText);
 
-        // Giriş port okları (A ve B hücrelerinin arka kenarından içeri doğru)
+        // Giriş port okları
         const backVec = DIRS[OPPOSITE_DIR[proc.dir]];
         const bScreenX = (proc.bx - camera.x) * scale + halfW;
         const bScreenY = (proc.by - camera.y) * scale + halfH;
-        const inputOffset = 0.34;
-
-        const inAX = aScreenX + (0.5 + backVec.dx * inputOffset) * scale;
-        const inAY = aScreenY + (0.5 + backVec.dy * inputOffset) * scale;
-        const inBX = bScreenX + (0.5 + backVec.dx * inputOffset) * scale;
-        const inBY = bScreenY + (0.5 + backVec.dy * inputOffset) * scale;
-
+        const inOffset = 0.34;
         const inputArrowColor = previewMode ? borderColor : CONFIG.COLORS.procInputArrow;
-        drawTriangleArrow(inAX, inAY, proc.dir, arrowSize, inputArrowColor);
-        drawTriangleArrow(inBX, inBY, proc.dir, arrowSize, inputArrowColor);
+        drawTriangleArrow(aScreenX + (0.5 + backVec.dx * inOffset) * scale, aScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
+        drawTriangleArrow(bScreenX + (0.5 + backVec.dx * inOffset) * scale, bScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
 
-        // Sıra önemli işlemcilerde (− ve ÷) A / B giriş etiketleri veya bekleyen tampon değerleri
         if (scale >= 22) {
           const slots = [
             { val: proc.slotA, label: "A", sx: aScreenX, sy: aScreenY },
             { val: proc.slotB, label: "B", sx: bScreenX, sy: bScreenY },
           ];
-          const pillOffset = 0.11;
-
-          for (let i = 0; i < slots.length; i++) {
+          for (let i = 0; i < 2; i++) {
             const s = slots[i];
-            const px = s.sx + (0.5 + backVec.dx * pillOffset) * scale;
-            const py = s.sy + (0.5 + backVec.dy * pillOffset) * scale;
-
+            const px = s.sx + (0.5 + backVec.dx * 0.11) * scale;
+            const py = s.sy + (0.5 + backVec.dy * 0.11) * scale;
             if (!previewMode && s.val !== null) {
               const txt = String(s.val);
               const pillH = scale * 0.28;
               const pillW = Math.max(pillH, scale * (0.18 + txt.length * 0.11));
               drawRoundedRectPath(px - pillW * 0.5, py - pillH * 0.5, pillW, pillH, pillH * 0.38);
-              ctx.fillStyle = "#ffffff";
+              ctx.fillStyle = "#f8fafc";
               ctx.fill();
               ctx.strokeStyle = opStyle.accent;
               ctx.lineWidth = Math.max(1, scale * 0.025);
               ctx.stroke();
-
-              ctx.fillStyle = opStyle.accent;
-              ctx.font = `700 ${Math.round(scale * 0.19)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+              ctx.fillStyle = "#0f172a";
+              ctx.font = `800 ${Math.round(scale * 0.19)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
               ctx.fillText(txt, px, py + scale * 0.01);
             } else if (opStyle.ordered) {
-              ctx.fillStyle = previewMode ? borderColor : "rgba(71, 85, 105, 0.78)";
+              ctx.fillStyle = previewMode ? borderColor : "#cbd5e1";
               ctx.font = `700 ${Math.round(scale * 0.19)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
@@ -1623,92 +2147,25 @@
           }
         }
 
-        // Ortadaki operatör rozeti (+, −, ×, ÷)
+        // Merkez operatör rozeti
         const midX = rx + rw * 0.5;
         const midY = ry + rh * 0.5;
-        const badgeR = scale * 0.29;
-
         ctx.beginPath();
-        ctx.arc(midX, midY, badgeR, 0, Math.PI * 2);
+        ctx.arc(midX, midY, scale * 0.29, 0, Math.PI * 2);
         ctx.fillStyle = borderColor;
         ctx.fill();
-
         if (scale >= 14) {
-          ctx.fillStyle = "#ffffff";
-          ctx.font = `700 ${Math.round(scale * 0.42)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.fillStyle = previewMode ? "#ffffff" : opStyle.darkText;
+          ctx.font = `800 ${Math.round(scale * 0.42)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(opStyle.symbol, midX, midY + scale * 0.02);
         }
-
         ctx.restore();
       }
 
-      function getChipStyle(value) {
-        if (CONFIG.SOURCE_STYLES[value]) {
-          return {
-            border: CONFIG.SOURCE_STYLES[value].border,
-            text: CONFIG.SOURCE_STYLES[value].text,
-          };
-        }
-        if (value === 0) {
-          return {
-            border: CONFIG.COLORS.zeroBorder,
-            text: CONFIG.COLORS.zeroText,
-          };
-        }
-        return {
-          border: CONFIG.COLORS.computedBorder,
-          text: CONFIG.COLORS.computedText,
-        };
-      }
-
-      function renderBeltItem(belt, scale, halfW, halfH) {
-        const item = belt.item;
-        if (!item) return;
-
-        const style = getChipStyle(item.value);
-        const sx = (belt.x - camera.x) * scale + halfW;
-        const sy = (belt.y - camera.y) * scale + halfH;
-        const pt = evalBeltCurve(item.fromDir, belt.dir, item.progress);
-        const cx = sx + pt.lx * scale;
-        const cy = sy + pt.ly * scale;
-
-        const label = String(item.value);
-        const digits = label.length;
-        const chipH = scale * 0.5;
-        const chipW = digits <= 2 ? chipH : Math.min(scale * 0.86, chipH + (digits - 2) * scale * 0.13);
-        const halfWChip = chipW * 0.5;
-        const halfHChip = chipH * 0.5;
-        const radius = Math.max(2, chipH * 0.26);
-
-        drawRoundedRectPath(
-          cx - halfWChip,
-          cy - halfHChip + Math.max(1, scale * 0.03),
-          chipW,
-          chipH,
-          radius
-        );
-        ctx.fillStyle = CONFIG.COLORS.chipShadow;
-        ctx.fill();
-
-        drawRoundedRectPath(cx - halfWChip, cy - halfHChip, chipW, chipH, radius);
-        ctx.fillStyle = CONFIG.COLORS.chipFill;
-        ctx.fill();
-
-        ctx.strokeStyle = style.border;
-        ctx.lineWidth = Math.max(1.2, scale * 0.042);
-        ctx.stroke();
-
-        if (scale >= 15) {
-          const fontRatio = digits <= 1 ? 0.31 : digits === 2 ? 0.27 : digits === 3 ? 0.23 : 0.19;
-          ctx.fillStyle = style.text;
-          ctx.font = `700 ${Math.max(8, Math.round(scale * fontRatio))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(label, cx, cy + scale * 0.02);
-        }
-      }
+      const visibleCellsBuf = [];
+      const visibleBridgesBuf = [];
 
       function render() {
         const { width, height, dpr } = viewport;
@@ -1717,12 +2174,9 @@
         const halfH = height * 0.5;
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // 1. Arka plan
         ctx.fillStyle = CONFIG.COLORS.background;
         ctx.fillRect(0, 0, width, height);
 
-        // 2. Görünür dünya sınırları
         const minWorldX = Math.floor(camera.x - halfW / scale) - 1;
         const maxWorldX = Math.ceil(camera.x + halfW / scale) + 1;
         const minWorldY = Math.floor(camera.y - halfH / scale) - 1;
@@ -1730,63 +2184,55 @@
 
         ctx.lineWidth = 1 / dpr;
 
-        // 3. İnce hücre çizgileri
+        // İnce hücre çizgileri
         const minorAlpha = clamp((scale - 10) / 18, 0, 1);
         if (minorAlpha > 0.02) {
           const [r, g, b] = CONFIG.COLORS.minorLine;
           ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${minorAlpha.toFixed(3)})`;
           ctx.beginPath();
-
           for (let gx = minWorldX; gx <= maxWorldX; gx++) {
             if (gx % CONFIG.CHUNK_CELLS === 0) continue;
             const sx = snapToPixel((gx - camera.x) * scale + halfW, dpr);
             ctx.moveTo(sx, 0);
             ctx.lineTo(sx, height);
           }
-
           for (let gy = minWorldY; gy <= maxWorldY; gy++) {
             if (gy % CONFIG.CHUNK_CELLS === 0) continue;
             const sy = snapToPixel((gy - camera.y) * scale + halfH, dpr);
             ctx.moveTo(0, sy);
             ctx.lineTo(width, sy);
           }
-
           ctx.stroke();
         }
 
-        // 4. Ana (Chunk) çizgileri
+        // 8×8 ana çizgiler
         const chunk = CONFIG.CHUNK_CELLS;
         const firstMajorX = Math.floor(minWorldX / chunk) * chunk;
         const firstMajorY = Math.floor(minWorldY / chunk) * chunk;
-
         {
           const [r, g, b] = CONFIG.COLORS.majorLine;
           ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
           ctx.beginPath();
-
           for (let gx = firstMajorX; gx <= maxWorldX; gx += chunk) {
             if (gx === 0) continue;
             const sx = snapToPixel((gx - camera.x) * scale + halfW, dpr);
             ctx.moveTo(sx, 0);
             ctx.lineTo(sx, height);
           }
-
           for (let gy = firstMajorY; gy <= maxWorldY; gy += chunk) {
             if (gy === 0) continue;
             const sy = snapToPixel((gy - camera.y) * scale + halfH, dpr);
             ctx.moveTo(0, sy);
             ctx.lineTo(width, sy);
           }
-
           ctx.stroke();
         }
 
-        // 5. Eksen çizgileri (X = 0 ve Y = 0)
+        // Eksen çizgileri
         {
           const [r, g, b] = CONFIG.COLORS.axisLine;
           ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
           ctx.beginPath();
-
           if (0 >= minWorldX && 0 <= maxWorldX) {
             const sx0 = snapToPixel((0 - camera.x) * scale + halfW, dpr);
             ctx.moveTo(sx0, 0);
@@ -1797,22 +2243,18 @@
             ctx.moveTo(0, sy0);
             ctx.lineTo(width, sy0);
           }
-
           ctx.stroke();
         }
 
-        // 6. Merkez (0, 0) referans işareti
+        // Merkez (0, 0) işareti
         const originScreen = worldToScreen(0, 0);
         const margin = scale + 24;
         if (
-          originScreen.x >= -margin &&
-          originScreen.x <= width + margin &&
-          originScreen.y >= -margin &&
-          originScreen.y <= height + margin
+          originScreen.x >= -margin && originScreen.x <= width + margin &&
+          originScreen.y >= -margin && originScreen.y <= height + margin
         ) {
           ctx.fillStyle = CONFIG.COLORS.originFill;
           ctx.fillRect(originScreen.x, originScreen.y, scale, scale);
-
           if (scale >= 12) {
             ctx.strokeStyle = CONFIG.COLORS.originBorder;
             ctx.lineWidth = Math.max(1, 1.25 / Math.sqrt(dpr));
@@ -1823,46 +2265,49 @@
               Math.round(scale * dpr) / dpr
             );
           }
-
-          const dotRadius = clamp(3.5 * Math.sqrt(camera.zoom), 2.5, 5.5);
           ctx.fillStyle = CONFIG.COLORS.originDot;
           ctx.beginPath();
-          ctx.arc(originScreen.x, originScreen.y, dotRadius, 0, Math.PI * 2);
+          ctx.arc(originScreen.x, originScreen.y, clamp(3.5 * Math.sqrt(camera.zoom), 2.5, 5.5), 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // 7. Görünür bantları çiz
-        const visibleBelts = [];
-        for (const belt of belts.values()) {
-          if (
-            belt.x >= minWorldX &&
-            belt.x <= maxWorldX &&
-            belt.y >= minWorldY &&
-            belt.y <= maxWorldY
-          ) {
-            visibleBelts.push(belt);
-            renderBeltTile(belt, scale, halfW, halfH);
+        // Görünür bantları ve köprüleri topla
+        visibleCellsBuf.length = 0;
+        visibleBridgesBuf.length = 0;
+        for (const cell of beltCells.values()) {
+          if (cell.x >= minWorldX && cell.x <= maxWorldX && cell.y >= minWorldY && cell.y <= maxWorldY) {
+            visibleCellsBuf.push(cell);
+            renderBeltCellBase(cell, scale, halfW, halfH);
+            if (cell.tracks.length === 2) visibleBridgesBuf.push(cell);
           }
         }
 
-        // 8. Görünür kaynak hücrelerini çiz
-        for (const [k, value] of STARTER_SOURCES.entries()) {
-          const [gx, gy] = k.split(",").map(Number);
-          if (gx >= minWorldX && gx <= maxWorldX && gy >= minWorldY && gy <= maxWorldY) {
-            renderSourceTile(gx, gy, value, scale, halfW, halfH);
-          }
+        // Köprü alt hattındaki sayılar (köprü tabliyesinin altından geçer)
+        for (let i = 0; i < visibleBridgesBuf.length; i++) {
+          const lower = visibleBridgesBuf[i].tracks[0];
+          if (lower.item) renderBeltItem(lower, scale, halfW, halfH, true);
         }
 
+        // Köprü üst tabliyesi ve üst hattı
+        for (let i = 0; i < visibleBridgesBuf.length; i++) {
+          renderBridgeUpperTrack(visibleBridgesBuf[i], scale, halfW, halfH);
+        }
+
+        // Kaynak hücreleri
+        for (const s of STARTER_SOURCES.values()) {
+          if (s.x >= minWorldX && s.x <= maxWorldX && s.y >= minWorldY && s.y <= maxWorldY) {
+            renderSourceTile(s.x, s.y, s.value, scale, halfW, halfH);
+          }
+        }
         const minChunkX = Math.floor(minWorldX / chunk);
         const maxChunkX = Math.floor(maxWorldX / chunk);
         const minChunkY = Math.floor(minWorldY / chunk);
         const maxChunkY = Math.floor(maxWorldY / chunk);
-
         for (let cy = minChunkY; cy <= maxChunkY; cy++) {
           for (let cx = minChunkX; cx <= maxChunkX; cx++) {
-            const chunkSources = getChunkSources(cx, cy);
-            for (let i = 0; i < chunkSources.length; i++) {
-              const s = chunkSources[i];
+            const list = getChunkSources(cx, cy);
+            for (let i = 0; i < list.length; i++) {
+              const s = list[i];
               if (s.x >= minWorldX && s.x <= maxWorldX && s.y >= minWorldY && s.y <= maxWorldY) {
                 renderSourceTile(s.x, s.y, s.value, scale, halfW, halfH);
               }
@@ -1870,41 +2315,29 @@
           }
         }
 
-        // 9. Görünür işlemcileri çiz
+        // İşlemciler
         for (const proc of processors.values()) {
           if (
-            Math.max(proc.x, proc.bx) >= minWorldX &&
-            Math.min(proc.x, proc.bx) <= maxWorldX &&
-            Math.max(proc.y, proc.by) >= minWorldY &&
-            Math.min(proc.y, proc.by) <= maxWorldY
+            Math.max(proc.x, proc.bx) >= minWorldX && Math.min(proc.x, proc.bx) <= maxWorldX &&
+            Math.max(proc.y, proc.by) >= minWorldY && Math.min(proc.y, proc.by) <= maxWorldY
           ) {
             renderProcessor(proc, scale, halfW, halfH, null);
           }
         }
 
-        // 10. Bantlar üzerindeki hareketli sayı çipleri
-        for (let i = 0; i < visibleBelts.length; i++) {
-          if (visibleBelts[i].item) {
-            renderBeltItem(visibleBelts[i], scale, halfW, halfH);
-          }
+        // Tekil bantlar ve köprü üst hattındaki sayı çipleri
+        for (let i = 0; i < visibleCellsBuf.length; i++) {
+          const cell = visibleCellsBuf[i];
+          const topTrack = cell.tracks[cell.tracks.length - 1];
+          if (topTrack.item) renderBeltItem(topTrack, scale, halfW, halfH, false);
         }
 
-        // 11. İşlemci yerleştirme hayalet önizlemesi
+        // İşlemci hayalet önizlemesi
         if (isProcessorTool(activeTool) && previewCell) {
           const fp = getProcessorFootprint(previewCell.x, previewCell.y, placementDir);
           const valid = canPlaceProcessor(previewCell.x, previewCell.y, placementDir);
           renderProcessor(
-            {
-              op: activeTool,
-              x: fp.ax,
-              y: fp.ay,
-              bx: fp.bx,
-              by: fp.by,
-              dir: placementDir,
-              slotA: null,
-              slotB: null,
-              errorFlash: 0,
-            },
+            { op: activeTool, x: fp.ax, y: fp.ay, bx: fp.bx, by: fp.by, dir: placementDir, slotA: null, slotB: null, errorFlash: 0 },
             scale,
             halfW,
             halfH,
@@ -1916,68 +2349,43 @@
       let lastHudX = "";
       let lastHudY = "";
       let lastHudZoom = "";
-
       function updateHud() {
-        const displayX = String(Math.round(camera.x) || 0);
-        const displayY = String(Math.round(camera.y) || 0);
-        const displayZoom = `${Math.round(camera.zoom * 100)}%`;
-
-        if (displayX !== lastHudX) {
-          lastHudX = displayX;
-          hudXEl.textContent = displayX;
-        }
-        if (displayY !== lastHudY) {
-          lastHudY = displayY;
-          hudYEl.textContent = displayY;
-        }
-        if (displayZoom !== lastHudZoom) {
-          lastHudZoom = displayZoom;
-          hudZoomEl.textContent = displayZoom;
-        }
+        const dx = String(Math.round(camera.x) || 0);
+        const dy = String(Math.round(camera.y) || 0);
+        const dz = `${Math.round(camera.zoom * 100)}%`;
+        if (dx !== lastHudX) { lastHudX = dx; hudXEl.textContent = dx; }
+        if (dy !== lastHudY) { lastHudY = dy; hudYEl.textContent = dy; }
+        if (dz !== lastHudZoom) { lastHudZoom = dz; hudZoomEl.textContent = dz; }
       }
 
-      // =====================================================================
-      // Boyutlandırma
-      // =====================================================================
       function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
-        const nextWidth = Math.max(1, Math.round(rect.width || window.innerWidth));
-        const nextHeight = Math.max(1, Math.round(rect.height || window.innerHeight));
-        const nextDpr = Math.min(window.devicePixelRatio || 1, 3);
-
+        const nw = Math.max(1, Math.round(rect.width || window.innerWidth));
+        const nh = Math.max(1, Math.round(rect.height || window.innerHeight));
+        const nd = Math.min(window.devicePixelRatio || 1, 3);
         if (
-          nextWidth === viewport.width &&
-          nextHeight === viewport.height &&
-          nextDpr === viewport.dpr &&
-          canvas.width === Math.round(nextWidth * nextDpr) &&
-          canvas.height === Math.round(nextHeight * nextDpr)
-        ) {
-          return;
-        }
-
-        viewport.width = nextWidth;
-        viewport.height = nextHeight;
-        viewport.dpr = nextDpr;
-
-        canvas.width = Math.round(nextWidth * nextDpr);
-        canvas.height = Math.round(nextHeight * nextDpr);
+          nw === viewport.width && nh === viewport.height && nd === viewport.dpr &&
+          canvas.width === Math.round(nw * nd) && canvas.height === Math.round(nh * nd)
+        ) return;
+        viewport.width = nw;
+        viewport.height = nh;
+        viewport.dpr = nd;
+        canvas.width = Math.round(nw * nd);
+        canvas.height = Math.round(nh * nd);
         requestRender();
       }
 
       // =====================================================================
-      // Girdi Yönetimi: Kaydırma + Pinch-to-Zoom + Bant / İşlemci / Silici
+      // Dokunmatik ve Fare Girdi Yönetimi
       // =====================================================================
       const activePointers = new Map();
       let panState = null;
       let pinchState = null;
-      let toolDragState = null; // { pointerId, tool, startX, startY, lastCell, committed }
+      let toolDragState = null;
 
       function getCanvasPoint(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
-        return {
-          x: clientX - rect.left,
-          y: clientY - rect.top,
-        };
+        return { x: clientX - rect.left, y: clientY - rect.top };
       }
 
       function getDistance(a, b) {
@@ -1985,20 +2393,15 @@
       }
 
       function getMidpoint(a, b) {
-        return {
-          x: (a.x + b.x) * 0.5,
-          y: (a.y + b.y) * 0.5,
-        };
+        return { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
       }
 
       function syncGestureMode() {
         const entries = Array.from(activePointers.entries());
-
         if (entries.length >= 2) {
           toolDragState = null;
           previewCell = null;
           panState = null;
-
           const [[id1, pt1], [id2, pt2]] = entries;
           const mid = getMidpoint(pt1, pt2);
           pinchState = {
@@ -2013,7 +2416,6 @@
         } else if (entries.length === 1) {
           const [id, pt] = entries[0];
           pinchState = null;
-
           if (!pt.forcePan && activeTool !== null) {
             panState = null;
             canvas.classList.remove("is-panning");
@@ -2037,21 +2439,12 @@
       }
 
       canvas.addEventListener("pointerdown", (e) => {
-        if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1 && e.button !== 2) {
-          return;
-        }
-
+        if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
         cancelResetAnimation();
-
         const pt = getCanvasPoint(e.clientX, e.clientY);
         const forcePan = e.pointerType === "mouse" && (e.button === 1 || e.button === 2);
         activePointers.set(e.pointerId, { x: pt.x, y: pt.y, forcePan });
-
-        try {
-          canvas.setPointerCapture(e.pointerId);
-        } catch (_) {
-          // Sentetik olaylarda sessizce devam et
-        }
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 
         if (activePointers.size === 1 && !forcePan && activeTool !== null) {
           pinchState = null;
@@ -2064,15 +2457,15 @@
             startY: pt.y,
             lastCell: startCell,
             committed: false,
+            lastStepDir: -1,
+            eraseAxis: null,
           };
-
           if (isProcessorTool(activeTool)) {
             previewCell = startCell;
             requestRender();
           }
           return;
         }
-
         syncGestureMode();
       });
 
@@ -2080,7 +2473,6 @@
         const pt = getCanvasPoint(e.clientX, e.clientY);
         const entry = activePointers.get(e.pointerId);
 
-        // Fare basılı değilken işlemci aracı aktifse canlı hayalet önizlemeyi güncelle
         if (!entry) {
           if (e.pointerType === "mouse" && isProcessorTool(activeTool)) {
             const cell = screenToCell(pt.x, pt.y);
@@ -2099,27 +2491,17 @@
           const p1 = activePointers.get(pinchState.id1);
           const p2 = activePointers.get(pinchState.id2);
           if (!p1 || !p2) return;
-
           const currentDist = Math.max(getDistance(p1, p2), 1);
           const currentMid = getMidpoint(p1, p2);
-          const nextZoom = clamp(
-            pinchState.startZoom * (currentDist / pinchState.startDistance),
-            CONFIG.MIN_ZOOM,
-            CONFIG.MAX_ZOOM
-          );
-
-          camera.zoom = nextZoom;
-
+          camera.zoom = clamp(pinchState.startZoom * (currentDist / pinchState.startDistance), CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
           const scale = CONFIG.CELL_SIZE * camera.zoom;
           camera.x = pinchState.anchorWorld.x - (currentMid.x - viewport.width * 0.5) / scale;
           camera.y = pinchState.anchorWorld.y - (currentMid.y - viewport.height * 0.5) / scale;
-
           requestRender();
         } else if (toolDragState && e.pointerId === toolDragState.pointerId) {
           const currCell = screenToCell(pt.x, pt.y);
           const movedDist = Math.hypot(pt.x - toolDragState.startX, pt.y - toolDragState.startY);
-          const changedCell =
-            currCell.x !== toolDragState.lastCell.x || currCell.y !== toolDragState.lastCell.y;
+          const changedCell = currCell.x !== toolDragState.lastCell.x || currCell.y !== toolDragState.lastCell.y;
 
           if (isProcessorTool(toolDragState.tool)) {
             if (changedCell) {
@@ -2133,34 +2515,41 @@
           if (!toolDragState.committed) {
             if (toolDragState.tool === "belt" && changedCell) {
               toolDragState.committed = true;
-            } else if (
-              toolDragState.tool === "eraser" &&
-              (changedCell || movedDist >= CONFIG.DRAG_COMMIT_PX)
-            ) {
+            } else if (toolDragState.tool === "eraser" && (changedCell || movedDist >= CONFIG.DRAG_COMMIT_PX)) {
               toolDragState.committed = true;
-              eraseAt(toolDragState.lastCell.x, toolDragState.lastCell.y);
+              if (changedCell) {
+                const dx = Math.abs(currCell.x - toolDragState.lastCell.x);
+                const dy = Math.abs(currCell.y - toolDragState.lastCell.y);
+                toolDragState.eraseAxis = dx >= dy ? "H" : "V";
+                eraseAt(toolDragState.lastCell.x, toolDragState.lastCell.y, toolDragState.eraseAxis);
+              } else {
+                const dx = Math.abs(pt.x - toolDragState.startX);
+                const dy = Math.abs(pt.y - toolDragState.startY);
+                toolDragState.eraseAxis = dx >= dy ? "H" : "V";
+                eraseAt(toolDragState.lastCell.x, toolDragState.lastCell.y, toolDragState.eraseAxis);
+              }
             }
           }
 
           if (toolDragState.committed && changedCell) {
             const { x: prevX, y: prevY } = toolDragState.lastCell;
             if (toolDragState.tool === "belt") {
-              walkCells(prevX, prevY, currCell.x, currCell.y, stepBeltDrag);
+              walkCells(prevX, prevY, currCell.x, currCell.y, (ax, ay, bx, by) => {
+                stepBeltDrag(ax, ay, bx, by, toolDragState);
+              });
             } else if (toolDragState.tool === "eraser") {
-              walkCells(prevX, prevY, currCell.x, currCell.y, (_, __, nx, ny) => {
-                eraseAt(nx, ny);
+              walkCells(prevX, prevY, currCell.x, currCell.y, (ax, ay, bx, by) => {
+                const axDir = Math.abs(bx - ax) >= Math.abs(by - ay) ? "H" : "V";
+                toolDragState.eraseAxis = axDir;
+                eraseAt(bx, by, axDir);
               });
             }
             toolDragState.lastCell = currCell;
           }
         } else if (panState && e.pointerId === panState.pointerId) {
           const scale = CONFIG.CELL_SIZE * camera.zoom;
-          const dx = pt.x - panState.startScreenX;
-          const dy = pt.y - panState.startScreenY;
-
-          camera.x = panState.startCameraX - dx / scale;
-          camera.y = panState.startCameraY - dy / scale;
-
+          camera.x = panState.startCameraX - (pt.x - panState.startScreenX) / scale;
+          camera.y = panState.startCameraY - (pt.y - panState.startScreenY) / scale;
           requestRender();
         }
       });
@@ -2174,33 +2563,21 @@
 
       function handlePointerEnd(e, isCancel) {
         if (!activePointers.has(e.pointerId)) return;
-
         if (!isCancel && toolDragState && toolDragState.pointerId === e.pointerId) {
           const { x, y } = toolDragState.lastCell;
           if (isProcessorTool(toolDragState.tool)) {
             placeProcessor(toolDragState.tool, x, y, placementDir);
-            if (e.pointerType !== "mouse") {
-              previewCell = null;
-            }
+            if (e.pointerType !== "mouse") previewCell = null;
             requestRender();
           } else if (!toolDragState.committed) {
-            if (toolDragState.tool === "belt") {
-              placeSmartSingleBelt(x, y);
-            } else if (toolDragState.tool === "eraser") {
-              eraseAt(x, y);
-            }
+            if (toolDragState.tool === "belt") placeSmartSingleBelt(x, y);
+            else if (toolDragState.tool === "eraser") eraseAt(x, y, null);
           }
-        } else if (isCancel && toolDragState && toolDragState.pointerId === e.pointerId) {
-          if (isProcessorTool(toolDragState.tool)) {
-            previewCell = null;
-            requestRender();
-          }
+        } else if (isCancel && toolDragState && toolDragState.pointerId === e.pointerId && isProcessorTool(toolDragState.tool)) {
+          previewCell = null;
+          requestRender();
         }
-
-        if (toolDragState && toolDragState.pointerId === e.pointerId) {
-          toolDragState = null;
-        }
-
+        if (toolDragState && toolDragState.pointerId === e.pointerId) toolDragState = null;
         activePointers.delete(e.pointerId);
         syncGestureMode();
       }
@@ -2214,42 +2591,25 @@
         (e) => {
           e.preventDefault();
           cancelResetAnimation();
-
           const pt = getCanvasPoint(e.clientX, e.clientY);
           const worldBefore = screenToWorld(pt.x, pt.y);
-
           let deltaY = e.deltaY;
           if (e.deltaMode === 1) deltaY *= 16;
           else if (e.deltaMode === 2) deltaY *= viewport.height;
-
-          const zoomFactor = Math.exp(-deltaY * CONFIG.WHEEL_ZOOM_SENSITIVITY);
-          const nextZoom = clamp(camera.zoom * zoomFactor, CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
-
+          const nextZoom = clamp(camera.zoom * Math.exp(-deltaY * CONFIG.WHEEL_ZOOM_SENSITIVITY), CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
           if (nextZoom === camera.zoom) return;
-
           camera.zoom = nextZoom;
           const scale = CONFIG.CELL_SIZE * camera.zoom;
           camera.x = worldBefore.x - (pt.x - viewport.width * 0.5) / scale;
           camera.y = worldBefore.y - (pt.y - viewport.height * 0.5) / scale;
-
-          if (activePointers.size > 0 && !toolDragState) {
-            syncGestureMode();
-          }
-
+          if (activePointers.size > 0 && !toolDragState) syncGestureMode();
           requestRender();
         },
         { passive: false }
       );
 
-      // Mobil tarayıcı dokunmatik korumaları
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-      canvas.addEventListener(
-        "touchstart",
-        (e) => {
-          if (e.touches.length > 1) e.preventDefault();
-        },
-        { passive: false }
-      );
+      canvas.addEventListener("touchstart", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
       canvas.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
       window.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
       window.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
@@ -2267,49 +2627,44 @@
         activePointers.clear();
         previewCell = null;
         syncGestureMode();
-
-        if (
-          Math.abs(camera.x) < 0.001 &&
-          Math.abs(camera.y) < 0.001 &&
-          Math.abs(camera.zoom - 1) < 0.001
-        ) {
+        if (Math.abs(camera.x) < 0.001 && Math.abs(camera.y) < 0.001 && Math.abs(camera.zoom - 1) < 0.001) {
           camera.x = 0;
           camera.y = 0;
           camera.zoom = 1;
           requestRender();
           return;
         }
-
-        resetAnim = {
-          startTime: performance.now(),
-          fromX: camera.x,
-          fromY: camera.y,
-          fromZoom: camera.zoom,
-        };
+        resetAnim = { startTime: performance.now(), fromX: camera.x, fromY: camera.y, fromZoom: camera.zoom };
         requestRender();
       });
 
       window.addEventListener("resize", resizeCanvas);
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", resizeCanvas);
-      }
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeCanvas);
 
       resizeCanvas();
       updateRotateUI();
       requestRender();
 
-      // Test ve sonraki aşamalar için temel API
-      window.__beltmatic = {
+      // Test ve inceleme API'si
+      window.__sayihatti = {
         getCamera: () => ({ x: camera.x, y: camera.y, zoom: camera.zoom }),
         getActiveTool: () => activeTool,
         getPlacementDir: () => placementDir,
         getSourceAt,
+        getBeltCell,
         getBeltAt,
-        getBeltCount: () => belts.size,
+        getBeltCount: () => beltCells.size,
+        getBeltTrackCount,
+        getBridgeCount,
+        getIncomingBeltDirs,
+        getTrackOutputs,
         getProcessorAt,
         getProcessorCount: () => processors.size,
         canPlaceProcessor,
         placeProcessor,
+        placeBelt,
+        ensureBridge,
+        eraseAt,
         screenToWorld,
         worldToScreen,
         screenToCell,

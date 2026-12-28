@@ -1,0 +1,27 @@
+# SayıHattı — Geliştirme İlerleme Günlüğü
+
+> Hedef: Tek `index.html`, Canvas 2D, harici kütüphane/görsel yok, tamamen Türkçe koyu tema arayüz, `390×844` mobil dokunmatik uyumlu özgün sayı fabrikası oyunu.
+
+## Başlangıç Depo Kontrolü
+- **Tarih**: 28 Aralık 2026
+- **Açık PR kontrolü**: Açık PR yok (`#1`, `#2`, `#3` daha önce `main` dalına birleştirilmiş, `main` HEAD: `29af596`).
+- **GitHub Pages**: `https://maydonoz2577.github.io/beltmatic/` aktif (`status: built`, kaynak: `main /`).
+- **Çalışma dalı**: `sayihatti-asama-1` (güncel `main` üzerinden açıldı).
+
+## Alınan Temel Tasarım Kararları
+- **Görsel kimlik**: Koyu endüstriyel tema (mor/menekşe vurgu yok). Zemin `#0b1017`, grid `#151f2d` / `#1f2e42`, bant `#14b8a6`, çıkarıcı `#f97316`, `+` `#38bdf8`, `×` `#10b981`, `−` `#f59e0b`, `÷` `#06b6d4`, silici/uyarı `#f43f5e`, Hub `#eab308`. Sayı çipleri yüksek kontrastlı fildişi (`#f8fafc`) üzerine koyu rakam ve renkli kenarlık.
+- **Performans temeli**: `beltCells` ve diğer harita yapılarında string yerine tamsayı anahtar (`(gx + 100000) * 200001 + (gy + 100000)`), yeniden kullanılan `Set` nesneleri, sıkı görünür alan kırpma (culling) ve uzaklaştıkça LOD.
+- **Bant modeli**: Çift katmanlı `BeltCell` (`tracks: [track0]` veya köprüde `[track0, track1]`). İki düz bant dik kesişince otomatik **Köprü** oluşur; yatay ve dikey hatların sayıları birbirine karışmaz.
+- **Birleştirme ve dağıtım**: Yandan bağlanınca `mergeCursor` + `reservedFrom` ile sıralı (round-robin) birleştirme; bir çıkıştan birden çok banda bağlanınca `splitCursor` ile eşit dağıtım (2 yolda %50/%50, 3 yolda %33/%33/%33).
+- **Kısmi silme**: Köprüde sürükleme ekseni belli ise yalnızca o eksendeki hat silinir; tek dokunuşta üstteki hat kaldırılır, alttaki hat kalır.
+- **Otomatik test API**: `window.__sayihatti` (kamera, simülasyon adımı, sayım ve durum okuyucuları).
+
+## Aşama Durumu
+- [x] **Aşama 1 — Bantlar**: Koyu tema (`#0b1017`), SayıHattı markası, tamsayı hücre anahtarları, çift katmanlı otomatik köprü (dik kesişimde sayılar karışmadan geçer), sıralı birleştirme (round-robin), eşit dağıtım (2 yolda %50/%50, 3 yolda %33/%33/%33) ve tek hat/kısmi köprü silme tamamlandı.
+  - Simülasyon testi (`test_stage1.js`): Köprü (13×`1` yatay, 11×`3` dikey sıfır karışma), kısmi silme (yatay sürükle-sil ve tek dokunuş), sıralı birleştirme (`2,1,2,1,2,1,2,1`), 2-yollu (`10/10`) ve 3-yollu (`6/6/6`) eşit dağıtım, yan dal sürükleme, işlemci ve pinch-to-zoom regresyonu GEÇTİ.
+  - Tarayıcı `390×844` testi: Sıfır konsol hatası; koyu tema, turkuaz korkuluklu köprü, dağıtıcı rozeti ve fildişi sayı çipleri görsel olarak doğrulandı.
+- [ ] **Aşama 2 — Makineler**: Çıkarıcı, döndürme, `A⇄B` giriş değiştirme, `< 1` ve tam bölünmeyen bölmede durma + neden gösterme.
+- [ ] **Aşama 3 — İlerleme**: Merkez 4×4 Hub, 24 seviye + sonsuz mod, 1–9 yataklar, `+ → × → − → ÷` sıralı açılım, otomatik çözülebilirlik kanıtı.
+- [ ] **Aşama 4 — Geliştirmeler ve Kayıt**: Hub teslimatlarıyla bant/çıkarıcı/makine hız yükseltme, `localStorage` otomatik kayıt ve sıfırlama.
+- [ ] **Aşama 5 — Kullanım**: Geri al, alan seçimi (kopyala/taşı/sil), duraklat, Hub'a dön, teslim hızı paneli, 3 adımlı öğretici.
+- [ ] **Aşama 6 — Son Kontrol**: Baştan oynama testi, dengeleme, 500+ bant akıcılık ölçümü, GitHub Pages kontrolü.
