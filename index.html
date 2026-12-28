@@ -12,22 +12,32 @@
   <style>
     :root {
       --bg-canvas: #0b1017;
-      --surface-hud: rgba(17, 25, 39, 0.92);
-      --surface-hud-hover: rgba(25, 37, 56, 0.96);
-      --surface-hud-active: rgba(30, 45, 68, 0.98);
-      --border-hud: rgba(148, 163, 184, 0.18);
+      --surface-hud: rgba(15, 22, 34, 0.94);
+      --surface-hud-elevated: rgba(19, 28, 43, 0.96);
+      --surface-hud-hover: rgba(24, 36, 54, 0.97);
+      --surface-hud-active: rgba(30, 44, 66, 0.98);
+      --surface-card: rgba(17, 25, 39, 0.92);
+      --border-hud: rgba(148, 163, 184, 0.2);
+      --border-subtle: rgba(148, 163, 184, 0.12);
+      --bevel-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       --text-primary: #edf2f7;
       --text-secondary: #94a3b8;
       --accent-belt: #14b8a6;
       --accent-belt-dark: #0f766e;
+      --accent-ext: #f97316;
       --op-add: #38bdf8;
       --op-sub: #f59e0b;
       --op-mul: #10b981;
       --op-div: #06b6d4;
+      --hub-gold: #eab308;
       --danger: #f43f5e;
       --danger-dark: #e11d48;
-      --shadow-hud: 0 4px 16px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
-      --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --shadow-hud: 0 6px 20px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --shadow-dock: 0 14px 36px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -356,17 +366,17 @@
     .tool-btn--belt[aria-pressed="true"] {
       background: var(--accent-belt);
       color: #06211e;
-      box-shadow: 0 2px 12px rgba(20, 184, 166, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .tool-btn--ext {
-      color: #f97316;
+      color: var(--accent-ext);
     }
 
     .tool-btn--ext[aria-pressed="true"] {
-      background: #f97316;
+      background: var(--accent-ext);
       color: #291202;
-      box-shadow: 0 2px 12px rgba(249, 115, 22, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .swap-btn[hidden] {
@@ -394,20 +404,21 @@
     .inspector-bar {
       position: fixed;
       left: 50%;
-      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(72px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      max-width: calc(100vw - 16px);
-      padding: 5px 8px 5px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(244, 63, 94, 0.45);
-      background: rgba(17, 25, 39, 0.96);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: calc(100vw - 20px);
+      max-width: 370px;
+      padding: 10px 11px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-hud);
+      background: rgba(13, 20, 32, 0.96);
       box-shadow: var(--shadow-dock);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      z-index: 11;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 15;
       font-size: 12px;
       color: var(--text-primary);
     }
@@ -416,25 +427,184 @@
       display: none;
     }
 
-    .inspector-bar__reason {
-      color: #fda4af;
-      font-weight: 600;
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .inspector-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 800;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .inspector-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .inspector-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 175px;
+      line-height: 1.15;
+    }
+
+    .inspector-type {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.15;
+    }
+
+    .inspector-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .inspector-status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .inspector-status.is-idle { color: #94a3b8; border-color: rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.72); }
+    .inspector-status.is-wait { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.34); background: rgba(12, 34, 52, 0.85); }
+    .inspector-status.is-info { color: #67e8f9; border-color: rgba(6, 182, 212, 0.38); background: rgba(8, 38, 46, 0.88); }
+    .inspector-status.is-active { color: #5eead4; border-color: rgba(20, 184, 166, 0.42); background: rgba(10, 38, 36, 0.9); }
+    .inspector-status.is-ok { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.42); background: rgba(9, 40, 30, 0.9); }
+    .inspector-status.is-warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.48); background: rgba(46, 30, 10, 0.92); }
+    .inspector-status.is-danger { color: #fda4af; border-color: rgba(244, 63, 94, 0.56); background: rgba(48, 12, 22, 0.94); }
+
+    .inspector-primary {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(9, 14, 23, 0.72);
+    }
+
+    .inspector-bar__reason {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #fda4af;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
     }
 
     .inspector-bar__reason.is-ok {
-      color: #cbd5e1;
+      color: #e2e8f0;
+    }
+
+    .inspector-progress {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .inspector-progress__fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent-belt);
+      transition: width 110ms linear;
+    }
+
+    .inspector-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .inspector-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 5px 7px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(20, 30, 46, 0.78);
+      min-width: 0;
+    }
+
+    .inspector-metric__label {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inspector-metric__val {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inspector-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .inspector-bar__btn {
+      flex: 1;
       height: 30px;
-      padding: 0 10px;
-      border-radius: 999px;
+      padding: 0 9px;
+      border-radius: 9px;
       border: 1px solid var(--border-hud);
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(26, 38, 56, 0.92);
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: 11px;
@@ -442,16 +612,36 @@
       cursor: pointer;
       touch-action: manipulation;
       white-space: nowrap;
+      transition: background-color 120ms ease, transform 100ms ease;
+    }
+
+    .inspector-bar__btn:active {
+      transform: scale(0.96);
+    }
+
+    .inspector-bar__btn[hidden] {
+      display: none;
     }
 
     .inspector-bar__btn--swap {
-      border-color: rgba(245, 158, 11, 0.5);
+      border-color: rgba(245, 158, 11, 0.45);
       color: #fcd34d;
     }
 
+    .inspector-bar__btn--del {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(48, 12, 22, 0.9);
+      color: #fda4af;
+    }
+
     .inspector-bar__btn--close {
-      padding: 0 8px;
+      flex: 0 0 26px;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 999px;
       color: var(--text-secondary);
+      font-size: 11px;
     }
 
     .tool-btn--add {
@@ -461,7 +651,7 @@
     .tool-btn--add[aria-pressed="true"] {
       background: var(--op-add);
       color: #082032;
-      box-shadow: 0 2px 12px rgba(56, 189, 248, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .tool-btn--mul {
@@ -471,7 +661,7 @@
     .tool-btn--mul[aria-pressed="true"] {
       background: var(--op-mul);
       color: #052e22;
-      box-shadow: 0 2px 12px rgba(16, 185, 129, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .tool-btn--sub {
@@ -481,7 +671,7 @@
     .tool-btn--sub[aria-pressed="true"] {
       background: var(--op-sub);
       color: #291803;
-      box-shadow: 0 2px 12px rgba(245, 158, 11, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .tool-btn--div {
@@ -491,7 +681,7 @@
     .tool-btn--div[aria-pressed="true"] {
       background: var(--op-div);
       color: #06252c;
-      box-shadow: 0 2px 12px rgba(6, 182, 212, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .tool-btn--eraser {
@@ -501,7 +691,7 @@
     .tool-btn--eraser[aria-pressed="true"] {
       background: var(--danger);
       color: #ffffff;
-      box-shadow: 0 2px 12px rgba(244, 63, 94, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .tool-btn.is-locked {
@@ -524,49 +714,61 @@
       left: calc(10px + env(safe-area-inset-left, 0px));
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      height: 40px;
-      padding: 0 12px 0 10px;
+      gap: 6px;
+      height: 36px;
+      max-width: calc(100vw - 178px);
+      padding: 0 10px 0 8px;
       border-radius: 999px;
       background: var(--surface-hud);
-      border: 1px solid rgba(234, 179, 8, 0.35);
+      border: 1px solid rgba(234, 179, 8, 0.36);
       box-shadow: var(--shadow-hud);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       pointer-events: none;
+      overflow: hidden;
       z-index: 10;
     }
 
     .hud-goal__level {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       letter-spacing: -0.01em;
-      color: #eab308;
+      color: var(--hub-gold);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .hud-goal__target {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 26px;
-      height: 24px;
-      padding: 0 7px;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 6px;
       border-radius: 999px;
       background: #f8fafc;
-      border: 2px solid #eab308;
+      border: 2px solid var(--hub-gold);
       color: #0f172a;
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       line-height: 1;
+      flex-shrink: 0;
     }
 
     .hud-goal__prog {
       display: flex;
       flex-direction: column;
       gap: 3px;
-      min-width: 58px;
+      min-width: 48px;
+      flex: 1;
+    }
+
+    .hud-goal__meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
     }
 
     .hud-goal__count {
@@ -576,10 +778,12 @@
       font-variant-numeric: tabular-nums;
       color: var(--text-primary);
       line-height: 1;
+      white-space: nowrap;
     }
 
     .hud-goal__bar {
-      width: 58px;
+      width: 100%;
+      min-width: 48px;
       height: 4px;
       border-radius: 999px;
       background: rgba(148, 163, 184, 0.22);
@@ -590,7 +794,7 @@
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: #eab308;
+      background: var(--hub-gold);
       transition: width 180ms ease;
     }
 
@@ -660,8 +864,14 @@
     }
 
     .top-icon-btn:disabled {
-      opacity: 0.38;
+      opacity: 1;
+      background: rgba(13, 19, 30, 0.94);
+      border-color: rgba(148, 163, 184, 0.14);
       cursor: not-allowed;
+    }
+
+    .top-icon-btn:disabled svg {
+      opacity: 0.35;
     }
 
     .top-icon-btn:hover:not(:disabled) {
@@ -737,7 +947,7 @@
     .tool-btn--select[aria-pressed="true"] {
       background: #38bdf8;
       color: #082032;
-      box-shadow: 0 2px 12px rgba(56, 189, 248, 0.4);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .context-bar {
@@ -936,7 +1146,6 @@
       border-radius: 999px;
       background: #10b981;
       border: 1.5px solid #0b1017;
-      box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
     }
 
     .badge-dot[hidden] {
@@ -1156,18 +1365,92 @@
       gap: 8px;
     }
 
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 72px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+      white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .toggle-btn[aria-checked="true"] {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: rgba(20, 184, 166, 0.6);
+      color: #5eead4;
+    }
+
+    body.reduced-motion *,
+    body.reduced-motion *::before,
+    body.reduced-motion *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .tool-btn--compact {
+      min-width: 40px;
+      padding: 0 6px;
+    }
+
+    .tool-btn--op-compact {
+      width: 35px;
+      min-width: 35px;
+    }
+
     @media (max-width: 375px) {
+      .hud-goal {
+        max-width: calc(100vw - 170px);
+        gap: 4px;
+        padding: 0 8px 0 6px;
+      }
+
+      .hud-goal__rate {
+        display: none;
+      }
+
+      .top-actions {
+        gap: 4px;
+      }
+
+      .top-icon-btn {
+        width: 34px;
+        height: 34px;
+      }
+
       .tool-btn {
-        min-width: 40px;
-        padding: 0 6px;
+        min-width: 38px;
+        padding: 0 5px;
         font-size: 9px;
       }
 
-      .tool-btn--op {
-        width: 34px;
-        min-width: 34px;
+      .tool-btn--compact {
+        min-width: 38px;
+        padding: 0 5px;
+      }
+
+      .tool-btn--op,
+      .tool-btn--op-compact {
+        width: 33px;
+        min-width: 33px;
         padding: 0;
         font-size: 18px;
+      }
+
+      .inspector-bar {
+        width: calc(100vw - 14px);
+        padding: 9px 10px;
       }
     }
   </style>
@@ -1181,15 +1464,15 @@
       aria-label="SayıHattı oyun alanı. Sayı yataklarına çıkarıcı koyun, bantlarla Hub'a veya makinelere bağlayın."
     ></canvas>
 
-    <div id="hud-goal" class="hud-goal" aria-live="polite" style="height:36px;padding:0 10px 0 8px;gap:6px;">
+    <div id="hud-goal" class="hud-goal" aria-live="polite">
       <span id="hud-level" class="hud-goal__level">Sv. 1</span>
-      <span id="hud-target" class="hud-goal__target" style="min-width:24px;height:22px;font-size:12px;">2</span>
-      <div class="hud-goal__prog" style="min-width:48px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
+      <span id="hud-target" class="hud-goal__target">2</span>
+      <div class="hud-goal__prog">
+        <div class="hud-goal__meta">
           <span id="hud-delivered" class="hud-goal__count">0/10</span>
           <span id="hud-rate" class="hud-goal__rate">0/dk</span>
         </div>
-        <div class="hud-goal__bar" style="width:100%;min-width:60px;"><div id="hud-progress-fill" class="hud-goal__fill"></div></div>
+        <div class="hud-goal__bar"><div id="hud-progress-fill" class="hud-goal__fill"></div></div>
       </div>
     </div>
 
@@ -1200,7 +1483,7 @@
     </div>
 
     <div id="pause-pill" class="pause-pill" hidden>⏸ Duraklatıldı</div>
-    <div id="bench-pill" class="pause-pill" hidden style="border-color:rgba(20,184,166,0.65);background:rgba(9,31,32,0.95);color:#5eead4;font-family:var(--font-mono);font-size:10px;white-space:nowrap;"></div>
+    <div id="bench-pill" class="pause-pill" hidden style="border-color:rgba(20,184,166,0.65);background:rgba(9,31,32,0.95);color:#5eead4;font-family:var(--font-mono);font-size:10px;white-space:nowrap;max-width:calc(100vw - 16px);overflow:hidden;text-overflow:ellipsis;"></div>
     <div id="hud-hint" class="hud-hint" role="status" aria-live="polite"></div>
 
     <div class="top-actions">
@@ -1269,6 +1552,13 @@
             </div>
             <div class="settings-row">
               <div>
+                <div style="font-weight:700;">Az Hareket Modu</div>
+                <div class="settings-row__sub">Nabız ve dekoratif ışıkları azaltır; simülasyon hızı değişmez</div>
+              </div>
+              <button id="reduced-motion-btn" class="toggle-btn" type="button" role="switch" aria-checked="false">Kapalı</button>
+            </div>
+            <div class="settings-row">
+              <div>
                 <div style="font-weight:700;">Fabrikayı Sıfırla</div>
                 <div class="settings-row__sub">Tüm ilerleme ve kayıt silinir</div>
               </div>
@@ -1325,15 +1615,33 @@
       </button>
     </div>
 
-    <div id="inspector-bar" class="inspector-bar" hidden role="region" aria-label="Makine denetçisi">
-      <span id="inspector-reason" class="inspector-bar__reason">Hazır</span>
-      <button id="inspector-swap-btn" class="inspector-bar__btn inspector-bar__btn--swap" type="button">A⇄B</button>
-      <button id="inspector-clear-btn" class="inspector-bar__btn" type="button">Temizle</button>
-      <button id="inspector-close-btn" class="inspector-bar__btn inspector-bar__btn--close" type="button" aria-label="Kapat">✕</button>
+    <div id="inspector-bar" class="inspector-bar" hidden role="region" aria-label="Makine ve bant detay paneli">
+      <div class="inspector-head">
+        <span id="inspector-badge" class="inspector-badge">+</span>
+        <div class="inspector-titles">
+          <span id="inspector-title" class="inspector-title">TOPLAMA MK-I</span>
+          <span id="inspector-type" class="inspector-type">Matematik Makinesi • Sv. 1</span>
+        </div>
+        <span id="inspector-status" class="inspector-status is-idle">Boşta</span>
+        <button id="inspector-close-btn" class="inspector-bar__btn inspector-bar__btn--close" type="button" aria-label="Kapat">✕</button>
+      </div>
+      <div class="inspector-primary">
+        <div id="inspector-reason" class="inspector-bar__reason">Hazır</div>
+        <div id="inspector-progress-wrap" class="inspector-progress">
+          <div id="inspector-progress-fill" class="inspector-progress__fill"></div>
+        </div>
+      </div>
+      <div id="inspector-metrics" class="inspector-metrics"></div>
+      <div id="inspector-actions" class="inspector-actions">
+        <button id="inspector-swap-btn" class="inspector-bar__btn inspector-bar__btn--swap" type="button">A⇄B</button>
+        <button id="inspector-rotate-btn" class="inspector-bar__btn" type="button">Döndür</button>
+        <button id="inspector-clear-btn" class="inspector-bar__btn" type="button">Temizle</button>
+        <button id="inspector-delete-btn" class="inspector-bar__btn inspector-bar__btn--del" type="button">Sil</button>
+      </div>
     </div>
 
     <nav id="tool-menu" class="tool-menu" aria-label="Araç menüsü">
-      <button id="tool-belt-btn" class="tool-btn tool-btn--belt" type="button" data-tool="belt" aria-pressed="false" style="min-width:40px;padding:0 6px;">
+      <button id="tool-belt-btn" class="tool-btn tool-btn--belt tool-btn--compact" type="button" data-tool="belt" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2" y="7" width="20" height="10" rx="3"></rect>
           <polyline points="8 10 10.5 12 8 14"></polyline>
@@ -1342,7 +1650,7 @@
         <span>Bant</span>
       </button>
 
-      <button id="tool-extractor-btn" class="tool-btn tool-btn--ext" type="button" data-tool="extractor" aria-label="Sayı çıkarıcı" aria-pressed="false" style="min-width:38px;padding:0 6px;">
+      <button id="tool-extractor-btn" class="tool-btn tool-btn--ext tool-btn--compact" type="button" data-tool="extractor" aria-label="Sayı çıkarıcı" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="4" y="4" width="16" height="16" rx="3"></rect>
           <circle cx="12" cy="12" r="3"></circle>
@@ -1353,21 +1661,21 @@
 
       <span class="tool-menu__divider" aria-hidden="true"></span>
 
-      <button id="tool-add-btn" class="tool-btn tool-btn--op tool-btn--add" type="button" data-tool="add" aria-label="Toplama makinesi" aria-pressed="false" style="width:35px;min-width:35px;">+</button>
-      <button id="tool-mul-btn" class="tool-btn tool-btn--op tool-btn--mul" type="button" data-tool="mul" aria-label="Çarpma makinesi" aria-pressed="false" style="width:35px;min-width:35px;">×</button>
-      <button id="tool-sub-btn" class="tool-btn tool-btn--op tool-btn--sub" type="button" data-tool="sub" aria-label="Çıkarma makinesi" aria-pressed="false" style="width:35px;min-width:35px;">−</button>
-      <button id="tool-div-btn" class="tool-btn tool-btn--op tool-btn--div" type="button" data-tool="div" aria-label="Bölme makinesi" aria-pressed="false" style="width:35px;min-width:35px;">÷</button>
+      <button id="tool-add-btn" class="tool-btn tool-btn--op tool-btn--op-compact tool-btn--add" type="button" data-tool="add" aria-label="Toplama makinesi" aria-pressed="false">+</button>
+      <button id="tool-mul-btn" class="tool-btn tool-btn--op tool-btn--op-compact tool-btn--mul" type="button" data-tool="mul" aria-label="Çarpma makinesi" aria-pressed="false">×</button>
+      <button id="tool-sub-btn" class="tool-btn tool-btn--op tool-btn--op-compact tool-btn--sub" type="button" data-tool="sub" aria-label="Çıkarma makinesi" aria-pressed="false">−</button>
+      <button id="tool-div-btn" class="tool-btn tool-btn--op tool-btn--op-compact tool-btn--div" type="button" data-tool="div" aria-label="Bölme makinesi" aria-pressed="false">÷</button>
 
       <span class="tool-menu__divider" aria-hidden="true"></span>
 
-      <button id="tool-select-btn" class="tool-btn tool-btn--select" type="button" data-tool="select" aria-label="Alan seç" aria-pressed="false" style="min-width:38px;padding:0 6px;">
+      <button id="tool-select-btn" class="tool-btn tool-btn--select tool-btn--compact" type="button" data-tool="select" aria-label="Alan seç" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"></rect>
         </svg>
         <span>Seç</span>
       </button>
 
-      <button id="tool-eraser-btn" class="tool-btn tool-btn--eraser" type="button" data-tool="eraser" aria-pressed="false" style="min-width:38px;padding:0 6px;">
+      <button id="tool-eraser-btn" class="tool-btn tool-btn--eraser tool-btn--compact" type="button" data-tool="eraser" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l9.9-9.9c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L15 18"></path>
           <path d="M6.5 10.5L13.5 17.5"></path>
@@ -1403,48 +1711,69 @@
         DRAG_COMMIT_PX: 8,
         COLORS: {
           background: "#0b1017",
-          minorLine: [21, 31, 45],
-          majorLine: [31, 46, 66],
+          minorLine: [20, 29, 43],
+          majorLine: [30, 44, 64],
           axisLine: [42, 62, 88],
           originFill: "rgba(20, 184, 166, 0.08)",
           originBorder: "rgba(20, 184, 166, 0.35)",
           originDot: "#14b8a6",
-          // Bant renkleri
-          beltRail: "#33475f",
-          beltRailLower: "#223042",
-          beltTrack: "#182434",
-          beltTrackLower: "#111926",
-          beltChevron: "rgba(45, 212, 191, 0.58)",
-          beltChevronLower: "rgba(45, 212, 191, 0.3)",
-          bridgeDeck: "#1f3045",
+          // Bant renkleri (metalik ray + oyuk yatak)
+          beltShadow: "rgba(0, 0, 0, 0.34)",
+          beltRail: "#344861",
+          beltRailHighlight: "#47607e",
+          beltRailLower: "#1e2c3e",
+          beltTrack: "#141f2e",
+          beltTrackGroove: "#0f1724",
+          beltTrackLower: "#0e1520",
+          beltChevron: "rgba(20, 184, 166, 0.72)",
+          beltChevronLower: "rgba(45, 212, 191, 0.30)",
+          beltChevronBlocked: "rgba(245, 158, 11, 0.58)",
+          bridgeDeck: "#24374f",
+          bridgeDeckHighlight: "#3b5575",
           bridgeBorder: "#14b8a6",
-          bridgeShadow: "rgba(0, 0, 0, 0.6)",
+          bridgeShadow: "rgba(0, 0, 0, 0.62)",
+          bridgeAbutment: "#2e435e",
           splitterDot: "#14b8a6",
-          splitterBg: "#0f1c2b",
+          splitterBg: "#0d1726",
           // Çıkarıcı
           extractorAccent: "#f97316",
-          extractorBody: "#27170b",
-          extractorInner: "#180f08",
+          extractorBody: "#1e1a18",
+          extractorPanel: "#2b1c12",
+          extractorInner: "#140d09",
           // Hub
-          hubBase: "#121a26",
+          hubBase: "#101724",
+          hubPanel: "#162033",
           hubBorder: "#eab308",
-          hubInner: "#1e2a3c",
+          hubTrim: "#a16207",
+          hubInner: "#182334",
           hubGold: "#eab308",
           // Sayı çipleri (yüksek kontrast fildişi)
           chipFill: "#f8fafc",
+          chipShade: "#e2e8f0",
           chipText: "#0f172a",
-          chipShadow: "rgba(0, 0, 0, 0.45)",
+          chipShadow: "rgba(0, 0, 0, 0.44)",
           computedBorder: "#14b8a6",
           // İşlemciler
-          procFill: "#131e2e",
-          procShadow: "rgba(0, 0, 0, 0.5)",
+          procFill: "#141e2e",
+          procBay: "#0e1623",
+          procRim: "#2d4058",
+          procShadow: "rgba(0, 0, 0, 0.52)",
           procInputArrow: "#94a3b8",
-          procErrorFill: "#2a1219",
+          procErrorFill: "#281118",
           procErrorBorder: "#f43f5e",
+          procWarnBorder: "#f59e0b",
           previewValidBorder: "#10b981",
           previewValidFill: "rgba(16, 185, 129, 0.16)",
           previewInvalidBorder: "#f43f5e",
           previewInvalidFill: "rgba(244, 63, 94, 0.18)",
+          // Durum LED'leri
+          ledIdle: "#475569",
+          ledWait: "#38bdf8",
+          ledInput: "#06b6d4",
+          ledWork: "#14b8a6",
+          ledOut: "#10b981",
+          ledFull: "#f59e0b",
+          ledError: "#f43f5e",
         },
         SOURCE_STYLES: {
           1: { fill: "#0d2236", border: "#38bdf8", text: "#7dd3fc" },
@@ -1458,12 +1787,13 @@
           9: { fill: "#2e2508", border: "#eab308", text: "#fef08a" },
         },
         OP_STYLES: {
-          add: { symbol: "+", accent: "#38bdf8", soft: "rgba(56, 189, 248, 0.1)", ordered: false, darkText: "#082032" },
-          mul: { symbol: "×", accent: "#10b981", soft: "rgba(16, 185, 129, 0.1)", ordered: false, darkText: "#052e22" },
-          sub: { symbol: "−", accent: "#f59e0b", soft: "rgba(245, 158, 11, 0.1)", ordered: true, darkText: "#291803" },
-          div: { symbol: "÷", accent: "#06b6d4", soft: "rgba(6, 182, 212, 0.1)", ordered: true, darkText: "#06252c" },
+          add: { name: "TOPLAMA", symbol: "+", accent: "#38bdf8", soft: "rgba(56, 189, 248, 0.1)", ordered: false, darkText: "#082032" },
+          mul: { name: "ÇARPMA", symbol: "×", accent: "#10b981", soft: "rgba(16, 185, 129, 0.1)", ordered: false, darkText: "#052e22" },
+          sub: { name: "ÇIKARMA", symbol: "−", accent: "#f59e0b", soft: "rgba(245, 158, 11, 0.1)", ordered: true, darkText: "#291803" },
+          div: { name: "BÖLME", symbol: "÷", accent: "#06b6d4", soft: "rgba(6, 182, 212, 0.1)", ordered: true, darkText: "#06252c" },
         },
       };
+      const ROMAN_TIERS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
       // =====================================================================
       // 24 Özgün Seviye + Sonsuz Mod + Sıralı Araç Açılımı (+, ×, −, ÷)
@@ -1639,10 +1969,37 @@
       const swapBtn = document.getElementById("swap-btn");
       const swapBadge = document.getElementById("swap-badge");
       const inspectorBar = document.getElementById("inspector-bar");
+      const inspectorBadgeEl = document.getElementById("inspector-badge");
+      const inspectorTitleEl = document.getElementById("inspector-title");
+      const inspectorTypeEl = document.getElementById("inspector-type");
+      const inspectorStatusEl = document.getElementById("inspector-status");
       const inspectorReasonEl = document.getElementById("inspector-reason");
+      const inspectorProgressWrapEl = document.getElementById("inspector-progress-wrap");
+      const inspectorProgressFillEl = document.getElementById("inspector-progress-fill");
+      const inspectorMetricsEl = document.getElementById("inspector-metrics");
       const inspectorSwapBtn = document.getElementById("inspector-swap-btn");
+      const inspectorRotateBtn = document.getElementById("inspector-rotate-btn");
       const inspectorClearBtn = document.getElementById("inspector-clear-btn");
+      const inspectorDeleteBtn = document.getElementById("inspector-delete-btn");
       const inspectorCloseBtn = document.getElementById("inspector-close-btn");
+      const reducedMotionBtn = document.getElementById("reduced-motion-btn");
+
+      let reducedMotion = false;
+      function setReducedMotion(enabled, persist = true) {
+        reducedMotion = Boolean(enabled);
+        if (document.body && document.body.classList && document.body.classList.toggle) {
+          document.body.classList.toggle("reduced-motion", reducedMotion);
+        }
+        if (reducedMotionBtn) {
+          reducedMotionBtn.setAttribute("aria-checked", String(reducedMotion));
+          reducedMotionBtn.textContent = reducedMotion ? "Açık" : "Kapalı";
+        }
+        if (reducedMotion) hubDeliveryPulses.length = 0;
+        if (persist && typeof IS_BENCH_MODE !== "undefined" && !IS_BENCH_MODE) {
+          scheduleSave();
+        }
+        if (typeof requestRender === "function") requestRender();
+      }
 
       const toolButtons = {
         belt: document.getElementById("tool-belt-btn"),
@@ -1664,6 +2021,7 @@
       const RATE_WINDOW_SEC = 30;
       let lastUpgradeDomRefresh = 0;
       let lastStatsDomRefresh = 0;
+      let lastInspectorDomRefresh = 0;
       let currentFps = 60;
       let lastSimMs = 0;
       let lastRenderMs = 0;
@@ -1776,6 +2134,8 @@
       let currentLevel = 1;
       let levelDelivered = 0;
       let hubFlash = 0;
+      let hubAnyFlash = 0;
+      const hubDeliveryPulses = []; // [{ x, y, value, isTarget, age, maxAge }]
       let totalDelivered = 0;
       const hubBank = new Map(); // value -> toplam stok adedi
 
@@ -2008,12 +2368,20 @@
         }
       }
 
-      function deliverToHub(value) {
+      function deliverToHub(value, fromX = null, fromY = null) {
         totalDelivered++;
         hubBank.set(value, (hubBank.get(value) || 0) + 1);
         deliveryEvents.push({ t: simClockSec, v: value });
         const cfg = getLevelConfig(currentLevel);
-        if (value === cfg.target) {
+        const isTarget = value === cfg.target;
+        hubAnyFlash = Math.max(hubAnyFlash, isTarget ? 0.85 : 0.45);
+        if (!reducedMotion && fromX !== null && fromY !== null) {
+          const px = clamp(fromX + 0.5, HUB_MIN_X, HUB_MAX_X + 1);
+          const py = clamp(fromY + 0.5, HUB_MIN_Y, HUB_MAX_Y + 1);
+          if (hubDeliveryPulses.length >= 12) hubDeliveryPulses.shift();
+          hubDeliveryPulses.push({ x: px, y: py, value, isTarget, age: 0, maxAge: isTarget ? 0.55 : 0.42 });
+        }
+        if (isTarget) {
           levelDelivered++;
           hubFlash = 1.0;
           if (levelDelivered >= cfg.count) {
@@ -2139,24 +2507,99 @@
         return getSourceAt(gx, gy) > 0 && !extractors.has(k) && !processorCells.has(k) && !beltCells.has(k);
       }
 
+      function initExtractorTelemetry(ext) {
+        ext.totalProduced = ext.totalProduced || 0;
+        ext.recentOps = Array.isArray(ext.recentOps) ? ext.recentOps : [];
+        ext.createdAt = typeof ext.createdAt === "number" ? ext.createdAt : simClockSec;
+        ext.justProducedFlash = typeof ext.justProducedFlash === "number" ? ext.justProducedFlash : 0;
+        ext.blockedTime = typeof ext.blockedTime === "number" ? ext.blockedTime : 0;
+        return ext;
+      }
+
+      function getExtractorConnectionInfo(ext) {
+        const dv = DIRS[ext.dir];
+        const tx = ext.x + dv.dx;
+        const ty = ext.y + dv.dy;
+        if (isHubCell(tx, ty)) return { connected: true, targetType: "hub", targetLabel: "Hub" };
+        const procCell = getProcessorCellAt(tx, ty);
+        if (procCell && procCell.proc.dir === ext.dir) {
+          return { connected: true, targetType: "proc", targetLabel: "Makine" };
+        }
+        const recv = getReceivingTrack(tx, ty, ext.dir);
+        if (recv) return { connected: true, targetType: "belt", targetLabel: "Bant" };
+        return { connected: false, targetType: "none", targetLabel: "Bağlı değil" };
+      }
+
+      function getExtractorState(ext) {
+        if (!ext) return { code: "idle", label: "Boşta", tone: "idle", led: CONFIG.COLORS.ledIdle };
+        const conn = getExtractorConnectionInfo(ext);
+        if (ext.output !== null) {
+          if (!conn.connected || (ext.blockedTime || 0) >= 2.0) {
+            return { code: "jammed", label: "Tıkanmış", tone: "danger", led: CONFIG.COLORS.ledError };
+          }
+          return { code: "output_full", label: "Çıkış bandı dolu", tone: "warn", led: CONFIG.COLORS.ledFull };
+        }
+        if ((ext.justProducedFlash || 0) > 0) {
+          return { code: "output_produced", label: "Çıkış üretildi", tone: "ok", led: CONFIG.COLORS.ledOut };
+        }
+        if (!conn.connected) {
+          return { code: "processing", label: "Hazırlanıyor", tone: "active", led: CONFIG.COLORS.ledWork };
+        }
+        return { code: "processing", label: "Üretiyor", tone: "active", led: CONFIG.COLORS.ledWork };
+      }
+
+      function getExtractorStats(ext) {
+        const maxRate = getExtractorSpeed();
+        const interval = 1 / maxRate;
+        const list = ext.recentOps || [];
+        const cutoff = simClockSec - 15;
+        let pruneIdx = 0;
+        while (pruneIdx < list.length && list[pruneIdx] < cutoff) pruneIdx++;
+        if (pruneIdx > 0) list.splice(0, pruneIdx);
+        const span = clamp(simClockSec - (ext.createdAt || 0), 2, 15);
+        const actualRate = list.length / span;
+        const efficiency = ext.output !== null
+          ? 0
+          : list.length > 0
+            ? clamp(Math.round((actualRate / maxRate) * 100), 0, 100)
+            : (simClockSec - (ext.createdAt || 0) < interval ? 100 : 0);
+        const progress = ext.output !== null ? 1 : clamp(1 - ext.timer / interval, 0, 1);
+        return {
+          maxRate,
+          actualRate,
+          efficiency,
+          progress,
+          totalProduced: ext.totalProduced || 0,
+          conn: getExtractorConnectionInfo(ext),
+          tierRoman: ROMAN_TIERS[clamp(upgrades.extractor - 1, 0, ROMAN_TIERS.length - 1)],
+        };
+      }
+
       function placeExtractor(gx, gy, dir) {
         if (!canPlaceExtractor(gx, gy)) return null;
-        const ext = {
+        const ext = initExtractorTelemetry({
           x: gx,
           y: gy,
           dir,
           value: getSourceAt(gx, gy),
           timer: 0.15,
           output: null,
-        };
+        });
         extractors.set(cellKey(gx, gy), ext);
         requestRender();
         return ext;
       }
 
       function removeExtractor(gx, gy) {
-        const ok = extractors.delete(cellKey(gx, gy));
-        if (ok) requestRender();
+        const k = cellKey(gx, gy);
+        const ok = extractors.delete(k);
+        if (ok) {
+          if (inspectedTarget && inspectedTarget.type === "extractor" && inspectedTarget.x === gx && inspectedTarget.y === gy) {
+            inspectedTarget = null;
+            updateInspectorUI();
+          }
+          requestRender();
+        }
         return ok;
       }
 
@@ -2173,6 +2616,117 @@
       let placementDir = 0;
       let placementSwapped = false;
       let inspectedProcessor = null;
+      let inspectedTarget = null; // { type: "proc", proc } | { type: "extractor", x, y } | { type: "belt", x, y } | null
+
+      function initProcessorTelemetry(proc) {
+        proc.lastOpText = typeof proc.lastOpText === "string" ? proc.lastOpText : "";
+        proc.lastResult = proc.lastResult !== undefined ? proc.lastResult : null;
+        proc.opsCompleted = proc.opsCompleted || 0;
+        proc.recentOps = Array.isArray(proc.recentOps) ? proc.recentOps : [];
+        proc.createdAt = typeof proc.createdAt === "number" ? proc.createdAt : simClockSec;
+        proc.inputFlash = typeof proc.inputFlash === "number" ? proc.inputFlash : 0;
+        proc.outputFlash = typeof proc.outputFlash === "number" ? proc.outputFlash : 0;
+        proc.outputBlockedTime = typeof proc.outputBlockedTime === "number" ? proc.outputBlockedTime : 0;
+        proc.workPhase = typeof proc.workPhase === "number" ? proc.workPhase : 0;
+        return proc;
+      }
+
+      function getProcessorConnectivity(proc) {
+        const backDir = OPPOSITE_DIR[proc.dir];
+        const bVec = DIRS[backDir];
+        const cells = [[proc.x, proc.y], [proc.bx, proc.by]];
+        let inConnectedCount = 0;
+        for (let i = 0; i < 2; i++) {
+          const [cx, cy] = cells[i];
+          const nx = cx + bVec.dx;
+          const ny = cy + bVec.dy;
+          const nbBelt = getBeltCell(nx, ny);
+          const hasBelt = nbBelt && nbBelt.tracks.some((t) => t.dir === proc.dir);
+          const nbExt = getExtractorAt(nx, ny);
+          const hasExt = nbExt && nbExt.dir === proc.dir;
+          const nbProc = getProcessorCellAt(nx, ny);
+          const hasProc = nbProc && nbProc.role === "primary" && nbProc.proc.dir === proc.dir;
+          if (hasBelt || hasExt || hasProc) inConnectedCount++;
+        }
+
+        const outVec = DIRS[proc.dir];
+        const ox = proc.x + outVec.dx;
+        const oy = proc.y + outVec.dy;
+        let outConnected = false;
+        let outLabel = "Bağlı değil";
+        if (isHubCell(ox, oy)) {
+          outConnected = true;
+          outLabel = "Hub";
+        } else {
+          const outProc = getProcessorCellAt(ox, oy);
+          if (outProc && outProc.proc.dir === proc.dir) {
+            outConnected = true;
+            outLabel = "Makine";
+          } else if (getReceivingTrack(ox, oy, proc.dir)) {
+            outConnected = true;
+            outLabel = "Bant";
+          }
+        }
+        return { inConnectedCount, outConnected, outLabel };
+      }
+
+      function getProcessorState(proc) {
+        if (!proc) return { code: "idle", label: "Boşta", tone: "idle", led: CONFIG.COLORS.ledIdle };
+        if (proc.stalled) {
+          return { code: "error", label: "Hata durumu", tone: "danger", led: CONFIG.COLORS.ledError };
+        }
+        const conn = getProcessorConnectivity(proc);
+        if (proc.output !== null) {
+          if (!conn.outConnected || (proc.outputBlockedTime || 0) >= 2.0) {
+            return { code: "jammed", label: "Tıkanmış", tone: "danger", led: CONFIG.COLORS.ledError };
+          }
+          return { code: "output_full", label: "Çıkış bandı dolu", tone: "warn", led: CONFIG.COLORS.ledFull };
+        }
+        if (proc.slotA !== null && proc.slotB !== null) {
+          return { code: "processing", label: "İşlem gerçekleştiriyor", tone: "active", led: CONFIG.COLORS.ledWork };
+        }
+        if ((proc.outputFlash || 0) > 0) {
+          return { code: "output_produced", label: "Çıkış üretildi", tone: "ok", led: CONFIG.COLORS.ledOut };
+        }
+        if ((proc.inputFlash || 0) > 0) {
+          return { code: "receiving_input", label: "Girdi alıyor", tone: "info", led: CONFIG.COLORS.ledInput };
+        }
+        if (proc.slotA !== null || proc.slotB !== null || conn.inConnectedCount > 0) {
+          return { code: "waiting_input", label: "Girdi bekliyor", tone: "wait", led: CONFIG.COLORS.ledWait };
+        }
+        return { code: "idle", label: "Boşta", tone: "idle", led: CONFIG.COLORS.ledIdle };
+      }
+
+      function getProcessorStats(proc) {
+        const curDur = getProcessDuration();
+        const maxRate = 1 / curDur;
+        const list = proc.recentOps || [];
+        const cutoff = simClockSec - 15;
+        let pruneIdx = 0;
+        while (pruneIdx < list.length && list[pruneIdx] < cutoff) pruneIdx++;
+        if (pruneIdx > 0) list.splice(0, pruneIdx);
+        const span = clamp(simClockSec - (proc.createdAt || 0), 2, 15);
+        const actualRate = list.length / span;
+        const efficiency = proc.stalled || proc.output !== null
+          ? 0
+          : list.length > 0
+            ? clamp(Math.round((actualRate / maxRate) * 100), 0, 100)
+            : 0;
+        const progress = proc.output !== null
+          ? 1
+          : proc.slotA !== null && proc.slotB !== null && !proc.stalled
+            ? clamp(proc.processTimer / curDur, 0, 1)
+            : 0;
+        return {
+          maxRate,
+          actualRate,
+          efficiency,
+          progress,
+          opsCompleted: proc.opsCompleted || 0,
+          conn: getProcessorConnectivity(proc),
+          tierRoman: ROMAN_TIERS[clamp(upgrades.machine - 1, 0, ROMAN_TIERS.length - 1)],
+        };
+      }
 
       function getProcessorFootprint(ax, ay, dir) {
         const sideDir = (dir + 1) % 4;
@@ -2217,7 +2771,7 @@
         if (!canPlaceProcessor(ax, ay, dir)) return null;
 
         const { bx, by } = getProcessorFootprint(ax, ay, dir);
-        const proc = {
+        const proc = initProcessorTelemetry({
           id: nextProcessorId++,
           op,
           x: ax,
@@ -2233,7 +2787,7 @@
           stalled: false,
           stallReason: "",
           errorFlash: 0,
-        };
+        });
         processors.set(proc.id, proc);
         processorCells.set(cellKey(ax, ay), { proc, role: "primary" });
         processorCells.set(cellKey(bx, by), { proc, role: "secondary" });
@@ -2243,8 +2797,12 @@
 
       function removeProcessor(proc) {
         if (!proc) return false;
-        if (inspectedProcessor && inspectedProcessor.id === proc.id) {
+        if (
+          (inspectedProcessor && inspectedProcessor.id === proc.id) ||
+          (inspectedTarget && inspectedTarget.type === "proc" && inspectedTarget.proc.id === proc.id)
+        ) {
           inspectedProcessor = null;
+          inspectedTarget = null;
           updateInspectorUI();
         }
         processorCells.delete(cellKey(proc.x, proc.y));
@@ -2279,6 +2837,7 @@
         proc.stalled = false;
         proc.stallReason = "";
         proc.errorFlash = 0;
+        proc.outputBlockedTime = 0;
         updateInspectorUI();
         requestRender();
         return true;
@@ -2322,6 +2881,7 @@
       const beltCells = new Map();
       const allTracks = []; // Simülasyonda hızlı düz dizi
       let beltAnimTime = 0;
+      let beltAnimPhase = 0;
       let lastBeltDir = 1;
 
       function createTrack(gx, gy, dir) {
@@ -2333,6 +2893,8 @@
           fromDir: OPPOSITE_DIR[dir],
           item: null,
           moved: false,
+          blocked: false,
+          frozenPhase: 0,
           mergeCursor: 0,
           reservedFrom: -1,
           splitCursor: 0,
@@ -2681,6 +3243,10 @@
           }
           beltCells.delete(k);
           rebuildTrackList();
+          if (inspectedTarget && inspectedTarget.type === "belt" && inspectedTarget.x === gx && inspectedTarget.y === gy) {
+            inspectedTarget = null;
+            updateInspectorUI();
+          }
           requestRender();
           return true;
         }
@@ -2923,9 +3489,9 @@
       }
 
       /** Bir sayı değerini (çıkarıcı veya makine çıkışı) (tx, ty) hücresindeki Hub'a, banta veya makineye aktarır */
-      function pushValueToTarget(tx, ty, flowDir, value) {
+      function pushValueToTarget(tx, ty, flowDir, value, fromMachine = false, fromX = null, fromY = null) {
         if (isHubCell(tx, ty)) {
-          deliverToHub(value);
+          deliverToHub(value, fromX, fromY);
           return true;
         }
         const procCell = getProcessorCellAt(tx, ty);
@@ -2933,18 +3499,21 @@
           const slotKey = getSlotForCell(procCell.proc, procCell.role);
           if (procCell.proc[slotKey] === null) {
             procCell.proc[slotKey] = value;
+            procCell.proc.inputFlash = 0.24;
             return true;
           }
           return false;
         }
         const recv = getReceivingTrack(tx, ty, flowDir);
         if (recv && recv.item === null) {
-          recv.item = {
+          const itemObj = {
             value,
             progress: 0,
             fromDir: OPPOSITE_DIR[flowDir],
             toDir: recv.dir,
           };
+          if (fromMachine) itemObj.fromMachine = true;
+          recv.item = itemObj;
           return true;
         }
         return false;
@@ -2953,27 +3522,48 @@
       function stepSimulation(dt) {
         simClockSec += dt;
         if (hubFlash > 0) hubFlash = Math.max(0, hubFlash - dt * 2.4);
+        if (hubAnyFlash > 0) hubAnyFlash = Math.max(0, hubAnyFlash - dt * 2.6);
+        for (let i = hubDeliveryPulses.length - 1; i >= 0; i--) {
+          hubDeliveryPulses[i].age += dt;
+          if (hubDeliveryPulses[i].age >= hubDeliveryPulses[i].maxAge) {
+            hubDeliveryPulses.splice(i, 1);
+          }
+        }
         if (allTracks.length === 0 && processors.size === 0 && extractors.size === 0) return;
 
         const curBeltSpeed = getBeltSpeed();
         const curProcDur = getProcessDuration();
         beltAnimTime += dt * (curBeltSpeed / CONFIG.BELT_SPEED);
+        beltAnimPhase = (beltAnimPhase + curBeltSpeed * dt) % 1;
         const moveStep = curBeltSpeed * dt;
 
-        // 1. İşlemcileri ilerlet (hatalı işlemde durur, girişleri korur, nedenini gösterir)
+        // 1. İşlemcileri ilerlet (hatalı işlemde durur, girişleri korur, gerçek durum telemetrisi günceller)
         for (const proc of processors.values()) {
           if (proc.errorFlash > 0) proc.errorFlash = Math.max(0, proc.errorFlash - dt);
+          if (proc.inputFlash > 0) proc.inputFlash = Math.max(0, proc.inputFlash - dt);
+          if (proc.outputFlash > 0) proc.outputFlash = Math.max(0, proc.outputFlash - dt);
           if (proc.stalled) continue;
           if (proc.slotA !== null && proc.slotB !== null && proc.output === null) {
+            proc.workPhase = ((proc.workPhase || 0) + dt * 3.4) % (Math.PI * 2);
             proc.processTimer += dt;
             if (proc.processTimer >= curProcDur) {
               const res = computeProcessorOp(proc.op, proc.slotA, proc.slotB);
+              const sym = CONFIG.OP_STYLES[proc.op].symbol;
               proc.processTimer = 0;
               if (res.ok) {
+                proc.lastOpText = `${proc.slotA} ${sym} ${proc.slotB} = ${res.value}`;
+                proc.lastResult = res.value;
+                proc.opsCompleted = (proc.opsCompleted || 0) + 1;
+                if (!proc.recentOps) proc.recentOps = [];
+                proc.recentOps.push(simClockSec);
+                if (proc.recentOps.length > 40) proc.recentOps.shift();
+                proc.outputFlash = 0.24;
                 proc.slotA = null;
                 proc.slotB = null;
                 proc.output = res.value;
               } else {
+                proc.lastOpText = `${proc.slotA} ${sym} ${proc.slotB} ⚠`;
+                proc.lastResult = null;
                 proc.stalled = true;
                 proc.stallReason = res.reason;
                 proc.errorFlash = CONFIG.ERROR_FLASH_DURATION;
@@ -2986,7 +3576,11 @@
         }
 
         // 2. Birleştirme rezervasyonları ve bant akışı
-        for (let i = 0; i < allTracks.length; i++) allTracks[i].moved = false;
+        for (let i = 0; i < allTracks.length; i++) {
+          const t = allTracks[i];
+          t.moved = false;
+          if (t.item === null) t.blocked = false;
+        }
         updateMergeReservations();
 
         function advanceTrack(track) {
@@ -3010,16 +3604,18 @@
           }
 
           if (chosenInfo) {
+            track.blocked = false;
             const out = chosenInfo.out;
             track.item.toDir = out.dir;
             const nextProgress = track.item.progress + moveStep;
             if (nextProgress >= 1) {
               if (out.type === "hub") {
-                deliverToHub(track.item.value);
+                deliverToHub(track.item.value, track.x, track.y);
                 track.item = null;
               } else if (out.type === "proc") {
                 const slotKey = getSlotForCell(out.procCell.proc, out.procCell.role);
                 out.procCell.proc[slotKey] = track.item.value;
+                out.procCell.proc.inputFlash = 0.24;
                 track.item = null;
               } else {
                 const target = out.track;
@@ -3031,6 +3627,7 @@
                   toDir: target.dir,
                 };
                 target.moved = true;
+                target.blocked = false;
                 target.mergeCursor = (fromSide + 1) % 4;
                 target.reservedFrom = -1;
                 track.item = null;
@@ -3042,7 +3639,17 @@
               track.item.progress = nextProgress;
             }
           } else {
-            track.item.progress = Math.min(0.5, track.item.progress + moveStep);
+            const prevP = track.item.progress;
+            const nextP = Math.min(0.5, prevP + moveStep);
+            if (nextP <= prevP + 1e-5 && prevP >= 0.49) {
+              if (!track.blocked) {
+                track.blocked = true;
+                track.frozenPhase = beltAnimPhase;
+              }
+            } else {
+              track.blocked = false;
+            }
+            track.item.progress = nextP;
             if (track.item.progress <= 0.5) track.item.toDir = track.dir;
           }
 
@@ -3060,14 +3667,19 @@
         for (const proc of processors.values()) {
           if (proc.output === null) continue;
           const outDir = DIRS[proc.dir];
-          if (pushValueToTarget(proc.x + outDir.dx, proc.y + outDir.dy, proc.dir, proc.output)) {
+          if (pushValueToTarget(proc.x + outDir.dx, proc.y + outDir.dy, proc.dir, proc.output, true, proc.x, proc.y)) {
             proc.output = null;
+            proc.outputBlockedTime = 0;
+            proc.outputFlash = 0.22;
+          } else {
+            proc.outputBlockedTime = (proc.outputBlockedTime || 0) + dt;
           }
         }
 
         // 4. Çıkarıcılar: yataktan sayı üretip çıkış yönüne aktar
         const extInterval = 1 / getExtractorSpeed();
         for (const ext of extractors.values()) {
+          if (ext.justProducedFlash > 0) ext.justProducedFlash = Math.max(0, ext.justProducedFlash - dt);
           if (ext.output === null) {
             ext.timer -= dt;
             if (ext.timer <= 0) {
@@ -3077,8 +3689,16 @@
           }
           if (ext.output !== null) {
             const outDir = DIRS[ext.dir];
-            if (pushValueToTarget(ext.x + outDir.dx, ext.y + outDir.dy, ext.dir, ext.output)) {
+            if (pushValueToTarget(ext.x + outDir.dx, ext.y + outDir.dy, ext.dir, ext.output, true, ext.x, ext.y)) {
               ext.output = null;
+              ext.totalProduced = (ext.totalProduced || 0) + 1;
+              if (!ext.recentOps) ext.recentOps = [];
+              ext.recentOps.push(simClockSec);
+              if (ext.recentOps.length > 40) ext.recentOps.shift();
+              ext.justProducedFlash = 0.22;
+              ext.blockedTime = 0;
+            } else {
+              ext.blockedTime = (ext.blockedTime || 0) + dt;
             }
           }
         }
@@ -3109,27 +3729,318 @@
         }
       }
 
+      function renderInspectorMetrics(items) {
+        if (!inspectorMetricsEl) return;
+        inspectorMetricsEl.innerHTML = "";
+        for (let i = 0; i < items.length; i++) {
+          const tile = document.createElement("div");
+          tile.className = "inspector-metric";
+          const lb = document.createElement("div");
+          lb.className = "inspector-metric__label";
+          lb.textContent = items[i][0];
+          const vl = document.createElement("div");
+          vl.className = "inspector-metric__val";
+          vl.textContent = items[i][1];
+          tile.appendChild(lb);
+          tile.appendChild(vl);
+          inspectorMetricsEl.appendChild(tile);
+        }
+      }
+
+      function clearInspection() {
+        inspectedTarget = null;
+        inspectedProcessor = null;
+        updateInspectorUI();
+      }
+
+      function inspectAt(gx, gy) {
+        const proc = getProcessorAt(gx, gy);
+        if (proc) {
+          inspectedTarget = { type: "proc", proc };
+          inspectedProcessor = proc;
+          updateInspectorUI();
+          requestRender();
+          return inspectedTarget;
+        }
+        const ext = getExtractorAt(gx, gy);
+        if (ext) {
+          inspectedTarget = { type: "extractor", x: gx, y: gy };
+          inspectedProcessor = null;
+          updateInspectorUI();
+          requestRender();
+          return inspectedTarget;
+        }
+        const belt = getBeltCell(gx, gy);
+        if (belt) {
+          inspectedTarget = { type: "belt", x: gx, y: gy };
+          inspectedProcessor = null;
+          updateInspectorUI();
+          requestRender();
+          return inspectedTarget;
+        }
+        clearInspection();
+        requestRender();
+        return null;
+      }
+
+      function canRotateProcessorInPlace(proc, nextDir) {
+        const { bx, by } = getProcessorFootprint(proc.x, proc.y, nextDir);
+        const k = cellKey(bx, by);
+        if (isHubCell(bx, by) || getSourceAt(bx, by) > 0 || extractors.has(k) || beltCells.has(k)) return false;
+        const hit = processorCells.get(k);
+        if (hit && hit.proc.id !== proc.id) return false;
+        return true;
+      }
+
+      function rotateInspectedTarget() {
+        if (!inspectedTarget) return false;
+        if (inspectedTarget.type === "proc") {
+          const p = inspectedTarget.proc;
+          if (!processors.has(p.id)) return false;
+          const nextDir = (p.dir + 1) % 4;
+          if (!canRotateProcessorInPlace(p, nextDir)) {
+            showHint("Döndürmek için yan kare boş olmalı");
+            return false;
+          }
+          pushUndo();
+          processorCells.delete(cellKey(p.bx, p.by));
+          const { bx, by } = getProcessorFootprint(p.x, p.y, nextDir);
+          p.dir = nextDir;
+          p.bx = bx;
+          p.by = by;
+          processorCells.set(cellKey(bx, by), { proc: p, role: "secondary" });
+          updateInspectorUI();
+          scheduleSave();
+          requestRender();
+          return true;
+        }
+        if (inspectedTarget.type === "extractor") {
+          const ext = getExtractorAt(inspectedTarget.x, inspectedTarget.y);
+          if (!ext) return false;
+          pushUndo();
+          ext.dir = (ext.dir + 1) % 4;
+          ext.blockedTime = 0;
+          updateInspectorUI();
+          scheduleSave();
+          requestRender();
+          return true;
+        }
+        if (inspectedTarget.type === "belt") {
+          const cell = getBeltCell(inspectedTarget.x, inspectedTarget.y);
+          if (!cell || cell.tracks.length !== 1) return false;
+          pushUndo();
+          const t = cell.tracks[0];
+          t.dir = (t.dir + 1) % 4;
+          t.fromDir = OPPOSITE_DIR[t.dir];
+          t.blocked = false;
+          updateInspectorUI();
+          scheduleSave();
+          requestRender();
+          return true;
+        }
+        return false;
+      }
+
+      function deleteInspectedTarget() {
+        if (!inspectedTarget) return false;
+        const target = inspectedTarget;
+        pushUndo();
+        let ok = false;
+        if (target.type === "proc") ok = removeProcessor(target.proc);
+        else if (target.type === "extractor") ok = removeExtractor(target.x, target.y);
+        else if (target.type === "belt") ok = eraseAt(target.x, target.y, null);
+        if (!ok) {
+          undoStack.pop();
+          updateUndoUI();
+          return false;
+        }
+        clearInspection();
+        scheduleSave();
+        requestRender();
+        return true;
+      }
+
+      function setInspectorStatus(label, tone) {
+        if (!inspectorStatusEl) return;
+        inspectorStatusEl.textContent = label;
+        inspectorStatusEl.className = `inspector-status is-${tone}`;
+      }
+
+      function setInspectorProgress(fraction, accent) {
+        if (inspectorProgressWrapEl) inspectorProgressWrapEl.hidden = false;
+        if (inspectorProgressFillEl && inspectorProgressFillEl.style) {
+          inspectorProgressFillEl.style.width = `${clamp(fraction * 100, 0, 100).toFixed(1)}%`;
+          inspectorProgressFillEl.style.background = accent;
+        }
+      }
+
       function updateInspectorUI() {
         if (!inspectorBar) return;
-        if (!inspectedProcessor || !processors.has(inspectedProcessor.id)) {
+        // Geriye dönük uyumluluk: inspectedProcessor dışarıdan/eski yoldan ayarlanırsa senkronla
+        if (inspectedProcessor && (!inspectedTarget || inspectedTarget.type !== "proc" || inspectedTarget.proc.id !== inspectedProcessor.id)) {
+          inspectedTarget = { type: "proc", proc: inspectedProcessor };
+        }
+        if (!inspectedTarget) {
           inspectedProcessor = null;
           inspectorBar.hidden = true;
           updateRotateUI();
           return;
         }
-        const p = inspectedProcessor;
-        const opSym = CONFIG.OP_STYLES[p.op].symbol;
-        inspectorBar.hidden = false;
-        inspectorReasonEl.textContent = p.stalled
-          ? `⚠ ${p.stallReason}`
-          : `${opSym} ${p.swapped ? "B | A" : "A | B"} çalışıyor`;
-        if (inspectorReasonEl.classList) {
-          inspectorReasonEl.classList.toggle("is-ok", !p.stalled);
+
+        if (inspectedTarget.type === "proc") {
+          const p = inspectedTarget.proc;
+          if (!p || !processors.has(p.id)) {
+            inspectedTarget = null;
+            inspectedProcessor = null;
+            inspectorBar.hidden = true;
+            updateRotateUI();
+            return;
+          }
+          inspectedProcessor = p;
+          const style = CONFIG.OP_STYLES[p.op];
+          const state = getProcessorState(p);
+          const stats = getProcessorStats(p);
+          const conn = stats.conn;
+          inspectorBar.hidden = false;
+          inspectorBar.style.borderColor = state.code === "error" || state.code === "jammed"
+            ? "rgba(244, 63, 94, 0.68)"
+            : state.code === "output_full"
+              ? "rgba(245, 158, 11, 0.58)"
+              : "rgba(148, 163, 184, 0.24)";
+
+          if (inspectorBadgeEl) {
+            inspectorBadgeEl.textContent = style.symbol;
+            inspectorBadgeEl.style.color = style.accent;
+            inspectorBadgeEl.style.borderColor = style.accent;
+          }
+          if (inspectorTitleEl) inspectorTitleEl.textContent = `${style.name} MK-${stats.tierRoman}`;
+          if (inspectorTypeEl) inspectorTypeEl.textContent = `İşlem • Sv. ${upgrades.machine}/${UPGRADE_DEFS.machine.values.length} • ${p.swapped ? "B | A" : "A | B"}`;
+          setInspectorStatus(state.label, state.tone);
+
+          inspectorReasonEl.textContent = p.stalled
+            ? `⚠ ${p.stallReason}`
+            : p.lastOpText
+              ? p.lastOpText
+              : `${style.symbol} ${p.swapped ? "B | A" : "A | B"} — ${state.label}`;
+          if (inspectorReasonEl.classList) inspectorReasonEl.classList.toggle("is-ok", !p.stalled);
+          setInspectorProgress(
+            stats.progress,
+            (p.stalled || state.code === "jammed")
+              ? CONFIG.COLORS.procErrorBorder
+              : state.code === "output_full"
+                ? CONFIG.COLORS.procWarnBorder
+                : style.accent
+          );
+
+          renderInspectorMetrics([
+            ["Giriş A / B (Kap: 1+1)", `A:${p.slotA !== null ? p.slotA : "—"} • B:${p.slotB !== null ? p.slotB : "—"}`],
+            ["Çıkış (Kap: 1) / Bağlantı", `${p.output !== null ? p.output : "Boş"} • ${conn.outLabel}`],
+            ["İşlem Hızı", `${stats.actualRate.toFixed(1)} / ${stats.maxRate.toFixed(1)} /sn`],
+            ["Verimlilik / Toplam", `%${stats.efficiency} • ${stats.opsCompleted} adet`],
+          ]);
+
+          if (inspectorSwapBtn) inspectorSwapBtn.hidden = false;
+          if (inspectorRotateBtn) inspectorRotateBtn.hidden = false;
+          if (inspectorClearBtn) inspectorClearBtn.hidden = false;
+          if (inspectorDeleteBtn) inspectorDeleteBtn.hidden = false;
+          rotateBar.hidden = true;
+          return;
         }
-        inspectorBar.style.borderColor = p.stalled
-          ? "rgba(244, 63, 94, 0.65)"
-          : "rgba(148, 163, 184, 0.25)";
-        rotateBar.hidden = true;
+
+        if (inspectedTarget.type === "extractor") {
+          const ext = getExtractorAt(inspectedTarget.x, inspectedTarget.y);
+          if (!ext) {
+            inspectedTarget = null;
+            inspectorBar.hidden = true;
+            updateRotateUI();
+            return;
+          }
+          const state = getExtractorState(ext);
+          const stats = getExtractorStats(ext);
+          inspectorBar.hidden = false;
+          inspectorBar.style.borderColor = state.code === "jammed"
+            ? "rgba(244, 63, 94, 0.65)"
+            : state.code === "output_full"
+              ? "rgba(245, 158, 11, 0.56)"
+              : "rgba(249, 115, 22, 0.42)";
+
+          if (inspectorBadgeEl) {
+            inspectorBadgeEl.textContent = String(ext.value);
+            inspectorBadgeEl.style.color = "#fdba74";
+            inspectorBadgeEl.style.borderColor = CONFIG.COLORS.extractorAccent;
+          }
+          if (inspectorTitleEl) inspectorTitleEl.textContent = `ÇIKARICI MK-${stats.tierRoman}`;
+          if (inspectorTypeEl) inspectorTypeEl.textContent = `Kaynak Çıkarıcı • Sv. ${upgrades.extractor}/${UPGRADE_DEFS.extractor.values.length}`;
+          setInspectorStatus(state.label, state.tone);
+
+          inspectorReasonEl.textContent = `Kaynak [${ext.value}] • Yön ${DIRS[ext.dir].arrow} • ${stats.conn.targetLabel}`;
+          if (inspectorReasonEl.classList) inspectorReasonEl.classList.toggle("is-ok", true);
+          setInspectorProgress(stats.progress, state.code === "jammed" ? CONFIG.COLORS.procErrorBorder : state.code === "output_full" ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.extractorAccent);
+
+          renderInspectorMetrics([
+            ["Kaynak Değeri", `[${ext.value}]`],
+            ["Üretim Hızı", `${stats.actualRate.toFixed(1)} / ${stats.maxRate.toFixed(1)} /sn`],
+            ["Verimlilik / Toplam", `%${stats.efficiency} • ${stats.totalProduced} adet`],
+            ["Çıkış (Kap: 1) / Bant", `${ext.output !== null ? `Tampon [${ext.output}]` : "Hazır"} • ${stats.conn.targetLabel}`],
+          ]);
+
+          if (inspectorSwapBtn) inspectorSwapBtn.hidden = true;
+          if (inspectorRotateBtn) inspectorRotateBtn.hidden = false;
+          if (inspectorClearBtn) inspectorClearBtn.hidden = true;
+          if (inspectorDeleteBtn) inspectorDeleteBtn.hidden = false;
+          rotateBar.hidden = true;
+          return;
+        }
+
+        if (inspectedTarget.type === "belt") {
+          const cell = getBeltCell(inspectedTarget.x, inspectedTarget.y);
+          if (!cell) {
+            inspectedTarget = null;
+            inspectorBar.hidden = true;
+            updateRotateUI();
+            return;
+          }
+          const isBridge = cell.tracks.length === 2;
+          const t0 = cell.tracks[0];
+          const top = cell.tracks[cell.tracks.length - 1];
+          const anyBlocked = cell.tracks.some((t) => Boolean(t.blocked));
+          const anyItem = cell.tracks.some((t) => t.item !== null);
+          const inCount = cell.tracks.reduce((acc, t) => acc + getIncomingBeltDirs(t).length + (getIncomingExtractorDir(t) !== -1 ? 1 : 0) + (getIncomingProcessorDir(t) !== -1 ? 1 : 0), 0);
+          const outCount = cell.tracks.reduce((acc, t) => acc + getTrackOutputs(t).length, 0);
+          const beltSpeed = getBeltSpeed();
+
+          inspectorBar.hidden = false;
+          inspectorBar.style.borderColor = anyBlocked ? "rgba(245, 158, 11, 0.52)" : "rgba(20, 184, 166, 0.4)";
+
+          if (inspectorBadgeEl) {
+            inspectorBadgeEl.textContent = isBridge ? "┼" : DIRS[t0.dir].arrow;
+            inspectorBadgeEl.style.color = "#5eead4";
+            inspectorBadgeEl.style.borderColor = CONFIG.COLORS.originDot;
+          }
+          if (inspectorTitleEl) inspectorTitleEl.textContent = isBridge ? "KÖPRÜ BANT" : "KONVEYÖR BANT";
+          if (inspectorTypeEl) inspectorTypeEl.textContent = `Taşıma Hattı • Sv. ${upgrades.belt}/${UPGRADE_DEFS.belt.values.length} • ${beltSpeed.toFixed(1)} h/sn`;
+          setInspectorStatus(anyBlocked ? "Durakladı" : anyItem ? "Taşıyor" : "Aktif", anyBlocked ? "warn" : anyItem ? "active" : "idle");
+
+          const prog = top.item ? top.item.progress : 0;
+          inspectorReasonEl.textContent = isBridge
+            ? `Alt ${DIRS[t0.dir].arrow} [${t0.item ? t0.item.value : "—"}]  |  Üst ${DIRS[top.dir].arrow} [${top.item ? top.item.value : "—"}]`
+            : `Yön ${DIRS[t0.dir].arrow} • ${t0.item ? `Sayı [${t0.item.value}] (%${Math.round(prog * 100)})` : "Bant boş"}`;
+          if (inspectorReasonEl.classList) inspectorReasonEl.classList.toggle("is-ok", true);
+          setInspectorProgress(prog, anyBlocked ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.originDot);
+
+          renderInspectorMetrics([
+            ["Yön / Hat", isBridge ? `Alt ${DIRS[t0.dir].arrow} / Üst ${DIRS[top.dir].arrow}` : `${DIRS[t0.dir].arrow} (Tek hat)`],
+            ["Mevcut Sayı", isBridge ? `Alt:${t0.item ? t0.item.value : "—"} • Üst:${top.item ? top.item.value : "—"}` : (t0.item ? `[${t0.item.value}]` : "Boş")],
+            ["İlerleme / Hız", `%${Math.round(prog * 100)} • ${beltSpeed.toFixed(1)} h/sn`],
+            ["Bağlantı / Kap.", `Gir:${inCount} • Çık:${outCount} • Kap:${cell.tracks.length}`],
+          ]);
+
+          if (inspectorSwapBtn) inspectorSwapBtn.hidden = true;
+          if (inspectorRotateBtn) inspectorRotateBtn.hidden = isBridge;
+          if (inspectorClearBtn) inspectorClearBtn.hidden = true;
+          if (inspectorDeleteBtn) inspectorDeleteBtn.hidden = false;
+          rotateBar.hidden = true;
+        }
       }
 
       function rotatePlacement() {
@@ -3157,6 +4068,7 @@
         }
         if (activeTool !== null) {
           inspectedProcessor = null;
+          inspectedTarget = null;
           updateInspectorUI();
         }
         for (const [toolName, btn] of Object.entries(toolButtons)) {
@@ -3183,16 +4095,26 @@
           }
         });
       }
+      if (inspectorRotateBtn) {
+        inspectorRotateBtn.addEventListener("click", rotateInspectedTarget);
+      }
       if (inspectorClearBtn) {
         inspectorClearBtn.addEventListener("click", () => {
           if (inspectedProcessor) clearProcessorBuffers(inspectedProcessor);
         });
       }
+      if (inspectorDeleteBtn) {
+        inspectorDeleteBtn.addEventListener("click", deleteInspectedTarget);
+      }
       if (inspectorCloseBtn) {
         inspectorCloseBtn.addEventListener("click", () => {
-          inspectedProcessor = null;
-          updateInspectorUI();
+          clearInspection();
           requestRender();
+        });
+      }
+      if (reducedMotionBtn) {
+        reducedMotionBtn.addEventListener("click", () => {
+          setReducedMotion(!reducedMotion, true);
         });
       }
       window.addEventListener("keydown", (e) => {
@@ -3209,6 +4131,7 @@
         if (e.key === "Escape") {
           if (pasteBlueprint) cancelPasteBlueprint();
           else if (selectionRect) { selectionRect = null; updateSelectUI(); requestRender(); }
+          else if (inspectedTarget) { clearInspection(); requestRender(); }
           else if (drawerBackdrop && !drawerBackdrop.hidden) closeDrawer();
           return;
         }
@@ -3289,6 +4212,10 @@
           render();
           lastRenderMs = lastRenderMs * 0.8 + (performance.now() - r0) * 0.2;
           updateHud();
+          if (inspectedTarget && !isPaused && now - lastInspectorDomRefresh >= 180) {
+            lastInspectorDomRefresh = now;
+            updateInspectorUI();
+          }
         }
 
         if (resetAnim || (!isPaused && hasActiveSimulation())) {
@@ -3337,7 +4264,7 @@
         return { lx, ly, angle: Math.atan2(dy, dx) };
       }
 
-      function drawBeltSegment(sx, sy, fromDir, toDir, scale, railColor, trackColor, chevColor, drawChevrons) {
+      function drawBeltSegment(sx, sy, fromDir, toDir, scale, railColor, trackColor, chevColor, drawChevrons, animPhase = beltAnimPhase, isBlocked = false) {
         const entry = DIRS[fromDir];
         const exit = DIRS[toDir];
         const x0 = sx + entry.ex * scale;
@@ -3350,25 +4277,59 @@
         ctx.lineCap = "butt";
         ctx.lineJoin = "round";
 
+        // Hafif zemin gölgesi
+        if (scale >= 16) {
+          const shOff = Math.max(1, scale * 0.04);
+          ctx.strokeStyle = CONFIG.COLORS.beltShadow;
+          ctx.lineWidth = scale * 0.66;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0 + shOff);
+          ctx.quadraticCurveTo(cx, cy + shOff, x1, y1 + shOff);
+          ctx.stroke();
+        }
+
+        // Dış metalik ray
         ctx.strokeStyle = railColor;
-        ctx.lineWidth = scale * 0.62;
+        ctx.lineWidth = scale * 0.64;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
 
+        // İnce metalik pah kenarı (yakın zoom)
+        if (scale >= 24 && railColor !== CONFIG.COLORS.beltRailLower) {
+          ctx.strokeStyle = railColor === CONFIG.COLORS.bridgeDeck ? CONFIG.COLORS.bridgeDeckHighlight : CONFIG.COLORS.beltRailHighlight;
+          ctx.lineWidth = scale * 0.56;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(cx, cy, x1, y1);
+          ctx.stroke();
+        }
+
+        // Koyulaştırılmış iç bant yatağı
         ctx.strokeStyle = trackColor;
-        ctx.lineWidth = scale * 0.5;
+        ctx.lineWidth = scale * 0.48;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
 
-        if (drawChevrons && scale >= 18) {
-          const phase = (beltAnimTime * CONFIG.BELT_SPEED) % 1;
-          const chevSize = scale * 0.13;
-          ctx.strokeStyle = chevColor;
-          ctx.lineWidth = Math.max(1.2, scale * 0.044);
+        // Merkez sürtünme kanalı (yakın zoom)
+        if (scale >= 26) {
+          ctx.strokeStyle = CONFIG.COLORS.beltTrackGroove;
+          ctx.lineWidth = scale * 0.09;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(cx, cy, x1, y1);
+          ctx.stroke();
+        }
+
+        // Gerçek simülasyon hızı ve durma durumu ile senkronize yön okları
+        if (drawChevrons && scale >= 16) {
+          const phase = ((animPhase % 1) + 1) % 1;
+          const chevSize = scale * 0.14;
+          ctx.strokeStyle = isBlocked ? CONFIG.COLORS.beltChevronBlocked : chevColor;
+          ctx.lineWidth = Math.max(1.2, scale * 0.046);
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
 
@@ -3379,12 +4340,12 @@
             const py = sy + pt.ly * scale;
             const cos = Math.cos(pt.angle);
             const sin = Math.sin(pt.angle);
-            const tipX = px + cos * chevSize * 0.55;
-            const tipY = py + sin * chevSize * 0.55;
-            const backX = px - cos * chevSize * 0.45;
-            const backY = py - sin * chevSize * 0.45;
-            const wingX = -sin * chevSize * 0.72;
-            const wingY = cos * chevSize * 0.72;
+            const tipX = px + cos * chevSize * 0.58;
+            const tipY = py + sin * chevSize * 0.58;
+            const backX = px - cos * chevSize * 0.42;
+            const backY = py - sin * chevSize * 0.42;
+            const wingX = -sin * chevSize * 0.74;
+            const wingY = cos * chevSize * 0.74;
             ctx.beginPath();
             ctx.moveTo(backX + wingX, backY + wingY);
             ctx.lineTo(tipX, tipY);
@@ -3399,8 +4360,9 @@
         const sy = (cell.y - camera.y) * scale + halfH;
 
         if (cell.tracks.length === 2) {
-          // Köprü: önce alt hattı koyu/gölgeli çiz
+          // Köprü: önce alt hattı koyu/gölgeli ve tünel girişli çiz
           const lower = cell.tracks[0];
+          const lowerPhase = lower.blocked ? lower.frozenPhase : beltAnimPhase;
           drawBeltSegment(
             sx,
             sy,
@@ -3410,8 +4372,21 @@
             CONFIG.COLORS.beltRailLower,
             CONFIG.COLORS.beltTrackLower,
             CONFIG.COLORS.beltChevronLower,
-            true
+            true,
+            lowerPhase,
+            lower.blocked
           );
+          if (scale >= 22) {
+            // Alt tünel gölge kemeri uçları
+            ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+            if (isHorizontalDir(lower.dir)) {
+              ctx.fillRect(sx + scale * 0.08, sy + scale * 0.24, Math.max(2, scale * 0.07), scale * 0.52);
+              ctx.fillRect(sx + scale * 0.85, sy + scale * 0.24, Math.max(2, scale * 0.07), scale * 0.52);
+            } else {
+              ctx.fillRect(sx + scale * 0.24, sy + scale * 0.08, scale * 0.52, Math.max(2, scale * 0.07));
+              ctx.fillRect(sx + scale * 0.24, sy + scale * 0.85, scale * 0.52, Math.max(2, scale * 0.07));
+            }
+          }
           return;
         }
 
@@ -3419,6 +4394,7 @@
         const primaryFrom = getVisualFromDir(track);
         const incoming = getIncomingBeltDirs(track);
         const outputs = getTrackOutputs(track);
+        const phase = track.blocked ? track.frozenPhase : beltAnimPhase;
 
         // Yanlardan giren ek bağlantı kolları (merge)
         for (let i = 0; i < incoming.length; i++) {
@@ -3432,7 +4408,9 @@
               CONFIG.COLORS.beltRail,
               CONFIG.COLORS.beltTrack,
               CONFIG.COLORS.beltChevron,
-              false
+              false,
+              phase,
+              track.blocked
             );
           }
         }
@@ -3449,7 +4427,9 @@
               CONFIG.COLORS.beltRail,
               CONFIG.COLORS.beltTrack,
               CONFIG.COLORS.beltChevron,
-              false
+              false,
+              phase,
+              track.blocked
             );
           }
         }
@@ -3464,29 +4444,53 @@
           CONFIG.COLORS.beltRail,
           CONFIG.COLORS.beltTrack,
           CONFIG.COLORS.beltChevron,
-          true
+          true,
+          phase,
+          track.blocked
         );
 
-        // Birden fazla çıkış varsa zarif dağıtıcı rozeti
-        if (outputs.length >= 2 && scale >= 20) {
+        // Birleşim bileziği (2+ giriş)
+        if (incoming.length >= 2 && outputs.length < 2 && scale >= 22) {
           const cx = sx + scale * 0.5;
           const cy = sy + scale * 0.5;
           ctx.fillStyle = CONFIG.COLORS.splitterBg;
           ctx.beginPath();
-          ctx.arc(cx, cy, scale * 0.14, 0, Math.PI * 2);
+          ctx.arc(cx, cy, scale * 0.13, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = CONFIG.COLORS.splitterDot;
+          ctx.strokeStyle = CONFIG.COLORS.beltRailHighlight;
           ctx.lineWidth = Math.max(1.2, scale * 0.032);
           ctx.stroke();
+          ctx.fillStyle = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
+          ctx.beginPath();
+          ctx.arc(cx, cy, scale * 0.048, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Dağıtıcı gövdesi (2+ çıkış)
+        if (outputs.length >= 2 && scale >= 18) {
+          const cx = sx + scale * 0.5;
+          const cy = sy + scale * 0.5;
+          const hr = scale * 0.18;
+          drawRoundedRectPath(cx - hr, cy - hr, hr * 2, hr * 2, scale * 0.06);
+          ctx.fillStyle = CONFIG.COLORS.splitterBg;
+          ctx.fill();
+          ctx.strokeStyle = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
+          ctx.lineWidth = Math.max(1.3, scale * 0.036);
+          ctx.stroke();
+
+          ctx.fillStyle = track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot;
+          ctx.beginPath();
+          ctx.arc(cx, cy, scale * 0.048, 0, Math.PI * 2);
+          ctx.fill();
 
           for (let i = 0; i < outputs.length; i++) {
             const dv = DIRS[outputs[i].dir];
             drawTriangleArrow(
-              cx + dv.dx * scale * 0.25,
-              cy + dv.dy * scale * 0.25,
+              cx + dv.dx * scale * 0.28,
+              cy + dv.dy * scale * 0.28,
               outputs[i].dir,
-              scale * 0.1,
-              CONFIG.COLORS.splitterDot
+              scale * 0.105,
+              track.blocked ? CONFIG.COLORS.ledFull : CONFIG.COLORS.splitterDot
             );
           }
         }
@@ -3497,13 +4501,27 @@
         const sy = (cell.y - camera.y) * scale + halfH;
         const upper = cell.tracks[1];
         const horiz = isHorizontalDir(upper.dir);
+        const upperPhase = upper.blocked ? upper.frozenPhase : beltAnimPhase;
 
-        // Köprü gölgesi ve yükseltilmiş tabliye
+        // Köprü altındaki derinlik gölgesi
         ctx.fillStyle = CONFIG.COLORS.bridgeShadow;
         if (horiz) {
-          ctx.fillRect(sx, sy + scale * 0.12, scale, scale * 0.78);
+          ctx.fillRect(sx - 1, sy + scale * 0.13, scale + 2, scale * 0.78);
         } else {
-          ctx.fillRect(sx + scale * 0.12, sy, scale * 0.78, scale);
+          ctx.fillRect(sx + scale * 0.13, sy - 1, scale * 0.78, scale + 2);
+        }
+
+        // Çelik köprü ayak başlıkları (yakın zoom)
+        if (scale >= 22) {
+          ctx.fillStyle = CONFIG.COLORS.bridgeAbutment;
+          const capT = Math.max(2, scale * 0.08);
+          if (horiz) {
+            ctx.fillRect(sx, sy + scale * 0.13, capT, scale * 0.74);
+            ctx.fillRect(sx + scale - capT, sy + scale * 0.13, capT, scale * 0.74);
+          } else {
+            ctx.fillRect(sx + scale * 0.13, sy, scale * 0.74, capT);
+            ctx.fillRect(sx + scale * 0.13, sy + scale - capT, scale * 0.74, capT);
+          }
         }
 
         drawBeltSegment(
@@ -3514,30 +4532,47 @@
           scale,
           CONFIG.COLORS.bridgeDeck,
           CONFIG.COLORS.beltTrack,
-          "rgba(94, 234, 212, 0.85)",
-          true
+          "rgba(94, 234, 212, 0.88)",
+          true,
+          upperPhase,
+          upper.blocked
         );
 
-        // Üst köprü turkuaz kenar korkulukları
-        ctx.strokeStyle = CONFIG.COLORS.bridgeBorder;
-        ctx.lineWidth = Math.max(1.5, scale * 0.045);
+        // Üst köprü çift çizgili turkuaz korkuluklar
+        const railCol = upper.blocked ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.bridgeBorder;
+        ctx.strokeStyle = railCol;
+        ctx.lineWidth = Math.max(1.6, scale * 0.048);
         ctx.beginPath();
         if (horiz) {
-          const yTop = sy + scale * 0.17;
-          const yBot = sy + scale * 0.83;
+          const yTop = sy + scale * 0.16;
+          const yBot = sy + scale * 0.84;
           ctx.moveTo(sx + 1, yTop);
           ctx.lineTo(sx + scale - 1, yTop);
           ctx.moveTo(sx + 1, yBot);
           ctx.lineTo(sx + scale - 1, yBot);
         } else {
-          const xL = sx + scale * 0.17;
-          const xR = sx + scale * 0.83;
+          const xL = sx + scale * 0.16;
+          const xR = sx + scale * 0.84;
           ctx.moveTo(xL, sy + 1);
           ctx.lineTo(xL, sy + scale - 1);
           ctx.moveTo(xR, sy + 1);
           ctx.lineTo(xR, sy + scale - 1);
         }
         ctx.stroke();
+
+        // Korkuluk perçin noktaları (yakın zoom)
+        if (scale >= 28) {
+          ctx.fillStyle = "#ccfbf1";
+          const rDot = Math.max(1.1, scale * 0.025);
+          const pts = horiz
+            ? [[sx + scale * 0.2, sy + scale * 0.16], [sx + scale * 0.8, sy + scale * 0.16], [sx + scale * 0.2, sy + scale * 0.84], [sx + scale * 0.8, sy + scale * 0.84]]
+            : [[sx + scale * 0.16, sy + scale * 0.2], [sx + scale * 0.16, sy + scale * 0.8], [sx + scale * 0.84, sy + scale * 0.2], [sx + scale * 0.84, sy + scale * 0.8]];
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.arc(pts[i][0], pts[i][1], rDot, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
 
       function renderBeltItem(track, scale, halfW, halfH, isLowerBridgeItem) {
@@ -3551,42 +4586,78 @@
         const cx = sx + pt.lx * scale;
         const cy = sy + pt.ly * scale;
 
+        // Giriş/çıkış mikro ölçek animasyonları (Az Hareket modunda devre dışı)
+        let animScale = 1;
+        let animAlpha = isLowerBridgeItem ? 0.60 : 1;
+        if (!reducedMotion && !isLowerBridgeItem) {
+          if (item.fromMachine && item.progress < 0.24) {
+            const k = clamp(item.progress / 0.24, 0, 1);
+            animScale = 0.78 + 0.22 * k;
+            animAlpha = 0.68 + 0.32 * k;
+          } else if (item.progress > 0.72) {
+            const aheadX = track.x + DIRS[toDir].dx;
+            const aheadY = track.y + DIRS[toDir].dy;
+            const aheadProc = getProcessorCellAt(aheadX, aheadY);
+            if (aheadProc && aheadProc.proc.dir === toDir) {
+              const k = clamp((item.progress - 0.72) / 0.28, 0, 1);
+              animScale = 1 - 0.20 * k;
+            }
+          }
+        }
+
         const label = String(item.value);
         const digits = label.length;
-        const chipH = scale * (isLowerBridgeItem ? 0.42 : 0.48);
-        const chipW = digits <= 2 ? chipH : Math.min(scale * 0.84, chipH + (digits - 2) * scale * 0.13);
-        const radius = Math.max(2, chipH * 0.28);
-        const borderColor = CONFIG.SOURCE_STYLES[item.value]
-          ? CONFIG.SOURCE_STYLES[item.value].border
-          : CONFIG.COLORS.computedBorder;
+        const rawH = scale * (isLowerBridgeItem ? 0.40 : 0.48);
+        const rawW = digits <= 2
+          ? rawH * (digits === 1 ? 1.0 : 1.06)
+          : Math.min(scale * 0.86, rawH + (digits - 2) * scale * 0.135);
+        const chipH = rawH * animScale;
+        const chipW = Math.min(scale * 0.88, Math.max(chipH, rawW * animScale));
+        const radius = Math.max(2, chipH * 0.27);
+        const curTarget = getLevelConfig(currentLevel).target;
+        const borderColor = item.value === curTarget && !CONFIG.SOURCE_STYLES[item.value]
+          ? CONFIG.COLORS.hubGold
+          : CONFIG.SOURCE_STYLES[item.value]
+            ? CONFIG.SOURCE_STYLES[item.value].border
+            : CONFIG.COLORS.computedBorder;
 
         ctx.save();
-        if (isLowerBridgeItem) ctx.globalAlpha = 0.62;
+        if (animAlpha < 0.999) ctx.globalAlpha = animAlpha;
 
-        drawRoundedRectPath(
-          cx - chipW * 0.5,
-          cy - chipH * 0.5 + Math.max(1, scale * 0.03),
-          chipW,
-          chipH,
-          radius
-        );
+        const left = cx - chipW * 0.5;
+        const top = cy - chipH * 0.5;
+
+        // Yumuşak gölge
+        drawRoundedRectPath(left, top + Math.max(1, scale * 0.035), chipW, chipH, radius);
         ctx.fillStyle = CONFIG.COLORS.chipShadow;
         ctx.fill();
 
-        drawRoundedRectPath(cx - chipW * 0.5, cy - chipH * 0.5, chipW, chipH, radius);
+        // Ana fildişi çip gövdesi
+        drawRoundedRectPath(left, top, chipW, chipH, radius);
         ctx.fillStyle = CONFIG.COLORS.chipFill;
         ctx.fill();
+
+        // İnce alt ton farkı (derinlik hissi, gradient olmadan)
+        if (scale >= 22) {
+          ctx.fillStyle = CONFIG.COLORS.chipShade;
+          ctx.fillRect(left + radius * 0.45, top + chipH * 0.72, Math.max(0, chipW - radius * 0.9), chipH * 0.22);
+        }
+
+        // Keskin renkli kenarlık
+        drawRoundedRectPath(left, top, chipW, chipH, radius);
         ctx.strokeStyle = borderColor;
-        ctx.lineWidth = Math.max(1.3, scale * 0.044);
+        ctx.lineWidth = Math.max(1.3, scale * 0.045);
         ctx.stroke();
 
-        if (scale >= 15) {
-          const fontRatio = digits <= 1 ? 0.3 : digits === 2 ? 0.26 : digits === 3 ? 0.22 : 0.18;
+        // Basamağa göre uyarlanan, taşmayan sayı yazısı
+        if (scale >= 14) {
+          const fontRatio = (digits <= 1 ? 0.30 : digits === 2 ? 0.26 : digits === 3 ? 0.22 : digits === 4 ? 0.185 : 0.155) * animScale;
+          const fontPx = Math.max(7.5, Math.round(scale * fontRatio));
           ctx.fillStyle = CONFIG.COLORS.chipText;
-          ctx.font = `800 ${Math.max(8, Math.round(scale * fontRatio))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.font = `800 ${fontPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(label, cx, cy + scale * 0.02);
+          ctx.fillText(label, cx, cy + scale * 0.015, Math.max(6, chipW - scale * 0.08));
         }
         ctx.restore();
       }
@@ -3599,71 +4670,177 @@
         const sy = (gy - camera.y) * scale + halfH;
         const pad = Math.max(1.5, scale * 0.08);
         const size = scale - pad * 2;
-        const radius = Math.max(3, scale * 0.18);
+        const radius = Math.max(3, scale * 0.19);
+        const left = sx + pad;
+        const top = sy + pad;
 
-        drawRoundedRectPath(sx + pad, sy + pad, size, size, radius);
+        if (scale >= 16) {
+          drawRoundedRectPath(left, top + Math.max(1, scale * 0.03), size, size, radius);
+          ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+          ctx.fill();
+        }
+
+        drawRoundedRectPath(left, top, size, size, radius);
         ctx.fillStyle = style.fill;
         ctx.fill();
+
+        // Üst eğimli maden yüzeyi vurgusu
+        if (scale >= 22) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+          ctx.fillRect(left + radius * 0.6, top + 1.5, Math.max(0, size - radius * 1.2), Math.max(2, size * 0.18));
+        }
+
+        drawRoundedRectPath(left, top, size, size, radius);
         ctx.strokeStyle = style.border;
         ctx.lineWidth = Math.max(1.2, scale * 0.048);
         ctx.stroke();
 
+        // Köşe sabitleme noktaları (yakın zoom)
+        if (scale >= 30) {
+          ctx.fillStyle = style.border;
+          const off = Math.max(3, scale * 0.11);
+          const dr = Math.max(0.9, scale * 0.022);
+          const corners = [
+            [left + off, top + off],
+            [left + size - off, top + off],
+            [left + off, top + size - off],
+            [left + size - off, top + size - off],
+          ];
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.arc(corners[i][0], corners[i][1], dr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
         if (scale >= 14) {
           ctx.fillStyle = style.text;
-          ctx.font = `800 ${Math.round(scale * 0.46)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.font = `800 ${Math.round(scale * 0.45)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(String(value), sx + scale * 0.5, sy + scale * 0.52);
         }
       }
 
+      function drawCornerBolts(x, y, w, h, inset, r, fill) {
+        ctx.fillStyle = fill;
+        const pts = [
+          [x + inset, y + inset],
+          [x + w - inset, y + inset],
+          [x + inset, y + h - inset],
+          [x + w - inset, y + h - inset],
+        ];
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.arc(pts[i][0], pts[i][1], r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       function renderExtractor(ext, scale, halfW, halfH, previewMode) {
         const sx = (ext.x - camera.x) * scale + halfW;
         const sy = (ext.y - camera.y) * scale + halfH;
-        const pad = Math.max(1, scale * 0.04);
+        const pad = Math.max(1, scale * 0.045);
         const size = scale - pad * 2;
-        const radius = Math.max(3, scale * 0.18);
+        const bx = sx + pad;
+        const by = sy + pad;
+        const radius = Math.max(3, scale * 0.19);
+        const state = previewMode ? null : getExtractorState(ext);
+        const isError = !previewMode && state && state.code === "jammed";
+        const isFull = !previewMode && state && state.code === "output_full";
         const borderColor = previewMode
           ? previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder
-          : CONFIG.COLORS.extractorAccent;
+          : isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.extractorAccent;
 
         ctx.save();
         if (previewMode) ctx.globalAlpha = 0.85;
 
-        // Dış çıkarıcı gövdesi (bakır turuncu)
-        drawRoundedRectPath(sx + pad, sy + pad, size, size, radius);
+        // Zemin gölgesi
+        if (!previewMode && scale >= 16) {
+          drawRoundedRectPath(bx, by + Math.max(1.5, scale * 0.045), size, size, radius);
+          ctx.fillStyle = CONFIG.COLORS.procShadow;
+          ctx.fill();
+        }
+
+        // Endüstriyel çıkarıcı dış şasi (bakır + koyu çelik)
+        drawRoundedRectPath(bx, by, size, size, radius);
         ctx.fillStyle = previewMode
           ? previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill
           : CONFIG.COLORS.extractorBody;
         ctx.fill();
+
+        if (!previewMode && scale >= 22) {
+          // Üst metalik pah ve iç panel
+          ctx.fillStyle = CONFIG.COLORS.extractorPanel;
+          drawRoundedRectPath(bx + scale * 0.07, by + scale * 0.07, size - scale * 0.14, size - scale * 0.14, Math.max(2, scale * 0.13));
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+          ctx.fillRect(bx + radius * 0.6, by + 1.5, Math.max(0, size - radius * 1.2), Math.max(2, scale * 0.08));
+        }
+
+        drawRoundedRectPath(bx, by, size, size, radius);
         ctx.strokeStyle = borderColor;
-        ctx.lineWidth = Math.max(1.8, scale * 0.055);
+        ctx.lineWidth = Math.max(1.7, scale * 0.052);
         if (previewMode) ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // İç yatak sayısı penceresi (sayı her zaman net okunur)
         if (!previewMode) {
-          const innerPad = scale * 0.18;
-          const innerSize = scale - innerPad * 2;
-          const pulse = 0.5 + 0.5 * Math.sin(beltAnimTime * 5.2);
-          drawRoundedRectPath(sx + innerPad, sy + innerPad, innerSize, innerSize, Math.max(2, scale * 0.12));
+          const cx = sx + scale * 0.5;
+          const cy = sy + scale * 0.5;
+          const wellR = scale * 0.29;
+          const interval = 1 / getExtractorSpeed();
+          const prog = ext.output !== null ? 1 : clamp(1 - ext.timer / interval, 0, 1);
+
+          // Köşe cıvataları (yakın zoom)
+          if (scale >= 30) {
+            drawCornerBolts(bx, by, size, size, scale * 0.12, Math.max(1, scale * 0.025), "#64748b");
+          }
+
+          // İç kaynak penceresi
+          ctx.beginPath();
+          ctx.arc(cx, cy, wellR, 0, Math.PI * 2);
           ctx.fillStyle = CONFIG.COLORS.extractorInner;
           ctx.fill();
-          ctx.strokeStyle = `rgba(249, 115, 22, ${(0.35 + pulse * 0.35).toFixed(2)})`;
-          ctx.lineWidth = Math.max(1, scale * 0.03);
+          ctx.strokeStyle = "rgba(249, 115, 22, 0.3)";
+          ctx.lineWidth = Math.max(1.2, scale * 0.036);
           ctx.stroke();
 
+          // Gerçek üretim ilerleme yayı (üretiyor veya çıkış dolu iken)
+          if (prog > 0.02 && scale >= 20 && state.code !== "idle") {
+            ctx.beginPath();
+            ctx.arc(cx, cy, wellR, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+            ctx.strokeStyle = isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : CONFIG.COLORS.extractorAccent;
+            ctx.lineWidth = Math.max(1.6, scale * 0.048);
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          // Kaynak sayısı
           if (scale >= 14) {
-            ctx.fillStyle = "#fed7aa";
-            ctx.font = `800 ${Math.round(scale * 0.4)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+            ctx.fillStyle = "#ffedd5";
+            ctx.font = `800 ${Math.round(scale * 0.35)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(String(ext.value), sx + scale * 0.5, sy + scale * 0.52);
+            ctx.fillText(String(ext.value), cx, cy + scale * 0.015);
           }
+
+          // Gerçek durum LED'i (sol üst köşe)
+          if (scale >= 22) {
+            ctx.fillStyle = state.led;
+            ctx.beginPath();
+            ctx.arc(bx + scale * 0.15, by + scale * 0.15, Math.max(1.8, scale * 0.045), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (!previewMode.valid && scale >= 18) {
+          ctx.fillStyle = CONFIG.COLORS.previewInvalidBorder;
+          ctx.font = `800 ${Math.round(scale * 0.38)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("✕", sx + scale * 0.5, sy + scale * 0.52);
         }
 
-        // Belirgin çıkış portu ve yön oku
+        // Güçlendirilmiş çıkış nozülü ve yön oku
         const dv = DIRS[ext.dir];
         const edgeX = sx + (0.5 + dv.dx * 0.5) * scale;
         const edgeY = sy + (0.5 + dv.dy * 0.5) * scale;
@@ -3690,7 +4867,7 @@
           outCx = tx + portDepth * 0.5;
         }
         ctx.fill();
-        drawTriangleArrow(outCx, outCy, ext.dir, scale * 0.15, previewMode ? "#ffffff" : "#291202");
+        drawTriangleArrow(outCx, outCy, ext.dir, scale * 0.145, previewMode ? "#ffffff" : (isError ? "#ffffff" : "#291202"));
         ctx.restore();
       }
 
@@ -3707,19 +4884,25 @@
         const ry = (minY - camera.y) * scale + halfH;
         const rw = wCells * scale;
         const rh = hCells * scale;
-        const pad = Math.max(1.5, scale * 0.06);
+        const pad = Math.max(1.5, scale * 0.055);
         const bodyX = rx + pad;
         const bodyY = ry + pad;
         const bodyW = rw - pad * 2;
         const bodyH = rh - pad * 2;
-        const radius = Math.max(3, scale * 0.16);
+        const radius = Math.max(3, scale * 0.17);
 
+        const state = previewMode ? null : getProcessorState(proc);
         const isStalled = !previewMode && Boolean(proc.stalled);
-        const isError = isStalled || (!previewMode && proc.errorFlash > 0);
+        const isError = isStalled || (!previewMode && (proc.errorFlash > 0 || (state && state.code === "jammed")));
+        const isFull = !previewMode && state && state.code === "output_full";
+        const isProcessing = !previewMode && state && state.code === "processing";
+        const isOutputReady = !previewMode && state && state.code === "output_produced";
+        const isReceiving = !previewMode && state && state.code === "receiving_input";
         const isInspected = !previewMode && inspectedProcessor && inspectedProcessor.id === proc.id;
+
         const borderColor = previewMode
           ? previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder
-          : isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent;
+          : isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : opStyle.accent;
         const fillColor = previewMode
           ? previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill
           : isError ? CONFIG.COLORS.procErrorFill : CONFIG.COLORS.procFill;
@@ -3727,42 +4910,58 @@
         ctx.save();
         if (previewMode) ctx.globalAlpha = 0.85;
 
-        if (!previewMode) {
+        // Zemin gölgesi
+        if (!previewMode && scale >= 15) {
           drawRoundedRectPath(bodyX, bodyY + Math.max(2, scale * 0.05), bodyW, bodyH, radius);
           ctx.fillStyle = CONFIG.COLORS.procShadow;
           ctx.fill();
         }
 
+        // Dış makine gövdesi
         drawRoundedRectPath(bodyX, bodyY, bodyW, bodyH, radius);
         ctx.fillStyle = fillColor;
         ctx.fill();
 
-        if (!previewMode && !isError) {
-          drawRoundedRectPath(bodyX + 1, bodyY + 1, bodyW - 2, bodyH - 2, Math.max(2, radius - 1));
+        if (!previewMode && !isError && scale >= 20) {
+          // İç koyu teknik bölme ve yumuşak renk tonu
+          const bayPad = Math.max(2, scale * 0.08);
+          drawRoundedRectPath(bodyX + bayPad, bodyY + bayPad, bodyW - bayPad * 2, bodyH - bayPad * 2, Math.max(2, radius - bayPad * 0.5));
+          ctx.fillStyle = CONFIG.COLORS.procBay;
+          ctx.fill();
           ctx.fillStyle = opStyle.soft;
           ctx.fill();
+
+          // Üst metalik pah yansıması
+          ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
+          ctx.fillRect(bodyX + radius * 0.65, bodyY + 1.5, Math.max(0, bodyW - radius * 1.3), Math.max(2, scale * 0.07));
         }
 
+        // Gövde çerçevesi
         ctx.strokeStyle = borderColor;
-        ctx.lineWidth = Math.max(isInspected ? 2.5 : 1.5, scale * (isInspected ? 0.068 : 0.05));
+        ctx.lineWidth = Math.max(isInspected ? 2.4 : 1.5, scale * (isInspected ? 0.065 : 0.048));
         if (previewMode) ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
         drawRoundedRectPath(bodyX, bodyY, bodyW, bodyH, radius);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Çıkış portu
+        if (!previewMode && scale >= 30) {
+          drawCornerBolts(bodyX, bodyY, bodyW, bodyH, scale * 0.11, Math.max(1, scale * 0.022), CONFIG.COLORS.procRim);
+        }
+
+        // Çıkış oluğu (port)
         const dirVec = DIRS[proc.dir];
         const aScreenX = (proc.x - camera.x) * scale + halfW;
         const aScreenY = (proc.y - camera.y) * scale + halfH;
         const outEdgeX = aScreenX + (0.5 + dirVec.dx * 0.5) * scale;
         const outEdgeY = aScreenY + (0.5 + dirVec.dy * 0.5) * scale;
-        const portSpan = scale * 0.44;
+        const portSpan = scale * 0.46;
         const portDepth = scale * 0.24;
-        const arrowSize = scale * 0.16;
+        const arrowSize = scale * 0.155;
+        const outPortColor = previewMode ? borderColor : (isError ? CONFIG.COLORS.procErrorBorder : isFull ? CONFIG.COLORS.procWarnBorder : isOutputReady ? "#34d399" : opStyle.accent);
 
         let outCenterX = outEdgeX;
         let outCenterY = outEdgeY;
-        ctx.fillStyle = borderColor;
+        ctx.fillStyle = outPortColor;
         if (proc.dir === 0) {
           const ty = outEdgeY - scale * 0.02;
           drawRoundedRectPath(outEdgeX - portSpan * 0.5, ty, portSpan, portDepth, scale * 0.08);
@@ -3783,16 +4982,28 @@
         ctx.fill();
         drawTriangleArrow(outCenterX, outCenterY, proc.dir, arrowSize * 0.92, previewMode ? "#ffffff" : (isError ? "#ffffff" : opStyle.darkText));
 
-        // Giriş port okları
+        // Giriş port yuvaları ve okları
         const backVec = DIRS[OPPOSITE_DIR[proc.dir]];
         const bScreenX = (proc.bx - camera.x) * scale + halfW;
         const bScreenY = (proc.by - camera.y) * scale + halfH;
         const inOffset = 0.34;
-        const inputArrowColor = previewMode ? borderColor : CONFIG.COLORS.procInputArrow;
+        const inputArrowColor = previewMode ? borderColor : isReceiving ? opStyle.accent : CONFIG.COLORS.procInputArrow;
+        if (!previewMode && scale >= 22) {
+          const portBg = isReceiving ? opStyle.soft : "rgba(15, 23, 42, 0.85)";
+          const pPts = [[aScreenX, aScreenY], [bScreenX, bScreenY]];
+          for (let i = 0; i < 2; i++) {
+            const ix = pPts[i][0] + (0.5 + backVec.dx * 0.42) * scale;
+            const iy = pPts[i][1] + (0.5 + backVec.dy * 0.42) * scale;
+            ctx.fillStyle = portBg;
+            ctx.beginPath();
+            ctx.arc(ix, iy, scale * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         drawTriangleArrow(aScreenX + (0.5 + backVec.dx * inOffset) * scale, aScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
         drawTriangleArrow(bScreenX + (0.5 + backVec.dx * inOffset) * scale, bScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
 
-        // swapped durumuna göre her hücreye doğru A/B etiketi ve mevcut slot değeri çiz
+        // swapped durumuna göre A / B etiketi ve mevcut slot değeri
         if (scale >= 22) {
           const primaryIsA = !proc.swapped;
           const slots = [
@@ -3801,26 +5012,26 @@
           ];
           for (let i = 0; i < 2; i++) {
             const s = slots[i];
-            const px = s.sx + (0.5 + backVec.dx * 0.11) * scale;
-            const py = s.sy + (0.5 + backVec.dy * 0.11) * scale;
+            const px = s.sx + (0.5 + backVec.dx * 0.12) * scale;
+            const py = s.sy + (0.5 + backVec.dy * 0.12) * scale;
             if (!previewMode && s.val !== null) {
               const txt = String(s.val);
               const pillH = scale * 0.28;
-              const pillW = Math.max(pillH, scale * (0.18 + txt.length * 0.11));
-              drawRoundedRectPath(px - pillW * 0.5, py - pillH * 0.5, pillW, pillH, pillH * 0.38);
+              const pillW = Math.min(scale * 0.72, Math.max(pillH, scale * (0.18 + txt.length * 0.11)));
+              drawRoundedRectPath(px - pillW * 0.5, py - pillH * 0.5, pillW, pillH, pillH * 0.36);
               ctx.fillStyle = "#f8fafc";
               ctx.fill();
               ctx.strokeStyle = isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent;
-              ctx.lineWidth = Math.max(1, scale * 0.025);
+              ctx.lineWidth = Math.max(1.1, scale * 0.026);
               ctx.stroke();
               ctx.fillStyle = "#0f172a";
-              ctx.font = `800 ${Math.round(scale * 0.19)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+              ctx.font = `800 ${Math.max(8, Math.round(scale * (txt.length >= 4 ? 0.15 : 0.185)))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
-              ctx.fillText(txt, px, py + scale * 0.01);
+              ctx.fillText(txt, px, py + scale * 0.01, Math.max(6, pillW - 4));
             } else if (opStyle.ordered || previewMode) {
               ctx.fillStyle = previewMode ? borderColor : "#cbd5e1";
-              ctx.font = `700 ${Math.round(scale * 0.19)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+              ctx.font = `700 ${Math.round(scale * 0.18)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
               ctx.fillText(s.label, px, py + scale * 0.01);
@@ -3828,19 +5039,98 @@
           }
         }
 
-        // Merkez operatör rozeti
+        // Merkez işlemci kimliği ve operatöre özel endüstriyel detaylar
         const midX = rx + rw * 0.5;
         const midY = ry + rh * 0.5;
+        const badgeR = scale * 0.285;
+        const phase = reducedMotion ? 0 : (proc.workPhase || 0);
+
+        if (!previewMode && scale >= 24) {
+          ctx.save();
+          if (proc.op === "add") {
+            // İki birleşen kanal barı
+            const alpha = isProcessing ? 0.72 : 0.25;
+            ctx.strokeStyle = opStyle.accent;
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = Math.max(2, scale * 0.055);
+            ctx.lineCap = "round";
+            const spread = scale * 0.48;
+            ctx.beginPath();
+            if (isHorizontalDir(proc.dir)) {
+              ctx.moveTo(midX, midY - spread); ctx.lineTo(midX, midY - badgeR - 2);
+              ctx.moveTo(midX, midY + spread); ctx.lineTo(midX, midY + badgeR + 2);
+            } else {
+              ctx.moveTo(midX - spread, midY); ctx.lineTo(midX - badgeR - 2, midY);
+              ctx.moveTo(midX + spread, midY); ctx.lineTo(midX + badgeR + 2, midY);
+            }
+            ctx.stroke();
+          } else if (proc.op === "mul") {
+            // Gerçek işlem süresinde dönen 6 dişli çark vurgusu
+            ctx.translate(midX, midY);
+            ctx.rotate(phase);
+            ctx.fillStyle = isProcessing ? opStyle.accent : "rgba(16, 185, 129, 0.34)";
+            const outerR = badgeR + scale * 0.09;
+            const toothW = scale * 0.07;
+            const toothH = scale * 0.11;
+            for (let i = 0; i < 6; i++) {
+              ctx.save();
+              ctx.rotate((i * Math.PI) / 3);
+              ctx.fillRect(-toothW * 0.5, -outerR, toothW, toothH);
+              ctx.restore();
+            }
+          } else if (proc.op === "sub") {
+            // Yatay denge kaliperleri
+            ctx.fillStyle = isProcessing ? opStyle.accent : "rgba(245, 158, 11, 0.35)";
+            const span = badgeR + scale * 0.14;
+            const bh = Math.max(2, scale * 0.05);
+            const bw = scale * 0.12;
+            ctx.fillRect(midX - span, midY - bh * 0.5, bw, bh);
+            ctx.fillRect(midX + span - bw, midY - bh * 0.5, bw, bh);
+          } else if (proc.op === "div") {
+            // Üst/alt bölüm kaliperleri
+            ctx.fillStyle = isProcessing ? opStyle.accent : "rgba(6, 182, 212, 0.35)";
+            const span = badgeR + scale * 0.11;
+            const bw = scale * 0.28;
+            const bh = Math.max(2, scale * 0.045);
+            ctx.fillRect(midX - bw * 0.5, midY - span, bw, bh);
+            ctx.fillRect(midX - bw * 0.5, midY + span - bh, bw, bh);
+          }
+          ctx.restore();
+        }
+
+        // Merkez operatör rozeti ve işleme halkası
         ctx.beginPath();
-        ctx.arc(midX, midY, scale * 0.29, 0, Math.PI * 2);
-        ctx.fillStyle = borderColor;
+        ctx.arc(midX, midY, badgeR, 0, Math.PI * 2);
+        ctx.fillStyle = previewMode ? borderColor : (isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent);
         ctx.fill();
+
+        if (!previewMode && isProcessing && scale >= 20) {
+          const prog = clamp(proc.processTimer / getProcessDuration(), 0, 1);
+          ctx.beginPath();
+          ctx.arc(midX, midY, badgeR + Math.max(2, scale * 0.055), -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+          ctx.strokeStyle = "#f8fafc";
+          ctx.lineWidth = Math.max(1.5, scale * 0.045);
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
         if (scale >= 14) {
           ctx.fillStyle = previewMode ? "#ffffff" : (isError ? "#ffffff" : opStyle.darkText);
-          ctx.font = `800 ${Math.round(scale * 0.42)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.font = `800 ${Math.round(scale * 0.4)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(opStyle.symbol, midX, midY + scale * 0.02);
+          ctx.fillText(previewMode && !previewMode.valid ? "✕" : opStyle.symbol, midX, midY + scale * 0.02);
+        }
+
+        // Gerçek 8-durum LED göstergesi (sağ üst köşe)
+        if (!previewMode && scale >= 20) {
+          ctx.fillStyle = state.led;
+          ctx.beginPath();
+          ctx.arc(bodyX + bodyW - scale * 0.14, bodyY + scale * 0.14, Math.max(2, scale * 0.048), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#0b1017";
+          ctx.lineWidth = 1;
+          ctx.stroke();
         }
 
         ctx.restore();
@@ -3853,22 +5143,26 @@
         const maxX = Math.max(proc.x, proc.bx) + 1;
         const minY = Math.min(proc.y, proc.by);
         const cx = ((minX + maxX) * 0.5 - camera.x) * scale + halfW;
-        const cy = (minY - camera.y) * scale + halfH - Math.max(12, scale * 0.34);
+        const cy = (minY - camera.y) * scale + halfH - Math.max(13, scale * 0.34);
 
         const text = `⚠ ${proc.stallReason}`;
-        const fontSize = clamp(Math.round(scale * 0.23), 10, 13);
+        const fontSize = clamp(Math.round(scale * 0.22), 10, 12.5);
         ctx.save();
         ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         const metrics = ctx.measureText(text);
         const padX = 8;
         const bw = metrics.width + padX * 2;
-        const bh = fontSize + 10;
+        const bh = fontSize + 9;
+
+        drawRoundedRectPath(cx - bw * 0.5, cy - bh * 0.5 + 1.5, bw, bh, bh * 0.5);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fill();
 
         drawRoundedRectPath(cx - bw * 0.5, cy - bh * 0.5, bw, bh, bh * 0.5);
-        ctx.fillStyle = "rgba(48, 12, 22, 0.96)";
+        ctx.fillStyle = "rgba(44, 11, 20, 0.96)";
         ctx.fill();
         ctx.strokeStyle = CONFIG.COLORS.procErrorBorder;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.stroke();
 
         ctx.fillStyle = "#fecdd3";
@@ -3885,85 +5179,201 @@
         const hh = 4 * scale;
         const pad = Math.max(2, scale * 0.08);
         const radius = Math.max(6, scale * 0.36);
+        const bx = hx + pad;
+        const by = hy + pad;
+        const bw = hw - pad * 2;
+        const bh = hh - pad * 2;
+        const cx = hx + hw * 0.5;
+        const cy = hy + hh * 0.5;
 
         ctx.save();
-        // Gölge ve teslim parlaması
-        if (hubFlash > 0.02) {
-          drawRoundedRectPath(hx - 4, hy - 4, hw + 8, hh + 8, radius + 4);
-          ctx.fillStyle = `rgba(234, 179, 8, ${(hubFlash * 0.28).toFixed(3)})`;
+
+        // Ana gövde gölgesi
+        drawRoundedRectPath(bx, by + Math.max(3, scale * 0.08), bw, bh, radius);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+        ctx.fill();
+
+        // Teslim anında yumuşak dış ışık halkası (Az Hareket modunda kapalı)
+        if (!reducedMotion && (hubFlash > 0.03 || hubAnyFlash > 0.05)) {
+          const glowAlpha = Math.max(hubFlash * 0.24, hubAnyFlash * 0.12);
+          drawRoundedRectPath(hx - 2, hy - 2, hw + 4, hh + 4, radius + 3);
+          ctx.fillStyle = `rgba(234, 179, 8, ${glowAlpha.toFixed(3)})`;
           ctx.fill();
         }
 
-        // Ana 4×4 gövde
-        drawRoundedRectPath(hx + pad, hy + pad + 3, hw - pad * 2, hh - pad * 2, radius);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
-        ctx.fill();
-
-        drawRoundedRectPath(hx + pad, hy + pad, hw - pad * 2, hh - pad * 2, radius);
+        // Dış metalik kasa
+        drawRoundedRectPath(bx, by, bw, bh, radius);
         ctx.fillStyle = CONFIG.COLORS.hubBase;
         ctx.fill();
-        ctx.strokeStyle = hubFlash > 0.1 ? "#fde047" : CONFIG.COLORS.hubBorder;
-        ctx.lineWidth = Math.max(2, scale * 0.075);
+
+        // İç zırh plakası
+        if (scale >= 18) {
+          const inPad = scale * 0.18;
+          drawRoundedRectPath(bx + inPad, by + inPad, bw - inPad * 2, bh - inPad * 2, Math.max(4, radius - inPad * 0.5));
+          ctx.fillStyle = CONFIG.COLORS.hubPanel;
+          ctx.fill();
+          ctx.strokeStyle = CONFIG.COLORS.hubTrim;
+          ctx.lineWidth = Math.max(1, scale * 0.025);
+          ctx.stroke();
+        }
+
+        // Çift altın kenarlık
+        drawRoundedRectPath(bx, by, bw, bh, radius);
+        ctx.strokeStyle = !reducedMotion && hubFlash > 0.12 ? "#fde047" : CONFIG.COLORS.hubBorder;
+        ctx.lineWidth = Math.max(2, scale * 0.072);
         ctx.stroke();
 
-        // Çevre giriş çentikleri (16 kenar yuvası)
-        ctx.fillStyle = "rgba(234, 179, 8, 0.38)";
-        const notchW = scale * 0.36;
-        const notchD = scale * 0.12;
+        // Köşe ankraj cıvataları (yakın zoom)
+        if (scale >= 24) {
+          drawCornerBolts(bx, by, bw, bh, scale * 0.34, Math.max(1.5, scale * 0.045), "#ca8a04");
+        }
+
+        // Çevre giriş yuvaları (16 kenar yuvası + ince iç çentikler)
+        const notchW = scale * 0.38;
+        const notchD = scale * 0.13;
+        ctx.fillStyle = !reducedMotion && hubAnyFlash > 0.15 ? "rgba(250, 204, 21, 0.75)" : "rgba(234, 179, 8, 0.42)";
         for (let i = 0; i < 4; i++) {
           const ox = hx + (i + 0.5) * scale - notchW * 0.5;
           const oy = hy + (i + 0.5) * scale - notchW * 0.5;
-          ctx.fillRect(ox, hy + pad, notchW, notchD);
-          ctx.fillRect(ox, hy + hh - pad - notchD, notchW, notchD);
-          ctx.fillRect(hx + pad, oy, notchD, notchW);
-          ctx.fillRect(hx + hw - pad - notchD, oy, notchD, notchW);
+          ctx.fillRect(ox, by, notchW, notchD);
+          ctx.fillRect(ox, by + bh - notchD, notchW, notchD);
+          ctx.fillRect(bx, oy, notchD, notchW);
+          ctx.fillRect(bx + bw - notchD, oy, notchD, notchW);
         }
 
-        // İç çekirdek ve dairesel ilerleme halkası
-        const cx = hx + hw * 0.5;
-        const cy = hy + hh * 0.5;
+        // İç çekirdek kadranı ve ilerleme halkası
         const cfg = getLevelConfig(currentLevel);
         const progress = clamp(levelDelivered / cfg.count, 0, 1);
         const ringR = scale * 1.24;
+
+        // 24 bölmeli kalibrasyon kadranı (yakın zoom)
+        if (scale >= 26) {
+          const tickInner = ringR + scale * 0.12;
+          const tickOuter = ringR + scale * 0.21;
+          ctx.strokeStyle = "rgba(234, 179, 8, 0.22)";
+          ctx.lineWidth = Math.max(1, scale * 0.028);
+          ctx.beginPath();
+          for (let i = 0; i < 24; i++) {
+            const ang = (i * Math.PI * 2) / 24;
+            ctx.moveTo(cx + Math.cos(ang) * tickInner, cy + Math.sin(ang) * tickInner);
+            ctx.lineTo(cx + Math.cos(ang) * tickOuter, cy + Math.sin(ang) * tickOuter);
+          }
+          ctx.stroke();
+        }
 
         ctx.beginPath();
         ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
         ctx.fillStyle = CONFIG.COLORS.hubInner;
         ctx.fill();
         ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
-        ctx.lineWidth = Math.max(3, scale * 0.14);
+        ctx.lineWidth = Math.max(3, scale * 0.135);
         ctx.stroke();
+
+        // Teslim anında nabız halkası (Az Hareket modunda kapalı)
+        if (!reducedMotion && hubFlash > 0.04) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringR + (1 - hubFlash) * scale * 0.28, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(253, 224, 71, ${(hubFlash * 0.45).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.5, scale * 0.045);
+          ctx.stroke();
+        }
 
         if (progress > 0) {
           ctx.beginPath();
           ctx.arc(cx, cy, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + progress * Math.PI * 2);
-          ctx.strokeStyle = hubFlash > 0.15 ? "#fef08a" : CONFIG.COLORS.hubGold;
-          ctx.lineWidth = Math.max(3, scale * 0.14);
+          ctx.strokeStyle = !reducedMotion && hubFlash > 0.15 ? "#fef08a" : CONFIG.COLORS.hubGold;
+          ctx.lineWidth = Math.max(3, scale * 0.135);
           ctx.lineCap = "round";
           ctx.stroke();
         }
 
         if (scale >= 12) {
-          // Üst seviye etiketi
-          ctx.fillStyle = "#eab308";
-          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.26))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.fillStyle = CONFIG.COLORS.hubGold;
+          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.25))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(cfg.endless ? `SNZ #${cfg.level - LEVEL_TABLE.length}` : `SEVİYE ${cfg.level}`, cx, cy - scale * 0.62);
+          ctx.fillText(cfg.endless ? `SONSUZ #${cfg.level - LEVEL_TABLE.length}` : `SEVİYE ${cfg.level}`, cx, cy - scale * 0.62);
 
-          // Hedef sayı
           const tStr = String(cfg.target);
-          const tSize = tStr.length >= 4 ? 0.52 : tStr.length === 3 ? 0.68 : 0.82;
+          const tSize = tStr.length >= 4 ? 0.50 : tStr.length === 3 ? 0.66 : 0.80;
           ctx.fillStyle = "#f8fafc";
           ctx.font = `800 ${Math.max(12, Math.round(scale * tSize))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-          ctx.fillText(tStr, cx, cy + scale * 0.02);
+          ctx.fillText(tStr, cx, cy + scale * 0.02, ringR * 1.65);
 
-          // Adet ilerlemesi
           ctx.fillStyle = "#94a3b8";
-          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.29))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-          ctx.fillText(`${levelDelivered}/${cfg.count}`, cx, cy + scale * 0.66);
+          ctx.font = `700 ${Math.max(9, Math.round(scale * 0.28))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.fillText(`${levelDelivered}/${cfg.count}`, cx, cy + scale * 0.65);
         }
 
+        ctx.restore();
+      }
+
+      function renderHubDeliveryEffects(scale, halfW, halfH) {
+        if (reducedMotion || hubDeliveryPulses.length === 0 || scale < 16) return;
+        ctx.save();
+        for (let i = 0; i < hubDeliveryPulses.length; i++) {
+          const p = hubDeliveryPulses[i];
+          const k = clamp(p.age / p.maxAge, 0, 1);
+          const alpha = 1 - k;
+          const sx = (p.x - camera.x) * scale + halfW;
+          const sy = (p.y - camera.y) * scale + halfH;
+          const r = scale * (0.14 + k * (p.isTarget ? 0.34 : 0.22));
+          ctx.strokeStyle = p.isTarget
+            ? `rgba(253, 224, 71, ${(alpha * 0.85).toFixed(3)})`
+            : `rgba(20, 184, 166, ${(alpha * 0.68).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.2, scale * (p.isTarget ? 0.045 : 0.032));
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderInspectedHighlight(scale, halfW, halfH) {
+        if (!inspectedTarget) return;
+        let gx = 0;
+        let gy = 0;
+        let gw = 1;
+        let gh = 1;
+        let accent = "#14b8a6";
+
+        if (inspectedTarget.type === "proc") {
+          const p = inspectedTarget.proc;
+          if (!p || !processors.has(p.id)) return;
+          gx = Math.min(p.x, p.bx);
+          gy = Math.min(p.y, p.by);
+          gw = p.x === p.bx ? 1 : 2;
+          gh = p.y === p.by ? 1 : 2;
+          accent = p.stalled ? CONFIG.COLORS.procErrorBorder : CONFIG.OP_STYLES[p.op].accent;
+        } else if (inspectedTarget.type === "extractor") {
+          const ext = getExtractorAt(inspectedTarget.x, inspectedTarget.y);
+          if (!ext) return;
+          gx = ext.x;
+          gy = ext.y;
+          accent = CONFIG.COLORS.extractorAccent;
+        } else if (inspectedTarget.type === "belt") {
+          if (!getBeltCell(inspectedTarget.x, inspectedTarget.y)) return;
+          gx = inspectedTarget.x;
+          gy = inspectedTarget.y;
+          accent = CONFIG.COLORS.originDot;
+        }
+
+        const x = (gx - camera.x) * scale + halfW - 3;
+        const y = (gy - camera.y) * scale + halfH - 3;
+        const w = gw * scale + 6;
+        const h = gh * scale + 6;
+        const len = Math.max(6, Math.min(scale * 0.3, 14));
+
+        ctx.save();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
+        ctx.moveTo(x + w - len, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + len);
+        ctx.moveTo(x, y + h - len); ctx.lineTo(x, y + h); ctx.lineTo(x + len, y + h);
+        ctx.moveTo(x + w - len, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - len);
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -4120,6 +5530,12 @@
           if (topTrack.item) renderBeltItem(topTrack, scale, halfW, halfH, false);
         }
 
+        // Hub teslim halkaları
+        renderHubDeliveryEffects(scale, halfW, halfH);
+
+        // Seçili nesne köşe vurgusu
+        renderInspectedHighlight(scale, halfW, halfH);
+
         // Duran makine uyarı etiketleri (çip ve bantların üstünde okunaklı)
         for (const proc of processors.values()) {
           if (proc.stalled) {
@@ -4185,7 +5601,7 @@
             const bsy = (oy + b.dy - camera.y) * scale + halfH;
             for (let t = 0; t < b.tracks.length; t++) {
               const tr = b.tracks[t];
-              drawBeltSegment(bsx, bsy, OPPOSITE_DIR[tr.dir], tr.dir, scale, "#0f766e", "#10b981", "#ecfdf5", false);
+              drawBeltSegment(bsx, bsy, OPPOSITE_DIR[tr.dir], tr.dir, scale, "#0f766e", "#10b981", "#ecfdf5", false, 0, false);
             }
           }
           for (let i = 0; i < pasteBlueprint.exts.length; i++) {
@@ -4486,10 +5902,7 @@
           const moved = Math.hypot(pt.x - panState.startScreenX, pt.y - panState.startScreenY);
           if (moved < 8) {
             const cell = screenToCell(pt.x, pt.y);
-            const hit = getProcessorAt(cell.x, cell.y);
-            inspectedProcessor = hit || null;
-            updateInspectorUI();
-            requestRender();
+            inspectAt(cell.x, cell.y);
           }
         }
 
@@ -4640,6 +6053,7 @@
           bank: Array.from(hubBank.entries()),
           upg: { belt: upgrades.belt, extractor: upgrades.extractor, machine: upgrades.machine },
           tut: tutorialSeen ? 1 : 0,
+          rm: reducedMotion ? 1 : 0,
           belts: savedBelts,
           exts: savedExts,
           procs: savedProcs,
@@ -4653,6 +6067,9 @@
         processors.clear();
         processorCells.clear();
         inspectedProcessor = null;
+        inspectedTarget = null;
+        hubAnyFlash = 0;
+        hubDeliveryPulses.length = 0;
         nextProcessorId = 1;
 
         if (Array.isArray(data.cam)) {
@@ -4676,6 +6093,9 @@
           upgrades.machine = clamp(Number(data.upg.machine) || 1, 1, UPGRADE_DEFS.machine.values.length);
         }
         tutorialSeen = Boolean(data.tut);
+        if (data.rm !== undefined) {
+          setReducedMotion(Boolean(data.rm), false);
+        }
 
         if (Array.isArray(data.belts)) {
           for (let i = 0; i < data.belts.length; i++) {
@@ -4700,11 +6120,11 @@
           for (let i = 0; i < data.exts.length; i++) {
             const [ex, ey, ed, ev, et, eo] = data.exts[i];
             if (isHubCell(ex, ey) || getSourceAt(ex, ey) <= 0) continue;
-            extractors.set(cellKey(ex, ey), {
+            extractors.set(cellKey(ex, ey), initExtractorTelemetry({
               x: ex, y: ey, dir: ed, value: ev || getSourceAt(ex, ey),
               timer: typeof et === "number" ? et : 0.15,
               output: eo !== undefined ? eo : null,
-            });
+            }));
           }
         }
 
@@ -4713,6 +6133,7 @@
             const [op, px, py, pd, sw, sA, sB, out, pt, st, sr] = data.procs[i];
             const proc = placeProcessor(op, px, py, pd, Boolean(sw));
             if (!proc) continue;
+            initProcessorTelemetry(proc);
             proc.slotA = sA !== undefined ? sA : null;
             proc.slotB = sB !== undefined ? sB : null;
             proc.output = out !== undefined ? out : null;
@@ -4798,6 +6219,7 @@
         processors.clear();
         processorCells.clear();
         inspectedProcessor = null;
+        inspectedTarget = null;
         nextProcessorId = 1;
         camera.x = 0;
         camera.y = 0;
@@ -4807,6 +6229,9 @@
         totalDelivered = 0;
         hubBank.clear();
         hubFlash = 0;
+        hubAnyFlash = 0;
+        hubDeliveryPulses.length = 0;
+        beltAnimPhase = 0;
         upgrades.belt = 1;
         upgrades.extractor = 1;
         upgrades.machine = 1;
@@ -4819,6 +6244,7 @@
         selectionRect = null;
         pasteBlueprint = null;
         setActiveTool(null);
+        setReducedMotion(reducedMotion, false);
         updateToolLocksUI();
         updateGoalHud();
         updateUpgradeBadge();
@@ -4860,6 +6286,7 @@
         processors.clear();
         processorCells.clear();
         inspectedProcessor = null;
+        inspectedTarget = null;
         nextProcessorId = 1;
 
         for (let i = 0; i < snap.b.length; i++) {
@@ -4877,7 +6304,7 @@
         for (let i = 0; i < snap.ex.length; i++) {
           const [ex, ey, ed, ev] = snap.ex[i];
           if (isHubCell(ex, ey) || getSourceAt(ex, ey) <= 0) continue;
-          extractors.set(cellKey(ex, ey), { x: ex, y: ey, dir: ed, value: ev || getSourceAt(ex, ey), timer: 0.15, output: null });
+          extractors.set(cellKey(ex, ey), initExtractorTelemetry({ x: ex, y: ey, dir: ed, value: ev || getSourceAt(ex, ey), timer: 0.15, output: null }));
         }
 
         for (let i = 0; i < snap.pr.length; i++) {
@@ -5339,12 +6766,19 @@
         if (typeof window.setInterval === "function") {
           window.setInterval(() => {
             if (benchPillEl) {
-              benchPillEl.textContent = `BENCH ${beltCells.size} bant • ${getBridgeCount()} köprü • ${Math.round(currentFps)} fps • sim ${lastSimMs.toFixed(1)}ms • çiz ${lastRenderMs.toFixed(1)}ms`;
+              benchPillEl.textContent = `${beltCells.size} bant • ${getBridgeCount()} köprü • ${Math.round(currentFps)} fps • ${lastSimMs.toFixed(1)}/${lastRenderMs.toFixed(1)}ms`;
             }
           }, 500);
         }
       } else {
-        loadGame();
+        const loaded = loadGame();
+        if (!loaded && typeof window.matchMedia === "function") {
+          try {
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              setReducedMotion(true, false);
+            }
+          } catch (_) {}
+        }
         if (!tutorialSeen) openTutorial();
       }
       requestRender();
@@ -5356,6 +6790,19 @@
         getPlacementDir: () => placementDir,
         getPlacementSwapped: () => placementSwapped,
         getInspectedProcessor: () => inspectedProcessor,
+        // Visual Overhaul 2.0 API
+        getInspectedTarget: () => inspectedTarget,
+        inspectAt,
+        clearInspection,
+        getProcessorState,
+        getProcessorStats,
+        getExtractorState,
+        getExtractorStats,
+        isReducedMotion: () => reducedMotion,
+        setReducedMotion,
+        getBeltAnimPhase: () => beltAnimPhase,
+        getHubDeliveryPulseCount: () => hubDeliveryPulses.length,
+        render,
         getLevel: () => currentLevel,
         getLevelConfig,
         getLevelDelivered: () => levelDelivered,
