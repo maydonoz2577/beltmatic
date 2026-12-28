@@ -17,10 +17,12 @@
 - **Otomatik test API**: `window.__sayihatti` (kamera, simülasyon adımı, sayım ve durum okuyucuları).
 
 ## Aşama Durumu
-- [x] **Aşama 1 — Bantlar**: Koyu tema (`#0b1017`), SayıHattı markası, tamsayı hücre anahtarları, çift katmanlı otomatik köprü (dik kesişimde sayılar karışmadan geçer), sıralı birleştirme (round-robin), eşit dağıtım (2 yolda %50/%50, 3 yolda %33/%33/%33) ve tek hat/kısmi köprü silme tamamlandı.
+- [x] **Aşama 1 — Bantlar**: Koyu tema (`#0b1017`), SayıHattı markası, tamsayı hücre anahtarları, çift katmanlı otomatik köprü (dik kesişimde sayılar karışmadan geçer), sıralı birleştirme (round-robin), eşit dağıtım (2 yolda %50/%50, 3 yolda %33/%33/%33) ve tek hat/kısmi köprü silme tamamlandı (`PR #4` -> `main`, Pages `2384731` doğrulandı).
   - Simülasyon testi (`test_stage1.js`): Köprü (13×`1` yatay, 11×`3` dikey sıfır karışma), kısmi silme (yatay sürükle-sil ve tek dokunuş), sıralı birleştirme (`2,1,2,1,2,1,2,1`), 2-yollu (`10/10`) ve 3-yollu (`6/6/6`) eşit dağıtım, yan dal sürükleme, işlemci ve pinch-to-zoom regresyonu GEÇTİ.
   - Tarayıcı `390×844` testi: Sıfır konsol hatası; koyu tema, turkuaz korkuluklu köprü, dağıtıcı rozeti ve fildişi sayı çipleri görsel olarak doğrulandı.
-- [ ] **Aşama 2 — Makineler**: Çıkarıcı, döndürme, `A⇄B` giriş değiştirme, `< 1` ve tam bölünmeyen bölmede durma + neden gösterme.
+- [x] **Aşama 2 — Makineler**: Sayı yatakları üzerine kurulan 1×1 **Çıkarıcı** (bant sürüklerken otomatik çıkış yönü, doğrudan yataktan üretim kapatıldı), `+ − × ÷` 2×1 makinelerde 4 yönlü döndürme (`R`) ve `A⇄B` giriş değiştirme (`F` + canlı denetçi), sonuç `< 1` (0/negatif) veya tam bölünmeyen bölmede makinenin girişleri silmeden **durup Türkçe nedenini** göstermesi tamamlandı.
+  - Simülasyon testi (`test_stage2.js`): Çıkarıcı kurulum/yön/silme, `1−4` durma -> `A⇄B` takasla `4−1=3` toparlanma, `3÷2` tam bölünmeyen bölme durması ve tampon temizleme, Çıkarıcı + Köprü sıfır karışma regresyonu GEÇTİ.
+  - Tarayıcı `390×844` testi: İlk kontrolde yakalanan alt menü sağ kenar taşması ve `A | B` satır kayması kompakt dikey ikon+etiket düzeni ve `white-space: nowrap` ile düzeltildi; yeniden kontrolde 7 düğmenin tamamı `x=35..355` aralığında kırpılmadan doğrulandı, `Döndür ↑` ve `Giriş A | B` tek satırda, `⚠ Sonuç < 1 (3−4)` durma etiketi ve `A⇄B` ile `1` üretimi 0 konsol hatasıyla doğrulandı.
 - [ ] **Aşama 3 — İlerleme**: Merkez 4×4 Hub, 24 seviye + sonsuz mod, 1–9 yataklar, `+ → × → − → ÷` sıralı açılım, otomatik çözülebilirlik kanıtı.
 - [ ] **Aşama 4 — Geliştirmeler ve Kayıt**: Hub teslimatlarıyla bant/çıkarıcı/makine hız yükseltme, `localStorage` otomatik kayıt ve sıfırlama.
 - [ ] **Aşama 5 — Kullanım**: Geri al, alan seçimi (kopyala/taşı/sil), duraklat, Hub'a dön, teslim hızı paneli, 3 adımlı öğretici.
