@@ -626,6 +626,293 @@
       color: #fef08a;
     }
 
+    .top-actions {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .top-icon-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 40px;
+      min-width: 40px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hud);
+      background: var(--surface-hud);
+      box-shadow: var(--shadow-hud);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+
+    .top-icon-btn:hover {
+      background: var(--surface-hud-hover);
+    }
+
+    .top-icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .top-icon-btn:focus-visible {
+      outline: 2px solid var(--accent-belt);
+      outline-offset: 2px;
+    }
+
+    .top-icon-btn svg {
+      width: 17px;
+      height: 17px;
+      color: var(--accent-belt);
+      flex-shrink: 0;
+    }
+
+    .top-icon-btn--upgrade svg {
+      color: #eab308;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #10b981;
+      border: 1.5px solid #0b1017;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+    }
+
+    .badge-dot[hidden] {
+      display: none;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 14, 0.62);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+    }
+
+    .drawer-backdrop[hidden] {
+      display: none;
+    }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 390px;
+      max-height: 76vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      border: 1px solid var(--border-hud);
+      background: #111927;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.68);
+      overflow: hidden;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hud);
+    }
+
+    .drawer-tabs {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .drawer-tab {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .drawer-tab[aria-selected="true"] {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: rgba(20, 184, 166, 0.45);
+      color: #5eead4;
+    }
+
+    .drawer-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hud);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .drawer-body {
+      padding: 12px 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-section[hidden] {
+      display: none;
+    }
+
+    .upgrade-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-hud);
+      background: rgba(19, 30, 46, 0.9);
+    }
+
+    .upgrade-card__info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .upgrade-card__title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .upgrade-card__meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .upgrade-card__cost {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: #fde047;
+    }
+
+    .upgrade-btn {
+      height: 38px;
+      min-width: 82px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    .upgrade-btn.is-ready {
+      background: #10b981;
+      border-color: #34d399;
+      color: #052e22;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
+    }
+
+    .upgrade-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-hud);
+      background: rgba(19, 30, 46, 0.9);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .settings-row__sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .danger-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      background: rgba(48, 12, 22, 0.95);
+      color: #fda4af;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .danger-btn--solid {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .confirm-box {
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      background: rgba(48, 12, 22, 0.95);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      color: #fecdd3;
+    }
+
+    .confirm-box[hidden] {
+      display: none;
+    }
+
+    .confirm-box__actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
     @media (max-width: 375px) {
       .tool-btn {
         min-width: 40px;
@@ -668,21 +955,72 @@
 
     <div id="hud-hint" class="hud-hint" role="status" aria-live="polite"></div>
 
-    <button
-      id="reset-view-btn"
-      class="hud-reset-btn"
-      type="button"
-      aria-label="Kamerayı merkeze döndür"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="3"></circle>
-        <line x1="12" y1="2" x2="12" y2="6"></line>
-        <line x1="12" y1="18" x2="12" y2="22"></line>
-        <line x1="2" y1="12" x2="6" y2="12"></line>
-        <line x1="18" y1="12" x2="22" y2="12"></line>
-      </svg>
-      <span>Merkezle</span>
-    </button>
+    <div class="top-actions">
+      <button
+        id="panel-btn"
+        class="top-icon-btn top-icon-btn--upgrade"
+        type="button"
+        aria-label="Geliştirmeler ve ayarlar panelini aç"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span id="upgrade-dot" class="badge-dot" hidden></span>
+      </button>
+
+      <button
+        id="reset-view-btn"
+        class="top-icon-btn"
+        type="button"
+        aria-label="Kamerayı Hub merkezine döndür"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20h14V9.5"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden role="dialog" aria-modal="true" aria-label="Geliştirmeler ve Ayarlar">
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <div class="drawer-tabs" role="tablist">
+            <button id="tab-upgrades-btn" class="drawer-tab" type="button" role="tab" aria-selected="true">Geliştirmeler</button>
+            <button id="tab-settings-btn" class="drawer-tab" type="button" role="tab" aria-selected="false">Ayarlar</button>
+          </div>
+          <button id="drawer-close-btn" class="drawer-close" type="button" aria-label="Paneli kapat">✕</button>
+        </div>
+        <div class="drawer-body">
+          <div id="section-upgrades" class="drawer-section">
+            <div id="upgrades-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+            <div id="bank-summary" style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);padding:4px 2px 0;"></div>
+          </div>
+          <div id="section-settings" class="drawer-section" hidden>
+            <div class="settings-row">
+              <div>
+                <div style="font-weight:700;">Otomatik Kayıt</div>
+                <div id="save-status-text" class="settings-row__sub">Henüz kayıt yok</div>
+              </div>
+              <button id="save-now-btn" class="upgrade-btn" type="button">Kaydet</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div style="font-weight:700;">Fabrikayı Sıfırla</div>
+                <div class="settings-row__sub">Tüm ilerleme ve kayıt silinir</div>
+              </div>
+              <button id="reset-game-btn" class="danger-btn" type="button">Sıfırla</button>
+            </div>
+            <div id="reset-confirm-box" class="confirm-box" hidden>
+              <div>Tüm bantlar, makineler, yükseltmeler ve seviye ilerlemesi kalıcı olarak silinecek. Emin misiniz?</div>
+              <div class="confirm-box__actions">
+                <button id="reset-cancel-btn" class="upgrade-btn" type="button">İptal</button>
+                <button id="reset-confirm-btn" class="danger-btn danger-btn--solid" type="button">Evet, Sıfırla</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div id="rotate-bar" class="rotate-bar" hidden>
       <button
@@ -942,6 +1280,59 @@
       // =====================================================================
       // DOM Referansları
       // =====================================================================
+      const SAVE_KEY = "sayihatti_save_v1";
+
+      // Geliştirme hız eğrileri (Sv. 1..8) ve Hub teslimat maliyetleri
+      const UPGRADE_DEFS = {
+        belt: {
+          title: "Bant Hızı",
+          unit: "hücre/sn",
+          values: [1.6, 2.0, 2.5, 3.0, 3.6, 4.3, 5.1, 6.0],
+          costs: [[2, 10], [7, 20], [16, 30], [36, 40], [75, 55], [144, 70], [360, 90]],
+        },
+        extractor: {
+          title: "Çıkarıcı Hızı",
+          unit: "sayı/sn",
+          values: [0.9, 1.2, 1.6, 2.1, 2.7, 3.4, 4.2, 5.0],
+          costs: [[3, 10], [10, 20], [21, 30], [47, 40], [96, 55], [189, 70], [360, 90]],
+        },
+        machine: {
+          title: "Makine Hızı",
+          unit: "sn/işlem",
+          values: [0.40, 0.32, 0.25, 0.19, 0.14, 0.10, 0.07, 0.05],
+          costs: [[5, 12], [12, 20], [28, 30], [63, 40], [125, 55], [256, 70], [360, 90]],
+        },
+      };
+
+      const upgrades = { belt: 1, extractor: 1, machine: 1 };
+      let tutorialSeen = false;
+      let lastSavedAt = 0;
+
+      function getBeltSpeed() {
+        return UPGRADE_DEFS.belt.values[clamp(upgrades.belt - 1, 0, UPGRADE_DEFS.belt.values.length - 1)];
+      }
+
+      function getProcessDuration() {
+        return UPGRADE_DEFS.machine.values[clamp(upgrades.machine - 1, 0, UPGRADE_DEFS.machine.values.length - 1)];
+      }
+
+      const panelBtn = document.getElementById("panel-btn");
+      const upgradeDotEl = document.getElementById("upgrade-dot");
+      const drawerBackdrop = document.getElementById("drawer-backdrop");
+      const drawerCloseBtn = document.getElementById("drawer-close-btn");
+      const tabUpgradesBtn = document.getElementById("tab-upgrades-btn");
+      const tabSettingsBtn = document.getElementById("tab-settings-btn");
+      const sectionUpgrades = document.getElementById("section-upgrades");
+      const sectionSettings = document.getElementById("section-settings");
+      const upgradesListEl = document.getElementById("upgrades-list");
+      const bankSummaryEl = document.getElementById("bank-summary");
+      const saveStatusTextEl = document.getElementById("save-status-text");
+      const saveNowBtn = document.getElementById("save-now-btn");
+      const resetGameBtn = document.getElementById("reset-game-btn");
+      const resetConfirmBox = document.getElementById("reset-confirm-box");
+      const resetCancelBtn = document.getElementById("reset-cancel-btn");
+      const resetConfirmBtn = document.getElementById("reset-confirm-btn");
+
       const canvas = document.getElementById("grid-canvas");
       const ctx = canvas.getContext("2d", { alpha: false });
       const hudLevelEl = document.getElementById("hud-level");
@@ -1097,6 +1488,110 @@
         }
       }
 
+      function getNextUpgradeCost(kind) {
+        const def = UPGRADE_DEFS[kind];
+        const tier = upgrades[kind];
+        if (!def || tier >= def.values.length) return null;
+        const pair = def.costs[tier - 1];
+        return { value: pair[0], amount: pair[1] };
+      }
+
+      function canAffordUpgrade(kind) {
+        const cost = getNextUpgradeCost(kind);
+        if (!cost) return false;
+        return (hubBank.get(cost.value) || 0) >= cost.amount;
+      }
+
+      function hasAnyAffordableUpgrade() {
+        return canAffordUpgrade("belt") || canAffordUpgrade("extractor") || canAffordUpgrade("machine");
+      }
+
+      function updateUpgradeBadge() {
+        if (upgradeDotEl) upgradeDotEl.hidden = !hasAnyAffordableUpgrade();
+      }
+
+      function renderUpgradesPanel() {
+        if (!upgradesListEl) return;
+        const kinds = ["belt", "extractor", "machine"];
+        upgradesListEl.innerHTML = "";
+        for (let i = 0; i < kinds.length; i++) {
+          const kind = kinds[i];
+          const def = UPGRADE_DEFS[kind];
+          const tier = upgrades[kind];
+          const curVal = def.values[tier - 1];
+          const isMax = tier >= def.values.length;
+          const nextVal = isMax ? curVal : def.values[tier];
+          const cost = getNextUpgradeCost(kind);
+          const have = cost ? hubBank.get(cost.value) || 0 : 0;
+          const affordable = cost ? have >= cost.amount : false;
+
+          const card = document.createElement("div");
+          card.className = "upgrade-card";
+
+          const info = document.createElement("div");
+          info.className = "upgrade-card__info";
+
+          const title = document.createElement("div");
+          title.className = "upgrade-card__title";
+          title.textContent = `${def.title} • Sv. ${tier}/${def.values.length}`;
+
+          const meta = document.createElement("div");
+          meta.className = "upgrade-card__meta";
+          meta.textContent = isMax
+            ? `${curVal} ${def.unit} (Maks)`
+            : `${curVal} → ${nextVal} ${def.unit}`;
+
+          const costEl = document.createElement("div");
+          costEl.className = "upgrade-card__cost";
+          costEl.textContent = isMax
+            ? "Son seviyeye ulaşıldı"
+            : `Maliyet: ${cost.amount} adet [${cost.value}] (Stok: ${have})`;
+
+          info.appendChild(title);
+          info.appendChild(meta);
+          info.appendChild(costEl);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = affordable ? "upgrade-btn is-ready" : "upgrade-btn";
+          btn.textContent = isMax ? "MAKS" : "Yükselt";
+          btn.disabled = isMax || !affordable;
+          btn.addEventListener("click", () => {
+            if (buyUpgrade(kind)) {
+              renderUpgradesPanel();
+            }
+          });
+
+          card.appendChild(info);
+          card.appendChild(btn);
+          upgradesListEl.appendChild(card);
+        }
+
+        if (bankSummaryEl) {
+          const top = Array.from(hubBank.entries())
+            .filter(([, c]) => c > 0)
+            .sort((a, b) => a[0] - b[0])
+            .slice(0, 10)
+            .map(([v, c]) => `[${v}]: ${c}`)
+            .join("  •  ");
+          bankSummaryEl.textContent = top ? `Hub Stoku: ${top}` : "Hub Stoku: henüz teslimat yok";
+        }
+        updateUpgradeBadge();
+      }
+
+      function buyUpgrade(kind) {
+        const cost = getNextUpgradeCost(kind);
+        if (!cost) return false;
+        const have = hubBank.get(cost.value) || 0;
+        if (have < cost.amount) return false;
+        hubBank.set(cost.value, have - cost.amount);
+        upgrades[kind]++;
+        showHint(`${UPGRADE_DEFS[kind].title} Sv. ${upgrades[kind]} oldu!`, 2200, true);
+        updateUpgradeBadge();
+        scheduleSave();
+        return true;
+      }
+
       function deliverToHub(value) {
         totalDelivered++;
         hubBank.set(value, (hubBank.get(value) || 0) + 1);
@@ -1114,6 +1609,10 @@
             updateToolLocksUI();
           }
           updateGoalHud();
+        }
+        updateUpgradeBadge();
+        if (drawerBackdrop && !drawerBackdrop.hidden && sectionUpgrades && !sectionUpgrades.hidden) {
+          renderUpgradesPanel();
         }
       }
 
@@ -1237,7 +1736,7 @@
       }
 
       function getExtractorSpeed() {
-        return CONFIG.EXTRACTOR_SPEED;
+        return UPGRADE_DEFS.extractor.values[clamp(upgrades.extractor - 1, 0, UPGRADE_DEFS.extractor.values.length - 1)];
       }
 
       // =====================================================================
@@ -2030,8 +2529,10 @@
         if (hubFlash > 0) hubFlash = Math.max(0, hubFlash - dt * 2.4);
         if (allTracks.length === 0 && processors.size === 0 && extractors.size === 0) return;
 
-        beltAnimTime += dt;
-        const moveStep = CONFIG.BELT_SPEED * dt;
+        const curBeltSpeed = getBeltSpeed();
+        const curProcDur = getProcessDuration();
+        beltAnimTime += dt * (curBeltSpeed / CONFIG.BELT_SPEED);
+        const moveStep = curBeltSpeed * dt;
 
         // 1. İşlemcileri ilerlet (hatalı işlemde durur, girişleri korur, nedenini gösterir)
         for (const proc of processors.values()) {
@@ -2039,7 +2540,7 @@
           if (proc.stalled) continue;
           if (proc.slotA !== null && proc.slotB !== null && proc.output === null) {
             proc.processTimer += dt;
-            if (proc.processTimer >= CONFIG.PROCESS_DURATION) {
+            if (proc.processTimer >= curProcDur) {
               const res = computeProcessorOp(proc.op, proc.slotA, proc.slotB);
               proc.processTimer = 0;
               if (res.ok) {
@@ -3416,15 +3917,23 @@
           if (toolDragState.tool === "extractor") {
             const placed = placeExtractor(x, y, placementDir);
             if (!placed) showHint("Çıkarıcı yalnızca sayı yatağına kurulur");
+            else scheduleSave();
             if (e.pointerType !== "mouse") previewCell = null;
             requestRender();
           } else if (isProcessorTool(toolDragState.tool)) {
-            placeProcessor(toolDragState.tool, x, y, placementDir, placementSwapped);
+            if (placeProcessor(toolDragState.tool, x, y, placementDir, placementSwapped)) {
+              scheduleSave();
+            }
             if (e.pointerType !== "mouse") previewCell = null;
             requestRender();
           } else if (!toolDragState.committed) {
-            if (toolDragState.tool === "belt") placeSmartSingleBelt(x, y);
-            else if (toolDragState.tool === "eraser") eraseAt(x, y, null);
+            if (toolDragState.tool === "belt") {
+              if (placeSmartSingleBelt(x, y)) scheduleSave();
+            } else if (toolDragState.tool === "eraser") {
+              if (eraseAt(x, y, null)) scheduleSave();
+            }
+          } else {
+            scheduleSave();
           }
         } else if (isCancel && toolDragState && toolDragState.pointerId === e.pointerId && isRotatableTool(toolDragState.tool)) {
           previewCell = null;
@@ -3491,6 +4000,279 @@
         requestRender();
       });
 
+      // =====================================================================
+      // Kayıt / Yükleme (localStorage) ve Fabrika Sıfırlama
+      // =====================================================================
+      let saveTimer = null;
+
+      function serializeState() {
+        const savedBelts = [];
+        for (const cell of beltCells.values()) {
+          savedBelts.push([
+            cell.x,
+            cell.y,
+            cell.tracks.map((t) => ({
+              d: t.dir,
+              f: t.fromDir,
+              mc: t.mergeCursor,
+              sc: t.splitCursor,
+              it: t.item ? [t.item.value, t.item.progress, t.item.fromDir, t.item.toDir] : null,
+            })),
+          ]);
+        }
+        const savedExts = [];
+        for (const ext of extractors.values()) {
+          savedExts.push([ext.x, ext.y, ext.dir, ext.value, ext.timer, ext.output]);
+        }
+        const savedProcs = [];
+        for (const p of processors.values()) {
+          savedProcs.push([
+            p.op, p.x, p.y, p.dir, p.swapped ? 1 : 0,
+            p.slotA, p.slotB, p.output, p.processTimer,
+            p.stalled ? 1 : 0, p.stallReason || "",
+          ]);
+        }
+        return {
+          v: 1,
+          ts: Date.now(),
+          cam: [camera.x, camera.y, camera.zoom],
+          lvl: currentLevel,
+          del: levelDelivered,
+          tot: totalDelivered,
+          bank: Array.from(hubBank.entries()),
+          upg: { belt: upgrades.belt, extractor: upgrades.extractor, machine: upgrades.machine },
+          tut: tutorialSeen ? 1 : 0,
+          belts: savedBelts,
+          exts: savedExts,
+          procs: savedProcs,
+        };
+      }
+
+      function applySerializedState(data) {
+        beltCells.clear();
+        allTracks.length = 0;
+        extractors.clear();
+        processors.clear();
+        processorCells.clear();
+        inspectedProcessor = null;
+        nextProcessorId = 1;
+
+        if (Array.isArray(data.cam)) {
+          camera.x = Number(data.cam[0]) || 0;
+          camera.y = Number(data.cam[1]) || 0;
+          camera.zoom = clamp(Number(data.cam[2]) || 1, CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
+        }
+        currentLevel = Math.max(1, Math.floor(Number(data.lvl) || 1));
+        levelDelivered = Math.max(0, Math.floor(Number(data.del) || 0));
+        totalDelivered = Math.max(0, Math.floor(Number(data.tot) || 0));
+        hubBank.clear();
+        if (Array.isArray(data.bank)) {
+          for (let i = 0; i < data.bank.length; i++) {
+            const pair = data.bank[i];
+            if (Array.isArray(pair) && pair[1] > 0) hubBank.set(Number(pair[0]), Number(pair[1]));
+          }
+        }
+        if (data.upg) {
+          upgrades.belt = clamp(Number(data.upg.belt) || 1, 1, UPGRADE_DEFS.belt.values.length);
+          upgrades.extractor = clamp(Number(data.upg.extractor) || 1, 1, UPGRADE_DEFS.extractor.values.length);
+          upgrades.machine = clamp(Number(data.upg.machine) || 1, 1, UPGRADE_DEFS.machine.values.length);
+        }
+        tutorialSeen = Boolean(data.tut);
+
+        if (Array.isArray(data.belts)) {
+          for (let i = 0; i < data.belts.length; i++) {
+            const [bx, by, rawTracks] = data.belts[i];
+            if (!Array.isArray(rawTracks) || rawTracks.length === 0 || isHubCell(bx, by)) continue;
+            const tracks = rawTracks.slice(0, 2).map((rt) => {
+              const tr = createTrack(bx, by, rt.d);
+              tr.fromDir = rt.f !== undefined ? rt.f : OPPOSITE_DIR[rt.d];
+              tr.mergeCursor = rt.mc || 0;
+              tr.splitCursor = rt.sc || 0;
+              if (Array.isArray(rt.it)) {
+                tr.item = { value: rt.it[0], progress: rt.it[1], fromDir: rt.it[2], toDir: rt.it[3] };
+              }
+              return tr;
+            });
+            beltCells.set(cellKey(bx, by), { x: bx, y: by, tracks });
+          }
+          rebuildTrackList();
+        }
+
+        if (Array.isArray(data.exts)) {
+          for (let i = 0; i < data.exts.length; i++) {
+            const [ex, ey, ed, ev, et, eo] = data.exts[i];
+            if (isHubCell(ex, ey) || getSourceAt(ex, ey) <= 0) continue;
+            extractors.set(cellKey(ex, ey), {
+              x: ex, y: ey, dir: ed, value: ev || getSourceAt(ex, ey),
+              timer: typeof et === "number" ? et : 0.15,
+              output: eo !== undefined ? eo : null,
+            });
+          }
+        }
+
+        if (Array.isArray(data.procs)) {
+          for (let i = 0; i < data.procs.length; i++) {
+            const [op, px, py, pd, sw, sA, sB, out, pt, st, sr] = data.procs[i];
+            const proc = placeProcessor(op, px, py, pd, Boolean(sw));
+            if (!proc) continue;
+            proc.slotA = sA !== undefined ? sA : null;
+            proc.slotB = sB !== undefined ? sB : null;
+            proc.output = out !== undefined ? out : null;
+            proc.processTimer = typeof pt === "number" ? pt : 0;
+            proc.stalled = Boolean(st);
+            proc.stallReason = sr || "";
+          }
+        }
+
+        updateToolLocksUI();
+        updateGoalHud();
+        updateUpgradeBadge();
+        updateInspectorUI();
+        requestRender();
+      }
+
+      function updateSaveStatusText() {
+        if (!saveStatusTextEl) return;
+        if (!lastSavedAt) {
+          saveStatusTextEl.textContent = "Otomatik kayıt aktif";
+          return;
+        }
+        const d = new Date(lastSavedAt);
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const ss = String(d.getSeconds()).padStart(2, "0");
+        saveStatusTextEl.textContent = `Son kayıt: ${hh}:${mm}:${ss}`;
+      }
+
+      function saveGame() {
+        try {
+          if (typeof window.localStorage === "undefined") return false;
+          const payload = serializeState();
+          window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+          lastSavedAt = payload.ts;
+          updateSaveStatusText();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function scheduleSave() {
+        if (saveTimer !== null) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          saveTimer = null;
+          saveGame();
+        }, 1200);
+      }
+
+      function loadGame() {
+        try {
+          if (typeof window.localStorage === "undefined") return false;
+          const raw = window.localStorage.getItem(SAVE_KEY);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (!data || data.v !== 1) return false;
+          applySerializedState(data);
+          lastSavedAt = data.ts || Date.now();
+          updateSaveStatusText();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function resetGame() {
+        try {
+          if (typeof window.localStorage !== "undefined") {
+            window.localStorage.removeItem(SAVE_KEY);
+          }
+        } catch (_) {}
+        if (saveTimer !== null) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        beltCells.clear();
+        allTracks.length = 0;
+        extractors.clear();
+        processors.clear();
+        processorCells.clear();
+        inspectedProcessor = null;
+        nextProcessorId = 1;
+        camera.x = 0;
+        camera.y = 0;
+        camera.zoom = 1;
+        currentLevel = 1;
+        levelDelivered = 0;
+        totalDelivered = 0;
+        hubBank.clear();
+        hubFlash = 0;
+        upgrades.belt = 1;
+        upgrades.extractor = 1;
+        upgrades.machine = 1;
+        tutorialSeen = false;
+        lastSavedAt = 0;
+        setActiveTool(null);
+        updateToolLocksUI();
+        updateGoalHud();
+        updateUpgradeBadge();
+        updateInspectorUI();
+        updateSaveStatusText();
+        if (resetConfirmBox) resetConfirmBox.hidden = true;
+        if (drawerBackdrop) drawerBackdrop.hidden = true;
+        showHint("Fabrika sıfırlandı", 2000);
+        requestRender();
+      }
+
+      // Panel / Sekme / Sıfırlama Etkileşimleri
+      function openDrawer(tab = "upgrades") {
+        if (!drawerBackdrop) return;
+        drawerBackdrop.hidden = false;
+        switchDrawerTab(tab);
+      }
+
+      function closeDrawer() {
+        if (!drawerBackdrop) return;
+        drawerBackdrop.hidden = true;
+        if (resetConfirmBox) resetConfirmBox.hidden = true;
+      }
+
+      function switchDrawerTab(tab) {
+        const isUpg = tab === "upgrades";
+        const isSet = tab === "settings";
+        if (tabUpgradesBtn) tabUpgradesBtn.setAttribute("aria-selected", String(isUpg));
+        if (tabSettingsBtn) tabSettingsBtn.setAttribute("aria-selected", String(isSet));
+        if (sectionUpgrades) sectionUpgrades.hidden = !isUpg;
+        if (sectionSettings) sectionSettings.hidden = !isSet;
+        if (isUpg) renderUpgradesPanel();
+        if (isSet) updateSaveStatusText();
+      }
+
+      if (panelBtn) panelBtn.addEventListener("click", () => openDrawer("upgrades"));
+      if (drawerCloseBtn) drawerCloseBtn.addEventListener("click", closeDrawer);
+      if (drawerBackdrop) {
+        drawerBackdrop.addEventListener("click", (e) => {
+          if (e.target === drawerBackdrop) closeDrawer();
+        });
+      }
+      if (tabUpgradesBtn) tabUpgradesBtn.addEventListener("click", () => switchDrawerTab("upgrades"));
+      if (tabSettingsBtn) tabSettingsBtn.addEventListener("click", () => switchDrawerTab("settings"));
+      if (saveNowBtn) saveNowBtn.addEventListener("click", () => { if (saveGame()) showHint("Oyun kaydedildi", 1600); });
+      if (resetGameBtn) resetGameBtn.addEventListener("click", () => { if (resetConfirmBox) resetConfirmBox.hidden = false; });
+      if (resetCancelBtn) resetCancelBtn.addEventListener("click", () => { if (resetConfirmBox) resetConfirmBox.hidden = true; });
+      if (resetConfirmBtn) resetConfirmBtn.addEventListener("click", resetGame);
+
+      if (typeof window.setInterval === "function") {
+        window.setInterval(() => {
+          if (hasActiveSimulation() || totalDelivered > 0) saveGame();
+        }, 10000);
+      }
+      window.addEventListener("pagehide", saveGame);
+      if (typeof document.addEventListener === "function") {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") saveGame();
+        });
+      }
+
       window.addEventListener("resize", resizeCanvas);
       if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeCanvas);
 
@@ -3498,6 +4280,8 @@
       updateRotateUI();
       updateToolLocksUI();
       updateGoalHud();
+      updateUpgradeBadge();
+      loadGame();
       requestRender();
 
       // Test ve inceleme API'si
@@ -3512,11 +4296,21 @@
         getLevelDelivered: () => levelDelivered,
         getTotalDelivered: () => totalDelivered,
         getHubBank: () => Object.fromEntries(hubBank),
+        getUpgrades: () => ({ ...upgrades }),
+        getBeltSpeed,
+        getExtractorSpeed,
+        getProcessDuration,
+        buyUpgrade,
+        saveGame,
+        loadGame,
+        resetGame,
+        serializeState,
         isHubCell,
         isToolUnlocked,
         deliverToHub,
         LEVEL_TABLE,
         TOOL_UNLOCK_LEVEL,
+        UPGRADE_DEFS,
         getSourceAt,
         getExtractorAt,
         getExtractorCount: () => extractors.size,
