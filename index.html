@@ -4702,10 +4702,11 @@
       function drawIsoBeltSegment(gx, gy, fromDir, toDir, deckZ, scale, railColor, trackColor, chevColor, drawChevrons, animPhase, isBlocked, hw, hh, elev, halfW, halfH, isBridgeUpper = false) {
         const entry = DIRS[fromDir];
         const exit = DIRS[toDir];
+        const isStraight = OPPOSITE_DIR[fromDir] === toDir;
         const x0 = isoX(gx + entry.ex, gy + entry.ey, hw, halfW);
         const y0 = isoY(gx + entry.ex, gy + entry.ey, deckZ, hh, elev, halfH);
-        const cX = isoX(gx + 0.5, gy + 0.5, hw, halfW);
-        const cY = isoY(gx + 0.5, gy + 0.5, deckZ, hh, elev, halfH);
+        const cX = isStraight ? 0 : isoX(gx + 0.5, gy + 0.5, hw, halfW);
+        const cY = isStraight ? 0 : isoY(gx + 0.5, gy + 0.5, deckZ, hh, elev, halfH);
         const x1 = isoX(gx + exit.ex, gy + exit.ey, hw, halfW);
         const y1 = isoY(gx + exit.ex, gy + exit.ey, deckZ, hh, elev, halfH);
         const widthScale = scale * 0.88;
@@ -4719,7 +4720,8 @@
         ctx.lineWidth = widthScale * 0.58;
         ctx.beginPath();
         ctx.moveTo(x0, y0 + thickPx);
-        ctx.quadraticCurveTo(cX, cY + thickPx, x1, y1 + thickPx);
+        if (isStraight) ctx.lineTo(x1, y1 + thickPx);
+        else ctx.quadraticCurveTo(cX, cY + thickPx, x1, y1 + thickPx);
         ctx.stroke();
 
         // 2. Metalik dış yan korkuluk
@@ -4727,7 +4729,8 @@
         ctx.lineWidth = widthScale * 0.58;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(cX, cY, x1, y1);
+        if (isStraight) ctx.lineTo(x1, y1);
+        else ctx.quadraticCurveTo(cX, cY, x1, y1);
         ctx.stroke();
 
         // 3. İnce ışık vurmuş üst ray pahı (yakın zoom)
@@ -4736,7 +4739,8 @@
           ctx.lineWidth = widthScale * 0.50;
           ctx.beginPath();
           ctx.moveTo(x0, y0);
-          ctx.quadraticCurveTo(cX, cY, x1, y1);
+          if (isStraight) ctx.lineTo(x1, y1);
+          else ctx.quadraticCurveTo(cX, cY, x1, y1);
           ctx.stroke();
         }
 
@@ -4745,49 +4749,97 @@
         ctx.lineWidth = widthScale * 0.42;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(cX, cY, x1, y1);
+        if (isStraight) ctx.lineTo(x1, y1);
+        else ctx.quadraticCurveTo(cX, cY, x1, y1);
         ctx.stroke();
 
-        // 5. Hareket eden mekanik taşıma şeritleri (slats) ve yön okları
+        // 5. Hareket eden mekanik taşıma şeritleri (slats) ve yön okları (toplu stroke)
         if (drawChevrons && scale >= 16) {
           const phase = ((animPhase % 1) + 1) % 1;
-          if (scale >= 24) {
-            // 3 mekanik şerit çıtası
-            ctx.strokeStyle = isBlocked ? "rgba(245, 158, 11, 0.25)" : "rgba(148, 163, 184, 0.22)";
-            ctx.lineWidth = Math.max(1, scale * 0.03);
-            for (let i = 0; i < 3; i++) {
-              const t = (phase + i / 3) % 1;
-              const p = evalIsoBeltPt(gx, gy, fromDir, toDir, t, deckZ, hw, hh, elev, halfW, halfH);
-              const p2 = evalIsoBeltPt(gx, gy, fromDir, toDir, Math.min(1, t + 0.04), deckZ, hw, hh, elev, halfW, halfH);
-              const dx = p2.x - p.x;
-              const dy = p2.y - p.y;
-              const ln = Math.hypot(dx, dy) || 1;
-              const nx = (-dy / ln) * widthScale * 0.17;
-              const ny = (dx / ln) * widthScale * 0.17;
+          const slatHalf = widthScale * 0.17;
+          const chevSize = Math.max(2.6, scale * 0.13);
+          const chevColorFinal = isBlocked ? CONFIG.COLORS.beltChevronBlocked : chevColor;
+
+          if (isStraight) {
+            const dx = x1 - x0;
+            const dy = y1 - y0;
+            const ln = Math.hypot(dx, dy) || 1;
+            const ux = dx / ln;
+            const uy = dy / ln;
+            const nx = -uy;
+            const ny = ux;
+
+            if (scale >= 24) {
+              const snx = nx * slatHalf;
+              const sny = ny * slatHalf;
+              ctx.strokeStyle = isBlocked ? "rgba(245, 158, 11, 0.25)" : "rgba(148, 163, 184, 0.22)";
+              ctx.lineWidth = Math.max(1, scale * 0.03);
               ctx.beginPath();
-              ctx.moveTo(p.x + nx, p.y + ny);
-              ctx.lineTo(p.x - nx, p.y - ny);
+              for (let i = 0; i < 3; i++) {
+                const t = (phase + i / 3) % 1;
+                const px = x0 + dx * t;
+                const py = y0 + dy * t;
+                ctx.moveTo(px + snx, py + sny);
+                ctx.lineTo(px - snx, py - sny);
+              }
               ctx.stroke();
             }
-          }
 
-          // 2 yüksek kontrastlı yön oku (duraklayınca donar & amber olur)
-          const chevColorFinal = isBlocked ? CONFIG.COLORS.beltChevronBlocked : chevColor;
-          const chevSize = Math.max(2.6, scale * 0.13);
-          ctx.strokeStyle = chevColorFinal;
-          ctx.lineWidth = Math.max(1.2, scale * 0.042);
-          ctx.lineCap = "round";
-          ctx.lineJoin = "round";
-          for (let i = 0; i < 2; i++) {
-            const t = (phase + i * 0.5) % 1;
-            const p = evalIsoBeltPt(gx, gy, fromDir, toDir, t, deckZ, hw, hh, elev, halfW, halfH);
-            const pFwd = evalIsoBeltPt(gx, gy, fromDir, toDir, Math.min(1, t + 0.05), deckZ, hw, hh, elev, halfW, halfH);
-            const ang = Math.atan2(pFwd.y - p.y, pFwd.x - p.x);
-            const cos = Math.cos(ang), sin = Math.sin(ang);
+            const backX = ux * chevSize * 0.48;
+            const backY = uy * chevSize * 0.48;
+            const fwdX = ux * chevSize * 0.56;
+            const fwdY = uy * chevSize * 0.56;
+            const wingX = nx * chevSize * 0.68;
+            const wingY = ny * chevSize * 0.68;
+            ctx.strokeStyle = chevColorFinal;
+            ctx.lineWidth = Math.max(1.2, scale * 0.042);
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
             ctx.beginPath();
-            ctx.moveTo(p.x - cos * chevSize * 0.48 - sin * chevSize * 0.68, p.y - sin * chevSize * 0.48 + cos * chevSize * 0.68);
-            ctx.lineTo(p.x + cos * chevSize * 0.56, p.y + sin * chevSize * 0.56);
-            ctx.lineTo(p.x - cos * chevSize * 0.48 + sin * chevSize * 0.68, p.y - sin * chevSize * 0.48 - cos * chevSize * 0.68);
+            for (let i = 0; i < 2; i++) {
+              const t = (phase + i * 0.5) % 1;
+              const px = x0 + dx * t;
+              const py = y0 + dy * t;
+              ctx.moveTo(px - backX - wingX, py - backY - wingY);
+              ctx.lineTo(px + fwdX, py + fwdY);
+              ctx.lineTo(px - backX + wingX, py - backY + wingY);
+            }
+            ctx.stroke();
+          } else {
+            if (scale >= 24) {
+              ctx.strokeStyle = isBlocked ? "rgba(245, 158, 11, 0.25)" : "rgba(148, 163, 184, 0.22)";
+              ctx.lineWidth = Math.max(1, scale * 0.03);
+              ctx.beginPath();
+              for (let i = 0; i < 3; i++) {
+                const t = (phase + i / 3) % 1;
+                const p = evalIsoBeltPt(gx, gy, fromDir, toDir, t, deckZ, hw, hh, elev, halfW, halfH);
+                const p2 = evalIsoBeltPt(gx, gy, fromDir, toDir, Math.min(1, t + 0.04), deckZ, hw, hh, elev, halfW, halfH);
+                const dx = p2.x - p.x;
+                const dy = p2.y - p.y;
+                const ln = Math.hypot(dx, dy) || 1;
+                const snx = (-dy / ln) * slatHalf;
+                const sny = (dx / ln) * slatHalf;
+                ctx.moveTo(p.x + snx, p.y + sny);
+                ctx.lineTo(p.x - snx, p.y - sny);
+              }
+              ctx.stroke();
+            }
+
+            ctx.strokeStyle = chevColorFinal;
+            ctx.lineWidth = Math.max(1.2, scale * 0.042);
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            for (let i = 0; i < 2; i++) {
+              const t = (phase + i * 0.5) % 1;
+              const p = evalIsoBeltPt(gx, gy, fromDir, toDir, t, deckZ, hw, hh, elev, halfW, halfH);
+              const pFwd = evalIsoBeltPt(gx, gy, fromDir, toDir, Math.min(1, t + 0.05), deckZ, hw, hh, elev, halfW, halfH);
+              const ang = Math.atan2(pFwd.y - p.y, pFwd.x - p.x);
+              const cos = Math.cos(ang), sin = Math.sin(ang);
+              ctx.moveTo(p.x - cos * chevSize * 0.48 - sin * chevSize * 0.68, p.y - sin * chevSize * 0.48 + cos * chevSize * 0.68);
+              ctx.lineTo(p.x + cos * chevSize * 0.56, p.y + sin * chevSize * 0.56);
+              ctx.lineTo(p.x - cos * chevSize * 0.48 + sin * chevSize * 0.68, p.y - sin * chevSize * 0.48 - cos * chevSize * 0.68);
+            }
             ctx.stroke();
           }
         }
@@ -4808,20 +4860,31 @@
 
       function drawBeltSupportLegs(gx, gy, topZ, scale, hw, hh, elev, halfW, halfH) {
         if (scale < 20) return;
+        const cx = gx + 0.5;
+        const cy = gy + 0.5;
         const legOff = 0.24;
-        const pts = [
-          [gx + 0.5 - legOff, gy + 0.5 + legOff],
-          [gx + 0.5 + legOff, gy + 0.5 + legOff],
-          [gx + 0.5 + legOff, gy + 0.5 - legOff],
-        ];
         const legW = Math.max(1.8, scale * 0.065);
+        const legHalf = legW * 0.5;
+        const zTop = topZ - 0.03;
         ctx.fillStyle = "#162233";
-        for (let i = 0; i < 3; i++) {
-          const lx = isoX(pts[i][0], pts[i][1], hw, halfW);
-          const lyTop = isoY(pts[i][0], pts[i][1], topZ - 0.03, hh, elev, halfH);
-          const lyBot = isoY(pts[i][0], pts[i][1], 0, hh, elev, halfH);
-          ctx.fillRect(lx - legW * 0.5, lyTop, legW, Math.max(1, lyBot - lyTop));
-        }
+
+        let px = cx - legOff, py = cy + legOff;
+        let lx = isoX(px, py, hw, halfW);
+        let lyTop = isoY(px, py, zTop, hh, elev, halfH);
+        let lyBot = isoY(px, py, 0, hh, elev, halfH);
+        ctx.fillRect(lx - legHalf, lyTop, legW, Math.max(1, lyBot - lyTop));
+
+        px = cx + legOff; py = cy + legOff;
+        lx = isoX(px, py, hw, halfW);
+        lyTop = isoY(px, py, zTop, hh, elev, halfH);
+        lyBot = isoY(px, py, 0, hh, elev, halfH);
+        ctx.fillRect(lx - legHalf, lyTop, legW, Math.max(1, lyBot - lyTop));
+
+        px = cx + legOff; py = cy - legOff;
+        lx = isoX(px, py, hw, halfW);
+        lyTop = isoY(px, py, zTop, hh, elev, halfH);
+        lyBot = isoY(px, py, 0, hh, elev, halfH);
+        ctx.fillRect(lx - legHalf, lyTop, legW, Math.max(1, lyBot - lyTop));
       }
 
       function renderBeltCellBase(cell, scale, halfW, halfH) {
@@ -5035,16 +5098,21 @@
         const halfFoot = (isLowerBridgeItem ? 0.19 : 0.225) * animScale;
         const chipH = (isLowerBridgeItem ? 0.11 : 0.15) * animScale;
 
-        ctx.save();
-        if (animAlpha < 0.999) ctx.globalAlpha = animAlpha;
+        const needsAlphaSave = animAlpha < 0.999;
+        if (needsAlphaSave) {
+          ctx.save();
+          ctx.globalAlpha = animAlpha;
+        }
 
         // Bant yüzeyi temas gölgesi
-        drawIsoQuad(
-          wx - halfFoot + 0.03, wy - halfFoot + 0.03,
-          wx + halfFoot + 0.03, wy + halfFoot + 0.03,
-          baseZ + 0.004,
-          "rgba(0, 0, 0, 0.42)", null, 0, hw, hh, elev, halfW, halfH
-        );
+        if (scale >= 18) {
+          drawIsoQuad(
+            wx - halfFoot + 0.03, wy - halfFoot + 0.03,
+            wx + halfFoot + 0.03, wy + halfFoot + 0.03,
+            baseZ + 0.004,
+            "rgba(0, 0, 0, 0.42)", null, 0, hw, hh, elev, halfW, halfH
+          );
+        }
 
         // 3D renkli külçe duvarları + yüksek kontrastlı fildişi üst yüz
         drawIsoBox(
@@ -5072,7 +5140,7 @@
           ctx.fillText(label, tx, ty + 0.5, Math.max(6, halfFoot * hw * 2.1));
         }
 
-        ctx.restore();
+        if (needsAlphaSave) ctx.restore();
       }
 
       // =====================================================================
@@ -5138,7 +5206,9 @@
           CONFIG.BELT_Z - 0.02, CONFIG.BELT_Z + 0.16,
           accent, getShaded(accent, 0.72), getShaded(accent, 0.48), "#1f1208", 0.9, hw, hh, elev, halfW, halfH, false
         );
-        drawIsoArrow(chx, chy, CONFIG.BELT_Z + 0.18, ext.dir, Math.max(3, scale * 0.12), isError ? "#ffffff" : "#291202", hw, hh, elev, halfW, halfH);
+        if (scale >= 14) {
+          drawIsoArrow(chx, chy, CONFIG.BELT_Z + 0.18, ext.dir, Math.max(3, scale * 0.12), isError ? "#ffffff" : "#291202", hw, hh, elev, halfW, halfH);
+        }
 
         // Merkez hareketli matkap/çıkarma silindiri
         const bob = (!reducedMotion && isActive) ? Math.sin(beltAnimTime * 9.0 + gx * 1.7 + gy) * 0.045 : 0;
@@ -5267,12 +5337,14 @@
             isReceiving ? opStyle.accent : "#253449",
             "#1a2536", "#111926", accent, 0.8, hw, hh, elev, halfW, halfH, false
           );
-          drawIsoArrow(
-            inp.cx + backVec.dx * 0.44, inp.cy + backVec.dy * 0.44,
-            CONFIG.BELT_Z + 0.05, proc.dir, Math.max(2.8, scale * 0.105),
-            isReceiving ? opStyle.accent : CONFIG.COLORS.procInputArrow,
-            hw, hh, elev, halfW, halfH
-          );
+          if (scale >= 14) {
+            drawIsoArrow(
+              inp.cx + backVec.dx * 0.44, inp.cy + backVec.dy * 0.44,
+              CONFIG.BELT_Z + 0.05, proc.dir, Math.max(2.8, scale * 0.105),
+              isReceiving ? opStyle.accent : CONFIG.COLORS.procInputArrow,
+              hw, hh, elev, halfW, halfH
+            );
+          }
           if (scale >= 22) {
             const px = isoX(inp.cx + backVec.dx * 0.16, inp.cy + backVec.dy * 0.16, hw, halfW);
             const py = isoY(inp.cx + backVec.dx * 0.16, inp.cy + backVec.dy * 0.16, deckZ + 0.14, hh, elev, halfH);
@@ -5312,7 +5384,9 @@
           outColor, getShaded(outColor, 0.72), getShaded(outColor, 0.46), "#0b1017", 0.9,
           hw, hh, elev, halfW, halfH, false
         );
-        drawIsoArrow(ox, oy, CONFIG.BELT_Z + 0.20, proc.dir, Math.max(3, scale * 0.125), isError ? "#ffffff" : opStyle.darkText, hw, hh, elev, halfW, halfH);
+        if (scale >= 14) {
+          drawIsoArrow(ox, oy, CONFIG.BELT_Z + 0.20, proc.dir, Math.max(3, scale * 0.125), isError ? "#ffffff" : opStyle.darkText, hw, hh, elev, halfW, halfH);
+        }
 
         // 5. Makine türüne özel üst hacimli mimari (şekil farkıyla ayrışma)
         const phase = reducedMotion ? 0 : (proc.workPhase || 0);
@@ -5384,7 +5458,7 @@
         // 6. Merkez operatör sembolü ve işlem ilerleme yayı
         const bSx = isoX(midX, midY, hw, halfW);
         const bSy = isoY(midX, midY, badgeZ, hh, elev, halfH);
-        const badgeR = Math.max(5.5, scale * 0.24);
+        const badgeR = Math.max(2.2, scale * 0.24);
         ctx.beginPath();
         ctx.arc(bSx, bSy, badgeR, 0, Math.PI * 2);
         ctx.fillStyle = isError ? CONFIG.COLORS.procErrorBorder : accent;
@@ -5402,9 +5476,9 @@
           ctx.stroke();
         }
 
-        if (scale >= 12) {
+        if (scale >= 11) {
           ctx.fillStyle = isError ? "#ffffff" : opStyle.darkText;
-          ctx.font = `800 ${Math.max(8, Math.round(scale * 0.32))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.font = `800 ${Math.max(7, Math.round(scale * 0.30))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(opStyle.symbol, bSx, bSy + 0.5);
@@ -5587,15 +5661,17 @@
         }
 
         // Dik ve çakışmasız hedef sayı göstergesi (çekirdek üzerinde)
-        if (scale >= 12) {
+        if (scale >= 7) {
           const tStr = String(cfg.target);
           const tSize = tStr.length >= 4 ? 0.42 : tStr.length === 3 ? 0.52 : 0.62;
           ctx.fillStyle = "#f8fafc";
-          ctx.font = `800 ${Math.max(11, Math.round(scale * tSize))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.font = `800 ${Math.max(7, Math.round(scale * tSize))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(tStr, vSx, vSy + 0.5, rx * 1.45);
+        }
 
+        if (scale >= 14) {
           // Üst seviye etiketi (elips üst kenarının yukarısında, çakışmasız)
           const lvlLabel = cfg.endless ? `SNZ #${cfg.level - LEVEL_TABLE.length}` : `SV. ${cfg.level}`;
           const lvlFs = Math.max(8, Math.round(scale * 0.19));
