@@ -38,3 +38,27 @@
     - **Tarayıcı `390×844`**: `BENCH 701 bant • 46 köprü • 60 fps • sim 0.5ms • çiz 1.7ms` (0 konsol hatası).
   - **Hata düzeltmesi**: Tarayıcı testi sırasında `?bench=1` sayfasının `pagehide` / 10 sn aralıkla `localStorage`'a yazabildiği tespit edildi; `saveGame`, `scheduleSave` ve `loadGame` içine `if (IS_BENCH_MODE) return false;` koruması eklendi ve testle doğrulandı.
   - **Baştan sona oyun & içerik denetimi (`test_stage6_e2e_bench.js`)**: Temiz başlangıç → Öğretici → `Sv. 1` → `Sv. 2` (`+`) → Bant Hızı yükseltme → `1+4=5` Hub teslimi → Kayıt/Yükleme → Sıfırlama GEÇTİ. Harici URL: **0**, `Beltmatic`/`BeltFactory` kalıntısı: **0**.
+
+## Görsel Yenileme 2.0
+- [x] **Görsel Yenileme 2.0 (`sayihatti-gorsel-2`)**: Mevcut koyu endüstriyel renk kimliği (`#0b1017`, `#14b8a6`, `#f97316`, `#38bdf8`, `#10b981`, `#f59e0b`, `#06b6d4`, `#eab308`) korunarak arayüz, Canvas 2D çizim sistemi, gerçek zamanlı makine durumları, birleşik mobil detay paneli ve Az Hareket Modu geliştirildi (`README.md` değiştirilmedi).
+  - **Eklenen özellikler**:
+    - 8 gerçek makine çalışma durumu (`Boşta`, `Girdi bekliyor`, `Girdi alıyor`, `İşlem gerçekleştiriyor`, `Çıkış üretildi`, `Çıkış bandı dolu`, `Tıkanmış`, `Hata durumu`) ve Çıkarıcı durum/telemetri takibi.
+    - Birleşik mobil detay paneli (`#inspector-bar`): **Matematik makineleri**, **Çıkarıcı** ve **Bant / Köprü** için gerçek üretim hızı, verimlilik, kapasite, bağlantı, son işlem (`6 + 2 = 8`), ilerleme çubuğu ve yerinde eylemler (`A⇄B`, `Döndür`, `Temizle`, `Sil`). Eski `inspector-*` ID'leri korundu.
+    - Gerçek bant hızına kilitli ok animasyonu (`beltAnimPhase`) ve dolu/duraklamış bantlarda donma (`blocked` / `frozenPhase`, amber oklar).
+    - Hub çevresel teslim halkaları (`hubAnyFlash`, `hubDeliveryPulses`, en fazla 12 aktif halka).
+    - **Ayarlar → Az Hareket Modu** anahtarı (`reducedMotion`, OS `prefers-reduced-motion` algılama, `localStorage` `rm` alanı; eski `v: 1` kayıtlarla tam uyumlu).
+    - `window.__sayihatti` için yeni test kancaları (`getProcessorState`, `getProcessorStats`, `getExtractorState`, `getExtractorStats`, `inspectAt`, `clearInspection`, `isReducedMotion`, `setReducedMotion`, `getBeltAnimPhase`, `getHubDeliveryPulseCount`, `render`).
+  - **Değiştirilen ana fonksiyonlar (`index.html`)**: `drawBeltSegment`, `renderBeltCellBase`, `renderBridgeUpperTrack`, `renderBeltItem`, `renderSourceTile`, `drawCornerBolts` (yeni), `renderExtractor`, `renderProcessor`, `renderStallBanner`, `renderHub`, `renderHubDeliveryEffects` (yeni), `renderInspectedHighlight` (yeni), `render`, `updateInspectorUI`, `inspectAt` (yeni), `clearInspection` (yeni), `rotateInspectedTarget` (yeni), `deleteInspectedTarget` (yeni), `deliverToHub`, `pushValueToTarget`, `stepSimulation`, `placeExtractor`, `removeExtractor`, `placeProcessor`, `removeProcessor`, `clearProcessorBuffers`, `eraseAt`, `handlePointerEnd`, `serializeState`, `applySerializedState`, `resetGame`, `restoreStructureSnapshot`, `frame`.
+  - **Geliştirilen görsel sistemler**: Metalik bant rayları, ince pah vurguları, merkez sürtünme kanalı, birleşim bileziği ve dağıtıcı gövdesi; köprü alt tünel gölgesi, çelik ayak başlıkları ve perçinli çift turkuaz korkuluk; fildişi sayı çiplerinde alt ton, makineden çıkarken belirme ve makineye girerken hafif küçülme, basamağa göre taşmayan tipografi (`maxWidth`); her operatöre özgü makine iç detayı (`+` kanal barları, `×` sadece işlem anında dönen 6 dişli çark, `−` ve `÷` kaliperler), köşe cıvataları ve 8-durum LED'i; 4×4 Hub zırh plakası, 24 bölmeli kadran ve teslim halkaları. `shadowBlur` sayısı: **0**, gradient üretimi: **0**.
+  - **Düzeltilen hatalar**:
+    - `renderBeltItem` içinde geniş sayı çip ölçek hesabı (`rawW * animScale`) sadeleştirilerek düzeltildi.
+    - Tarayıcı `360×740` kontrolünde tespit edilen `#bench-pill` sağ/sol taşması `max-width: calc(100vw - 16px)` ve kısa metin formatıyla (`701 bant • 46 köprü • 60 fps • 0.4/1.6ms`) giderildi (`left=46.59, right=313.41 <= 360`).
+    - `390×844` ekran görüntüsünde tespit edilen `#inspector-type` üç nokta kesilmesi (`İşlem • Sv. 3/8 • A | B`), `Tıkanmış` durumunda mavi kalan ilerleme çubuğu (`#f43f5e` kırmızıya çevrildi) ve pasif `#undo-btn` düğmesinin arkadaki taşları göstermesi (`opacity: 1` opak koyu zemin) düzeltildi.
+  - **Test sonuçları**:
+    - `test_stage3_solvability.js`: GEÇTİ (24/24 seviye + Sonsuz #1–#10).
+    - `test_stage4.js`: GEÇTİ (geliştirmeler, tam kayıt/yükleme, 2 adımlı sıfırlama).
+    - `test_stage5.js`: GEÇTİ (öğretici, geri al, kopyala/taşı/sil, duraklat, teslim hızı).
+    - `test_stage6_e2e_bench.js`: GEÇTİ (0 harici URL, 0 `Beltmatic`/`BeltFactory`; 701 bant 600 tick `avg=0.407ms`, `p95=0.718ms`, `max=3.081ms`).
+    - `test_visual_overhaul_2.js`: GEÇTİ (1–17 tüm ölçütler, 8 gerçek durum, `workPhase` kilidi, bant hızı/donma, köprü/birleştirme/dağıtım, eski `v1` kayıt, Az Hareket Modu, detay paneli eylemleri, dokunmatik kaydırma/pinch-to-zoom, 3 zoom seviyesi render testi: `0 shadowBlur`, `0 gradient`, `30686` çizim çağrısı, 600 tick `avg=0.386ms`).
+    - Tarayıcı doğrulaması: `390×844` (sıfır konsol hatası, `ÇIKARICI MK-I` / `KONVEYÖR BANT` / `TOPLAMA MK-III` panelleri, Az Hareket Modu anahtarı, `?bench=1` `60 fps • 0.4/1.8ms`), `360×740` ve `430×932` (tüm paneller, üst bar, `#bench-pill` ve 8 düğmeli alt menü taşmasız/çakışmasız).
+
