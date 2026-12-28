@@ -209,9 +209,9 @@
     .rotate-btn {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       height: 36px;
-      padding: 0 14px;
+      padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--border-hud);
       background: var(--surface-hud);
@@ -220,8 +220,9 @@
       -webkit-backdrop-filter: blur(12px);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
       touch-action: manipulation;
       transition: transform 120ms ease, background-color 120ms ease;
@@ -260,18 +261,19 @@
       font-size: 13px;
       font-weight: 700;
       line-height: 1;
+      flex-shrink: 0;
     }
 
     .tool-menu {
       position: fixed;
       left: 50%;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      max-width: calc(100vw - 16px);
-      padding: 5px;
+      gap: 2px;
+      max-width: calc(100vw - 12px);
+      padding: 4px;
       border-radius: 999px;
       background: var(--surface-hud);
       border: 1px solid var(--border-hud);
@@ -289,7 +291,7 @@
 
     .tool-menu__divider {
       width: 1px;
-      height: 24px;
+      height: 22px;
       margin: 0 2px;
       background: var(--border-hud);
       flex-shrink: 0;
@@ -297,22 +299,25 @@
 
     .tool-btn {
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      height: 42px;
-      padding: 0 12px;
+      gap: 1px;
+      height: 44px;
+      min-width: 44px;
+      padding: 0 8px;
       border-radius: 999px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 10px;
       font-weight: 600;
       letter-spacing: -0.01em;
       cursor: pointer;
       touch-action: manipulation;
       flex-shrink: 0;
+      white-space: nowrap;
       transition: transform 120ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
     }
 
@@ -330,15 +335,16 @@
     }
 
     .tool-btn svg {
-      width: 16px;
-      height: 16px;
+      width: 17px;
+      height: 17px;
       flex-shrink: 0;
     }
 
     .tool-btn--op {
-      width: 40px;
+      width: 38px;
+      min-width: 38px;
       padding: 0;
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 700;
       line-height: 1;
     }
@@ -351,6 +357,101 @@
       background: var(--accent-belt);
       color: #06211e;
       box-shadow: 0 2px 12px rgba(20, 184, 166, 0.4);
+    }
+
+    .tool-btn--ext {
+      color: #f97316;
+    }
+
+    .tool-btn--ext[aria-pressed="true"] {
+      background: #f97316;
+      color: #291202;
+      box-shadow: 0 2px 12px rgba(249, 115, 22, 0.4);
+    }
+
+    .swap-btn[hidden] {
+      display: none;
+    }
+
+    .swap-btn__badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #f59e0b;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .swap-btn[aria-pressed="true"] {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(45, 30, 12, 0.94);
+    }
+
+    .inspector-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100vw - 16px);
+      padding: 5px 8px 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      background: rgba(17, 25, 39, 0.96);
+      box-shadow: var(--shadow-dock);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 11;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .inspector-bar[hidden] {
+      display: none;
+    }
+
+    .inspector-bar__reason {
+      color: #fda4af;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
+    }
+
+    .inspector-bar__reason.is-ok {
+      color: #cbd5e1;
+    }
+
+    .inspector-bar__btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hud);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    .inspector-bar__btn--swap {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+
+    .inspector-bar__btn--close {
+      padding: 0 8px;
+      color: var(--text-secondary);
     }
 
     .tool-btn--add {
@@ -483,7 +584,7 @@
         id="rotate-btn"
         class="rotate-btn"
         type="button"
-        aria-label="İşlemci yönünü 90 derece saat yönünde döndür"
+        aria-label="Makine yönünü 90 derece saat yönünde döndür"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
@@ -492,6 +593,25 @@
         <span>Döndür</span>
         <span id="rotate-dir-badge" class="rotate-btn__dir" aria-hidden="true">↑</span>
       </button>
+
+      <button
+        id="swap-btn"
+        class="rotate-btn swap-btn"
+        type="button"
+        aria-pressed="false"
+        aria-label="A ve B girişlerini yer değiştir"
+        hidden
+      >
+        <span>Giriş</span>
+        <span id="swap-badge" class="swap-btn__badge">A | B</span>
+      </button>
+    </div>
+
+    <div id="inspector-bar" class="inspector-bar" hidden role="region" aria-label="Makine denetçisi">
+      <span id="inspector-reason" class="inspector-bar__reason">Hazır</span>
+      <button id="inspector-swap-btn" class="inspector-bar__btn inspector-bar__btn--swap" type="button">A⇄B</button>
+      <button id="inspector-clear-btn" class="inspector-bar__btn" type="button">Temizle</button>
+      <button id="inspector-close-btn" class="inspector-bar__btn inspector-bar__btn--close" type="button" aria-label="Kapat">✕</button>
     </div>
 
     <nav id="tool-menu" class="tool-menu" aria-label="Araç menüsü">
@@ -508,6 +628,22 @@
           <polyline points="13.5 10 16 12 13.5 14"></polyline>
         </svg>
         <span>Bant</span>
+      </button>
+
+      <button
+        id="tool-extractor-btn"
+        class="tool-btn tool-btn--ext"
+        type="button"
+        data-tool="extractor"
+        aria-label="Sayı çıkarıcı"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+          <circle cx="12" cy="12" r="3"></circle>
+          <line x1="12" y1="2" x2="12" y2="6"></line>
+        </svg>
+        <span>Çık.</span>
       </button>
 
       <span class="tool-menu__divider" aria-hidden="true"></span>
@@ -530,7 +666,7 @@
           <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l9.9-9.9c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L15 18"></path>
           <path d="M6.5 10.5L13.5 17.5"></path>
         </svg>
-        <span>Silici</span>
+        <span>Sil</span>
       </button>
     </nav>
   </main>
@@ -553,6 +689,7 @@
         WHEEL_ZOOM_SENSITIVITY: 0.0015,
         RESET_DURATION_MS: 220,
         BELT_SPEED: 1.6,
+        EXTRACTOR_SPEED: 1.0,       // Sayı / saniye
         SPAWN_INTERVAL: 0.9,
         INITIAL_SPAWN_DELAY: 0.15,
         PROCESS_DURATION: 0.28,
@@ -578,6 +715,10 @@
           bridgeShadow: "rgba(0, 0, 0, 0.6)",
           splitterDot: "#14b8a6",
           splitterBg: "#0f1c2b",
+          // Çıkarıcı
+          extractorAccent: "#f97316",
+          extractorBody: "#27170b",
+          extractorInner: "#180f08",
           // Sayı çipleri (yüksek kontrast fildişi)
           chipFill: "#f8fafc",
           chipText: "#0f172a",
@@ -632,9 +773,17 @@
       const rotateBar = document.getElementById("rotate-bar");
       const rotateBtn = document.getElementById("rotate-btn");
       const rotateDirBadge = document.getElementById("rotate-dir-badge");
+      const swapBtn = document.getElementById("swap-btn");
+      const swapBadge = document.getElementById("swap-badge");
+      const inspectorBar = document.getElementById("inspector-bar");
+      const inspectorReasonEl = document.getElementById("inspector-reason");
+      const inspectorSwapBtn = document.getElementById("inspector-swap-btn");
+      const inspectorClearBtn = document.getElementById("inspector-clear-btn");
+      const inspectorCloseBtn = document.getElementById("inspector-close-btn");
 
       const toolButtons = {
         belt: document.getElementById("tool-belt-btn"),
+        extractor: document.getElementById("tool-extractor-btn"),
         add: document.getElementById("tool-add-btn"),
         mul: document.getElementById("tool-mul-btn"),
         sub: document.getElementById("tool-sub-btn"),
@@ -784,12 +933,53 @@
       }
 
       // =====================================================================
-      // İşlemciler (2×1, A/B giriş, 1 çıkış — Aşama 1 uyumluluğu)
+      // Çıkarıcılar (1×1 — Yalnızca sayı yatakları üzerine kurulur)
+      // =====================================================================
+      const extractors = new Map(); // numeric cellKey -> { x, y, dir, value, timer, output }
+
+      function getExtractorAt(gx, gy) {
+        return extractors.get(cellKey(gx, gy)) || null;
+      }
+
+      function canPlaceExtractor(gx, gy) {
+        const k = cellKey(gx, gy);
+        return getSourceAt(gx, gy) > 0 && !extractors.has(k) && !processorCells.has(k) && !beltCells.has(k);
+      }
+
+      function placeExtractor(gx, gy, dir) {
+        if (!canPlaceExtractor(gx, gy)) return null;
+        const ext = {
+          x: gx,
+          y: gy,
+          dir,
+          value: getSourceAt(gx, gy),
+          timer: 0.15,
+          output: null,
+        };
+        extractors.set(cellKey(gx, gy), ext);
+        requestRender();
+        return ext;
+      }
+
+      function removeExtractor(gx, gy) {
+        const ok = extractors.delete(cellKey(gx, gy));
+        if (ok) requestRender();
+        return ok;
+      }
+
+      function getExtractorSpeed() {
+        return CONFIG.EXTRACTOR_SPEED;
+      }
+
+      // =====================================================================
+      // İşlemciler (2×1, A/B giriş değiştirme, 1 çıkış, hata durumunda durma)
       // =====================================================================
       const processors = new Map();
       const processorCells = new Map();
       let nextProcessorId = 1;
       let placementDir = 0;
+      let placementSwapped = false;
+      let inspectedProcessor = null;
 
       function getProcessorFootprint(ax, ay, dir) {
         const sideDir = (dir + 1) % 4;
@@ -810,20 +1000,26 @@
         return entry ? entry.proc : null;
       }
 
+      /** Bir işlemci hücresinin ("primary" | "secondary") mevcut swapped ayarına göre A veya B slotunu döner */
+      function getSlotForCell(proc, cellRole) {
+        if (cellRole === "primary") return proc.swapped ? "slotB" : "slotA";
+        return proc.swapped ? "slotA" : "slotB";
+      }
+
       function canPlaceProcessor(ax, ay, dir) {
         const { bx, by } = getProcessorFootprint(ax, ay, dir);
         const coords = [[ax, ay], [bx, by]];
         for (let i = 0; i < coords.length; i++) {
           const [cx, cy] = coords[i];
           const k = cellKey(cx, cy);
-          if (getSourceAt(cx, cy) > 0 || processorCells.has(k) || beltCells.has(k)) {
+          if (getSourceAt(cx, cy) > 0 || extractors.has(k) || processorCells.has(k) || beltCells.has(k)) {
             return false;
           }
         }
         return true;
       }
 
-      function placeProcessor(op, ax, ay, dir) {
+      function placeProcessor(op, ax, ay, dir, swapped = placementSwapped) {
         if (!PROCESSOR_TOOLS.has(op)) return null;
         if (!canPlaceProcessor(ax, ay, dir)) return null;
 
@@ -836,21 +1032,28 @@
           bx,
           by,
           dir,
+          swapped: Boolean(swapped),
           slotA: null,
           slotB: null,
           output: null,
           processTimer: 0,
+          stalled: false,
+          stallReason: "",
           errorFlash: 0,
         };
         processors.set(proc.id, proc);
-        processorCells.set(cellKey(ax, ay), { proc, slot: "A" });
-        processorCells.set(cellKey(bx, by), { proc, slot: "B" });
+        processorCells.set(cellKey(ax, ay), { proc, role: "primary" });
+        processorCells.set(cellKey(bx, by), { proc, role: "secondary" });
         requestRender();
         return proc;
       }
 
       function removeProcessor(proc) {
         if (!proc) return false;
+        if (inspectedProcessor && inspectedProcessor.id === proc.id) {
+          inspectedProcessor = null;
+          updateInspectorUI();
+        }
         processorCells.delete(cellKey(proc.x, proc.y));
         processorCells.delete(cellKey(proc.bx, proc.by));
         const ok = processors.delete(proc.id);
@@ -858,18 +1061,65 @@
         return ok;
       }
 
+      /** A ve B girişlerini yerinde değiştirir (mevcut tampon değerlerini de takas eder ve durmayı sıfırlar) */
+      function swapProcessorInputs(proc) {
+        if (!proc) return false;
+        proc.swapped = !proc.swapped;
+        const tmp = proc.slotA;
+        proc.slotA = proc.slotB;
+        proc.slotB = tmp;
+        proc.stalled = false;
+        proc.stallReason = "";
+        proc.processTimer = 0;
+        proc.errorFlash = 0;
+        updateInspectorUI();
+        requestRender();
+        return true;
+      }
+
+      function clearProcessorBuffers(proc) {
+        if (!proc) return false;
+        proc.slotA = null;
+        proc.slotB = null;
+        proc.output = null;
+        proc.processTimer = 0;
+        proc.stalled = false;
+        proc.stallReason = "";
+        proc.errorFlash = 0;
+        updateInspectorUI();
+        requestRender();
+        return true;
+      }
+
+      /**
+       * SayıHattı makine matematiği:
+       * - Sonuç < 1 (sıfır veya negatif) veya tam bölünmeyen bölme => makine DURUR ve Türkçe nedenini gösterir.
+       */
       function computeProcessorOp(op, a, b) {
-        if (op === "add") return { ok: true, value: Math.min(a + b, Number.MAX_SAFE_INTEGER) };
+        if (op === "add") {
+          const val = Math.min(a + b, Number.MAX_SAFE_INTEGER);
+          if (val < 1) return { ok: false, reason: `Sonuç < 1 (${a}+${b})` };
+          return { ok: true, value: val };
+        }
         if (op === "sub") {
-          if (a < b) return { ok: false };
-          return { ok: true, value: a - b };
+          const val = a - b;
+          if (val === 0) return { ok: false, reason: `Sonuç 0 (${a}−${b})` };
+          if (val < 1) return { ok: false, reason: `Sonuç < 1 (${a}−${b})` };
+          return { ok: true, value: val };
         }
-        if (op === "mul") return { ok: true, value: Math.min(a * b, Number.MAX_SAFE_INTEGER) };
+        if (op === "mul") {
+          const val = Math.min(a * b, Number.MAX_SAFE_INTEGER);
+          if (val < 1) return { ok: false, reason: `Sonuç < 1 (${a}×${b})` };
+          return { ok: true, value: val };
+        }
         if (op === "div") {
-          if (b === 0 || a % b !== 0) return { ok: false };
-          return { ok: true, value: a / b };
+          if (b === 0) return { ok: false, reason: "Sıfıra bölme" };
+          if (a % b !== 0) return { ok: false, reason: `Tam bölünmüyor (${a}÷${b})` };
+          const val = a / b;
+          if (val < 1) return { ok: false, reason: `Sonuç < 1 (${a}÷${b})` };
+          return { ok: true, value: val };
         }
-        return { ok: false };
+        return { ok: false, reason: "Geçersiz işlem" };
       }
 
       // =====================================================================
@@ -1057,7 +1307,7 @@
         if (isBridgeCell(cell)) {
           const backDir = OPPOSITE_DIR[track.dir];
           const pCell = getProcessorCellAt(track.x + DIRS[backDir].dx, track.y + DIRS[backDir].dy);
-          if (pCell && pCell.slot === "A" && pCell.proc.dir === track.dir) return backDir;
+          if (pCell && pCell.role === "primary" && pCell.proc.dir === track.dir) return backDir;
           return -1;
         }
 
@@ -1067,30 +1317,32 @@
           const d = checkOrder[i];
           if (d === track.dir) continue;
           const pCell = getProcessorCellAt(track.x + DIRS[d].dx, track.y + DIRS[d].dy);
-          if (pCell && pCell.slot === "A" && pCell.proc.dir === OPPOSITE_DIR[d]) return d;
+          if (pCell && pCell.role === "primary" && pCell.proc.dir === OPPOSITE_DIR[d]) return d;
         }
         return -1;
       }
 
-      function getAdjacentFeedingSource(track) {
-        if (getIncomingBeltDirs(track).length > 0) return null;
-        if (getIncomingProcessorDir(track) !== -1) return null;
-
+      function getIncomingExtractorDir(track) {
         const cell = getBeltCell(track.x, track.y);
         if (isBridgeCell(cell)) {
           const backDir = OPPOSITE_DIR[track.dir];
-          const val = getSourceAt(track.x + DIRS[backDir].dx, track.y + DIRS[backDir].dy);
-          return val > 0 ? { value: val, fromDir: backDir } : null;
+          const ext = getExtractorAt(track.x + DIRS[backDir].dx, track.y + DIRS[backDir].dy);
+          if (ext && ext.dir === track.dir) return backDir;
+          return -1;
         }
-
         const backDir = OPPOSITE_DIR[track.dir];
         const checkOrder = [backDir, (backDir + 1) % 4, (backDir + 3) % 4];
         for (let i = 0; i < checkOrder.length; i++) {
           const d = checkOrder[i];
           if (d === track.dir) continue;
-          const val = getSourceAt(track.x + DIRS[d].dx, track.y + DIRS[d].dy);
-          if (val > 0) return { value: val, fromDir: d };
+          const ext = getExtractorAt(track.x + DIRS[d].dx, track.y + DIRS[d].dy);
+          if (ext && ext.dir === OPPOSITE_DIR[d]) return d;
         }
+        return -1;
+      }
+
+      function getAdjacentFeedingSource() {
+        // Aşama 2: Sayılar yalnızca yatak üzerine kurulu Çıkarıcı'dan gelir.
         return null;
       }
 
@@ -1117,14 +1369,14 @@
         }
         const procDir = getIncomingProcessorDir(track);
         if (procDir !== -1) return procDir;
-        const source = getAdjacentFeedingSource(track);
-        if (source) return source.fromDir;
+        const extDir = getIncomingExtractorDir(track);
+        if (extDir !== -1) return extDir;
         return backDir;
       }
 
       /** Hücreye tek bant yerleştirir veya yönünü günceller (köprü yoksa) */
       function placeBelt(gx, gy, dir, options = null) {
-        if (getSourceAt(gx, gy) > 0 || getProcessorCellAt(gx, gy) !== null) return null;
+        if (getSourceAt(gx, gy) > 0 || extractors.has(cellKey(gx, gy)) || getProcessorCellAt(gx, gy) !== null) return null;
         const k = cellKey(gx, gy);
         let cell = beltCells.get(k);
         lastBeltDir = dir;
@@ -1206,7 +1458,7 @@
         return true;
       }
 
-      /** Hücredeki bandı, köprüde yalnızca istenen hattı veya 2×1 işlemciyi siler */
+      /** Hücredeki bandı, köprüde yalnızca istenen hattı, çıkarıcıyı veya 2×1 işlemciyi siler */
       function eraseAt(gx, gy, dragAxis = null) {
         const k = cellKey(gx, gy);
         const cell = beltCells.get(k);
@@ -1232,30 +1484,34 @@
           requestRender();
           return true;
         }
+        if (extractors.has(k)) {
+          return removeExtractor(gx, gy);
+        }
         const proc = getProcessorAt(gx, gy);
         if (proc) return removeProcessor(proc);
         return false;
       }
 
       function placeSmartSingleBelt(gx, gy) {
-        if (getSourceAt(gx, gy) > 0 || getProcessorCellAt(gx, gy) !== null) return null;
+        if (getSourceAt(gx, gy) > 0 || extractors.has(cellKey(gx, gy)) || getProcessorCellAt(gx, gy) !== null) return null;
         const existingCell = getBeltCell(gx, gy);
         if (existingCell) return existingCell.tracks[existingCell.tracks.length - 1];
 
         for (let d = 0; d < 4; d++) {
           const pCell = getProcessorCellAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
-          if (pCell && pCell.slot === "A" && pCell.proc.dir === OPPOSITE_DIR[d]) {
+          if (pCell && pCell.role === "primary" && pCell.proc.dir === OPPOSITE_DIR[d]) {
             return placeBelt(gx, gy, pCell.proc.dir);
+          }
+        }
+        for (let d = 0; d < 4; d++) {
+          const ext = getExtractorAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
+          if (ext && ext.dir === OPPOSITE_DIR[d]) {
+            return placeBelt(gx, gy, ext.dir);
           }
         }
         for (let d = 0; d < 4; d++) {
           const pCell = getProcessorCellAt(gx + DIRS[d].dx, gy + DIRS[d].dy);
           if (pCell && pCell.proc.dir === d) return placeBelt(gx, gy, d);
-        }
-        for (let d = 0; d < 4; d++) {
-          if (getSourceAt(gx + DIRS[d].dx, gy + DIRS[d].dy) > 0) {
-            return placeBelt(gx, gy, OPPOSITE_DIR[d]);
-          }
         }
         for (let d = 0; d < 4; d++) {
           const nb = getBeltCell(gx + DIRS[d].dx, gy + DIRS[d].dy);
@@ -1266,22 +1522,28 @@
         return placeBelt(gx, gy, lastBeltDir);
       }
 
-      /** Sürükleme adımı: otomatik köşe, otomatik köprü (dik kesişimde), yandan birleştirme ve eşit dağıtım dalı */
+      /** Sürükleme adımı: çıkarıcıdan çıkış, otomatik köşe, otomatik köprü, yandan birleştirme ve dağıtım */
       function stepBeltDrag(prevX, prevY, currX, currY, dragCtx) {
         const stepDir = directionBetween(prevX, prevY, currX, currY);
         if (stepDir === -1) return;
 
+        const prevExt = getExtractorAt(prevX, prevY);
         const prevSource = getSourceAt(prevX, prevY) > 0;
         const prevProc = getProcessorCellAt(prevX, prevY);
         const currSource = getSourceAt(currX, currY) > 0;
         const currProc = getProcessorCellAt(currX, currY);
+
+        // Çıkarıcı üzerinden sürüklemeye başlandıysa çıkarıcıyı çıkış yönüne çevir!
+        if (prevExt && !currSource) {
+          prevExt.dir = stepDir;
+          requestRender();
+        }
 
         if (currSource) {
           dragCtx.lastStepDir = stepDir;
           return;
         }
 
-        // 1. Önceki hücrede dik bir düz bant vardı ve şimdi aynı yönde düz karşıya geçiyoruz -> KÖPRÜ!
         const prevCell = getBeltCell(prevX, prevY);
         if (
           prevCell &&
@@ -1296,14 +1558,12 @@
           axisOfDir(prevCell.tracks[0].dir) !== axisOfDir(stepDir) &&
           dragCtx.lastStepDir === -1
         ) {
-          // Köprü üzerinde doğrudan sürüklemeye başlandıysa ve arkasında aynı yönde besleme varsa köprü kur
           const backDir = OPPOSITE_DIR[stepDir];
           const backCell = getBeltCell(prevX + DIRS[backDir].dx, prevY + DIRS[backDir].dy);
           const backFeeds = backCell && backCell.tracks.some((t) => t.dir === stepDir);
           if (backFeeds) {
             ensureBridge(prevX, prevY, stepDir);
           } else {
-            // Mevcut bandın önünde zaten devam eden bir hat varsa onu bozmadan yan dal (splitter) başlat!
             const baseTrack = prevCell.tracks[0];
             const frontCell = getBeltCell(prevX + DIRS[baseTrack.dir].dx, prevY + DIRS[baseTrack.dir].dy);
             const hasForward =
@@ -1314,11 +1574,9 @@
             }
           }
         } else if (!prevSource && !prevProc) {
-          // Normal önceki hücreyi adım yönüne çevir (köprüde aynı ekseni günceller)
           placeBelt(prevX, prevY, stepDir);
         }
 
-        // 2. Hedef hücre işlemci ise ve giriş yönü uyuyorsa bağla ve dur
         if (currProc) {
           if (!prevSource && !prevProc && currProc.proc.dir === stepDir) {
             placeBelt(prevX, prevY, stepDir);
@@ -1327,7 +1585,6 @@
           return;
         }
 
-        // 3. Hedef hücrede dik bir düz bant varsa ŞİMDİ ezme! (Burada durulursa yandan birleştirme, devam edilirse köprü olur)
         const currCell = getBeltCell(currX, currY);
         if (!currCell) {
           placeBelt(currX, currY, stepDir);
@@ -1366,7 +1623,6 @@
       // =====================================================================
       const visitingTracks = new Set();
 
-      /** Yandan birleştirme (round-robin): hedef track boşken sıradaki hazır girişe kilit verir */
       function updateMergeReservations() {
         for (let i = 0; i < allTracks.length; i++) {
           const t = allTracks[i];
@@ -1386,7 +1642,6 @@
             continue;
           }
 
-          // Mevcut kilit hâlâ hazırsa koru
           if (t.reservedFrom !== -1 && incoming.includes(t.reservedFrom)) {
             const nbCell = getBeltCell(t.x + DIRS[t.reservedFrom].dx, t.y + DIRS[t.reservedFrom].dy);
             const flowDir = OPPOSITE_DIR[t.reservedFrom];
@@ -1396,7 +1651,6 @@
             }
           }
 
-          // Sıradaki hazır girişi mergeCursor'dan başlayarak seç
           let chosen = -1;
           for (let offset = 0; offset < 4; offset++) {
             const d = (t.mergeCursor + offset) % 4;
@@ -1413,7 +1667,6 @@
         }
       }
 
-      /** Bir çıkıştan birden çok banda eşit dağıtım (round-robin splitter) */
       function pickOutputTarget(track, outputs) {
         if (outputs.length === 0) return null;
         if (outputs.length === 1) {
@@ -1423,11 +1676,10 @@
             if (out.track.reservedFrom !== -1 && out.track.reservedFrom !== fromSide) return null;
             return out.track.item === null ? out : null;
           }
-          const slotKey = out.procCell.slot === "A" ? "slotA" : "slotB";
+          const slotKey = getSlotForCell(out.procCell.proc, out.procCell.role);
           return out.procCell.proc[slotKey] === null ? out : null;
         }
 
-        // 2+ çıkış: splitCursor'dan başlayarak uygun olan ilk çıkışı seç
         for (let offset = 0; offset < outputs.length; offset++) {
           const idx = (track.splitCursor + offset) % outputs.length;
           const out = outputs[idx];
@@ -1437,7 +1689,7 @@
               return { out, nextIdx: (idx + 1) % outputs.length };
             }
           } else {
-            const slotKey = out.procCell.slot === "A" ? "slotA" : "slotB";
+            const slotKey = getSlotForCell(out.procCell.proc, out.procCell.role);
             if (out.procCell.proc[slotKey] === null) {
               return { out, nextIdx: (idx + 1) % outputs.length };
             }
@@ -1446,29 +1698,63 @@
         return null;
       }
 
+      /** Bir sayı değerini (çıkarıcı veya makine çıkışı) (tx, ty) hücresindeki banta veya makineye aktarır */
+      function pushValueToTarget(tx, ty, flowDir, value) {
+        const procCell = getProcessorCellAt(tx, ty);
+        if (procCell && procCell.proc.dir === flowDir) {
+          const slotKey = getSlotForCell(procCell.proc, procCell.role);
+          if (procCell.proc[slotKey] === null) {
+            procCell.proc[slotKey] = value;
+            return true;
+          }
+          return false;
+        }
+        const recv = getReceivingTrack(tx, ty, flowDir);
+        if (recv && recv.item === null) {
+          recv.item = {
+            value,
+            progress: 0,
+            fromDir: OPPOSITE_DIR[flowDir],
+            toDir: recv.dir,
+          };
+          return true;
+        }
+        return false;
+      }
+
       function stepSimulation(dt) {
-        if (allTracks.length === 0 && processors.size === 0) return;
+        if (allTracks.length === 0 && processors.size === 0 && extractors.size === 0) return;
 
         beltAnimTime += dt;
         const moveStep = CONFIG.BELT_SPEED * dt;
 
-        // 1. İşlemcileri ilerlet
+        // 1. İşlemcileri ilerlet (hatalı işlemde durur, girişleri korur, nedenini gösterir)
         for (const proc of processors.values()) {
           if (proc.errorFlash > 0) proc.errorFlash = Math.max(0, proc.errorFlash - dt);
+          if (proc.stalled) continue;
           if (proc.slotA !== null && proc.slotB !== null && proc.output === null) {
             proc.processTimer += dt;
             if (proc.processTimer >= CONFIG.PROCESS_DURATION) {
               const res = computeProcessorOp(proc.op, proc.slotA, proc.slotB);
-              proc.slotA = null;
-              proc.slotB = null;
               proc.processTimer = 0;
-              if (res.ok) proc.output = res.value;
-              else proc.errorFlash = CONFIG.ERROR_FLASH_DURATION;
+              if (res.ok) {
+                proc.slotA = null;
+                proc.slotB = null;
+                proc.output = res.value;
+              } else {
+                // Girişleri silmeden dur ve nedenini sakla
+                proc.stalled = true;
+                proc.stallReason = res.reason;
+                proc.errorFlash = CONFIG.ERROR_FLASH_DURATION;
+                if (inspectedProcessor && inspectedProcessor.id === proc.id) {
+                  updateInspectorUI();
+                }
+              }
             }
           }
         }
 
-        // 2. Birleştirme (round-robin) rezervasyonlarını güncelle
+        // 2. Birleştirme rezervasyonları ve bant akışı
         for (let i = 0; i < allTracks.length; i++) allTracks[i].moved = false;
         updateMergeReservations();
 
@@ -1477,8 +1763,6 @@
           visitingTracks.add(track);
 
           const outputs = getTrackOutputs(track);
-
-          // Hedef boş değilse önce öndeki track'i ilerletmeye çalış
           for (let i = 0; i < outputs.length; i++) {
             const out = outputs[i];
             if (out.type === "belt" && out.track.item && !out.track.moved && !visitingTracks.has(out.track)) {
@@ -1500,7 +1784,7 @@
             const nextProgress = track.item.progress + moveStep;
             if (nextProgress >= 1) {
               if (out.type === "proc") {
-                const slotKey = out.procCell.slot === "A" ? "slotA" : "slotB";
+                const slotKey = getSlotForCell(out.procCell.proc, out.procCell.role);
                 out.procCell.proc[slotKey] = track.item.value;
                 track.item = null;
               } else {
@@ -1524,11 +1808,8 @@
               track.item.progress = nextProgress;
             }
           } else {
-            // Çıkış dolu veya sıra bekliyor: hücre ortasında düzenli dur
             track.item.progress = Math.min(0.5, track.item.progress + moveStep);
-            if (track.item.progress <= 0.5) {
-              track.item.toDir = track.dir;
-            }
+            if (track.item.progress <= 0.5) track.item.toDir = track.dir;
           }
 
           track.moved = true;
@@ -1541,43 +1822,36 @@
           if (t.item && !t.moved) advanceTrack(t);
         }
 
-        // 3. İşlemci çıkışlarını önündeki boş banta ver
+        // 3. İşlemci çıkışlarını önündeki banta veya makineye aktar
         for (const proc of processors.values()) {
           if (proc.output === null) continue;
           const outDir = DIRS[proc.dir];
-          const recv = getReceivingTrack(proc.x + outDir.dx, proc.y + outDir.dy, proc.dir);
-          if (recv && recv.item === null) {
-            recv.item = {
-              value: proc.output,
-              progress: 0,
-              fromDir: OPPOSITE_DIR[proc.dir],
-              toDir: recv.dir,
-            };
+          if (pushValueToTarget(proc.x + outDir.dx, proc.y + outDir.dy, proc.dir, proc.output)) {
             proc.output = null;
           }
         }
 
-        // 4. Kaynaklardan bitişik besleme bantlarına sayı üret (Aşama 2'de çıkarıcıya taşınacak)
-        for (let i = 0; i < allTracks.length; i++) {
-          const t = allTracks[i];
-          if (t.spawnCooldown > 0) t.spawnCooldown = Math.max(0, t.spawnCooldown - dt);
-          if (t.item === null && t.spawnCooldown <= 0) {
-            const source = getAdjacentFeedingSource(t);
-            if (source) {
-              t.item = {
-                value: source.value,
-                progress: 0,
-                fromDir: source.fromDir,
-                toDir: t.dir,
-              };
-              t.spawnCooldown = CONFIG.SPAWN_INTERVAL;
+        // 4. Çıkarıcılar: yataktan sayı üretip çıkış yönüne aktar
+        const extInterval = 1 / getExtractorSpeed();
+        for (const ext of extractors.values()) {
+          if (ext.output === null) {
+            ext.timer -= dt;
+            if (ext.timer <= 0) {
+              ext.output = ext.value;
+              ext.timer = extInterval;
+            }
+          }
+          if (ext.output !== null) {
+            const outDir = DIRS[ext.dir];
+            if (pushValueToTarget(ext.x + outDir.dx, ext.y + outDir.dy, ext.dir, ext.output)) {
+              ext.output = null;
             }
           }
         }
       }
 
       // =====================================================================
-      // Araç Seçimi ve Döndürme
+      // Araç Seçimi, Döndürme, A⇄B Giriş Değiştirme ve Makine Denetçisi
       // =====================================================================
       let activeTool = null;
       let previewCell = null;
@@ -1586,9 +1860,42 @@
         return PROCESSOR_TOOLS.has(tool);
       }
 
+      function isRotatableTool(tool) {
+        return tool === "extractor" || isProcessorTool(tool);
+      }
+
       function updateRotateUI() {
-        rotateBar.hidden = !isProcessorTool(activeTool);
+        const showRotate = isRotatableTool(activeTool);
+        rotateBar.hidden = !showRotate || inspectedProcessor !== null;
         rotateDirBadge.textContent = DIRS[placementDir].arrow;
+        if (swapBtn) {
+          swapBtn.hidden = !isProcessorTool(activeTool);
+          swapBtn.setAttribute("aria-pressed", String(placementSwapped));
+          if (swapBadge) swapBadge.textContent = placementSwapped ? "B | A" : "A | B";
+        }
+      }
+
+      function updateInspectorUI() {
+        if (!inspectorBar) return;
+        if (!inspectedProcessor || !processors.has(inspectedProcessor.id)) {
+          inspectedProcessor = null;
+          inspectorBar.hidden = true;
+          updateRotateUI();
+          return;
+        }
+        const p = inspectedProcessor;
+        const opSym = CONFIG.OP_STYLES[p.op].symbol;
+        inspectorBar.hidden = false;
+        inspectorReasonEl.textContent = p.stalled
+          ? `⚠ ${p.stallReason}`
+          : `${opSym} ${p.swapped ? "B | A" : "A | B"} çalışıyor`;
+        if (inspectorReasonEl.classList) {
+          inspectorReasonEl.classList.toggle("is-ok", !p.stalled);
+        }
+        inspectorBar.style.borderColor = p.stalled
+          ? "rgba(244, 63, 94, 0.65)"
+          : "rgba(148, 163, 184, 0.25)";
+        rotateBar.hidden = true;
       }
 
       function rotatePlacement() {
@@ -1597,25 +1904,54 @@
         requestRender();
       }
 
+      function togglePlacementSwap() {
+        placementSwapped = !placementSwapped;
+        updateRotateUI();
+        requestRender();
+      }
+
       function setActiveTool(nextTool) {
         activeTool = activeTool === nextTool ? null : nextTool;
-        if (!isProcessorTool(activeTool)) previewCell = null;
+        if (!isRotatableTool(activeTool)) previewCell = null;
+        if (activeTool !== null) {
+          inspectedProcessor = null;
+          updateInspectorUI();
+        }
         for (const [toolName, btn] of Object.entries(toolButtons)) {
-          btn.setAttribute("aria-pressed", String(activeTool === toolName));
+          if (btn) btn.setAttribute("aria-pressed", String(activeTool === toolName));
         }
         canvas.classList.toggle("is-tool-belt", activeTool === "belt");
-        canvas.classList.toggle("is-tool-proc", isProcessorTool(activeTool));
+        canvas.classList.toggle("is-tool-proc", isRotatableTool(activeTool));
         canvas.classList.toggle("is-tool-eraser", activeTool === "eraser");
         updateRotateUI();
         requestRender();
       }
 
       for (const [toolName, btn] of Object.entries(toolButtons)) {
-        btn.addEventListener("click", () => setActiveTool(toolName));
+        if (btn) btn.addEventListener("click", () => setActiveTool(toolName));
       }
       rotateBtn.addEventListener("click", rotatePlacement);
+      if (swapBtn) swapBtn.addEventListener("click", togglePlacementSwap);
+      if (inspectorSwapBtn) {
+        inspectorSwapBtn.addEventListener("click", () => {
+          if (inspectedProcessor) swapProcessorInputs(inspectedProcessor);
+        });
+      }
+      if (inspectorClearBtn) {
+        inspectorClearBtn.addEventListener("click", () => {
+          if (inspectedProcessor) clearProcessorBuffers(inspectedProcessor);
+        });
+      }
+      if (inspectorCloseBtn) {
+        inspectorCloseBtn.addEventListener("click", () => {
+          inspectedProcessor = null;
+          updateInspectorUI();
+          requestRender();
+        });
+      }
       window.addEventListener("keydown", (e) => {
-        if ((e.key === "r" || e.key === "R") && isProcessorTool(activeTool)) rotatePlacement();
+        if ((e.key === "r" || e.key === "R") && isRotatableTool(activeTool)) rotatePlacement();
+        if ((e.key === "f" || e.key === "F") && isProcessorTool(activeTool)) togglePlacementSwap();
       });
 
       // =====================================================================
@@ -1627,7 +1963,7 @@
       let resetAnim = null;
 
       function hasActiveSimulation() {
-        return allTracks.length > 0 || processors.size > 0;
+        return allTracks.length > 0 || processors.size > 0 || extractors.size > 0;
       }
 
       function requestRender() {
@@ -1984,23 +2320,6 @@
         const size = scale - pad * 2;
         const radius = Math.max(3, scale * 0.18);
 
-        for (let d = 0; d < 4; d++) {
-          const nb = getBeltCell(gx + DIRS[d].dx, gy + DIRS[d].dy);
-          if (!nb) continue;
-          for (let i = 0; i < nb.tracks.length; i++) {
-            const feeding = getAdjacentFeedingSource(nb.tracks[i]);
-            if (feeding && feeding.fromDir === OPPOSITE_DIR[d]) {
-              const spoutW = scale * 0.36;
-              const spoutH = pad + scale * 0.08;
-              ctx.fillStyle = style.spout;
-              if (d === 0) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy - 0.5, spoutW, spoutH);
-              else if (d === 1) ctx.fillRect(sx + scale - spoutH + 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
-              else if (d === 2) ctx.fillRect(sx + (scale - spoutW) * 0.5, sy + scale - spoutH + 0.5, spoutW, spoutH);
-              else ctx.fillRect(sx - 0.5, sy + (scale - spoutW) * 0.5, spoutH, spoutW);
-            }
-          }
-        }
-
         drawRoundedRectPath(sx + pad, sy + pad, size, size, radius);
         ctx.fillStyle = style.fill;
         ctx.fill();
@@ -2015,6 +2334,83 @@
           ctx.textBaseline = "middle";
           ctx.fillText(String(value), sx + scale * 0.5, sy + scale * 0.52);
         }
+      }
+
+      function renderExtractor(ext, scale, halfW, halfH, previewMode) {
+        const sx = (ext.x - camera.x) * scale + halfW;
+        const sy = (ext.y - camera.y) * scale + halfH;
+        const pad = Math.max(1, scale * 0.04);
+        const size = scale - pad * 2;
+        const radius = Math.max(3, scale * 0.18);
+        const borderColor = previewMode
+          ? previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder
+          : CONFIG.COLORS.extractorAccent;
+
+        ctx.save();
+        if (previewMode) ctx.globalAlpha = 0.85;
+
+        // Dış çıkarıcı gövdesi (bakır turuncu)
+        drawRoundedRectPath(sx + pad, sy + pad, size, size, radius);
+        ctx.fillStyle = previewMode
+          ? previewMode.valid ? CONFIG.COLORS.previewValidFill : CONFIG.COLORS.previewInvalidFill
+          : CONFIG.COLORS.extractorBody;
+        ctx.fill();
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = Math.max(1.8, scale * 0.055);
+        if (previewMode) ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // İç yatak sayısı penceresi (sayı her zaman net okunur)
+        if (!previewMode) {
+          const innerPad = scale * 0.18;
+          const innerSize = scale - innerPad * 2;
+          const pulse = 0.5 + 0.5 * Math.sin(beltAnimTime * 5.2);
+          drawRoundedRectPath(sx + innerPad, sy + innerPad, innerSize, innerSize, Math.max(2, scale * 0.12));
+          ctx.fillStyle = CONFIG.COLORS.extractorInner;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(249, 115, 22, ${(0.35 + pulse * 0.35).toFixed(2)})`;
+          ctx.lineWidth = Math.max(1, scale * 0.03);
+          ctx.stroke();
+
+          if (scale >= 14) {
+            ctx.fillStyle = "#fed7aa";
+            ctx.font = `800 ${Math.round(scale * 0.4)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(ext.value), sx + scale * 0.5, sy + scale * 0.52);
+          }
+        }
+
+        // Belirgin çıkış portu ve yön oku
+        const dv = DIRS[ext.dir];
+        const edgeX = sx + (0.5 + dv.dx * 0.5) * scale;
+        const edgeY = sy + (0.5 + dv.dy * 0.5) * scale;
+        const portSpan = scale * 0.44;
+        const portDepth = scale * 0.22;
+        let outCx = edgeX;
+        let outCy = edgeY;
+        ctx.fillStyle = borderColor;
+        if (ext.dir === 0) {
+          const ty = edgeY - scale * 0.03;
+          drawRoundedRectPath(edgeX - portSpan * 0.5, ty, portSpan, portDepth, scale * 0.07);
+          outCy = ty + portDepth * 0.5;
+        } else if (ext.dir === 1) {
+          const tx = edgeX - portDepth + scale * 0.03;
+          drawRoundedRectPath(tx, edgeY - portSpan * 0.5, portDepth, portSpan, scale * 0.07);
+          outCx = tx + portDepth * 0.5;
+        } else if (ext.dir === 2) {
+          const ty = edgeY - portDepth + scale * 0.03;
+          drawRoundedRectPath(edgeX - portSpan * 0.5, ty, portSpan, portDepth, scale * 0.07);
+          outCy = ty + portDepth * 0.5;
+        } else {
+          const tx = edgeX - scale * 0.03;
+          drawRoundedRectPath(tx, edgeY - portSpan * 0.5, portDepth, portSpan, scale * 0.07);
+          outCx = tx + portDepth * 0.5;
+        }
+        ctx.fill();
+        drawTriangleArrow(outCx, outCy, ext.dir, scale * 0.15, previewMode ? "#ffffff" : "#291202");
+        ctx.restore();
       }
 
       function renderProcessor(proc, scale, halfW, halfH, previewMode) {
@@ -2037,7 +2433,9 @@
         const bodyH = rh - pad * 2;
         const radius = Math.max(3, scale * 0.16);
 
-        const isError = !previewMode && proc.errorFlash > 0;
+        const isStalled = !previewMode && Boolean(proc.stalled);
+        const isError = isStalled || (!previewMode && proc.errorFlash > 0);
+        const isInspected = !previewMode && inspectedProcessor && inspectedProcessor.id === proc.id;
         const borderColor = previewMode
           ? previewMode.valid ? CONFIG.COLORS.previewValidBorder : CONFIG.COLORS.previewInvalidBorder
           : isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent;
@@ -2065,7 +2463,7 @@
         }
 
         ctx.strokeStyle = borderColor;
-        ctx.lineWidth = Math.max(1.5, scale * 0.05);
+        ctx.lineWidth = Math.max(isInspected ? 2.5 : 1.5, scale * (isInspected ? 0.068 : 0.05));
         if (previewMode) ctx.setLineDash([Math.max(4, scale * 0.12), Math.max(3, scale * 0.08)]);
         drawRoundedRectPath(bodyX, bodyY, bodyW, bodyH, radius);
         ctx.stroke();
@@ -2102,7 +2500,7 @@
           outCenterX = tx + portDepth * 0.5;
         }
         ctx.fill();
-        drawTriangleArrow(outCenterX, outCenterY, proc.dir, arrowSize * 0.92, previewMode ? "#ffffff" : opStyle.darkText);
+        drawTriangleArrow(outCenterX, outCenterY, proc.dir, arrowSize * 0.92, previewMode ? "#ffffff" : (isError ? "#ffffff" : opStyle.darkText));
 
         // Giriş port okları
         const backVec = DIRS[OPPOSITE_DIR[proc.dir]];
@@ -2113,10 +2511,12 @@
         drawTriangleArrow(aScreenX + (0.5 + backVec.dx * inOffset) * scale, aScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
         drawTriangleArrow(bScreenX + (0.5 + backVec.dx * inOffset) * scale, bScreenY + (0.5 + backVec.dy * inOffset) * scale, proc.dir, arrowSize, inputArrowColor);
 
+        // swapped durumuna göre her hücreye doğru A/B etiketi ve mevcut slot değeri çiz
         if (scale >= 22) {
+          const primaryIsA = !proc.swapped;
           const slots = [
-            { val: proc.slotA, label: "A", sx: aScreenX, sy: aScreenY },
-            { val: proc.slotB, label: "B", sx: bScreenX, sy: bScreenY },
+            { val: primaryIsA ? proc.slotA : proc.slotB, label: primaryIsA ? "A" : "B", sx: aScreenX, sy: aScreenY },
+            { val: primaryIsA ? proc.slotB : proc.slotA, label: primaryIsA ? "B" : "A", sx: bScreenX, sy: bScreenY },
           ];
           for (let i = 0; i < 2; i++) {
             const s = slots[i];
@@ -2129,7 +2529,7 @@
               drawRoundedRectPath(px - pillW * 0.5, py - pillH * 0.5, pillW, pillH, pillH * 0.38);
               ctx.fillStyle = "#f8fafc";
               ctx.fill();
-              ctx.strokeStyle = opStyle.accent;
+              ctx.strokeStyle = isError ? CONFIG.COLORS.procErrorBorder : opStyle.accent;
               ctx.lineWidth = Math.max(1, scale * 0.025);
               ctx.stroke();
               ctx.fillStyle = "#0f172a";
@@ -2137,7 +2537,7 @@
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
               ctx.fillText(txt, px, py + scale * 0.01);
-            } else if (opStyle.ordered) {
+            } else if (opStyle.ordered || previewMode) {
               ctx.fillStyle = previewMode ? borderColor : "#cbd5e1";
               ctx.font = `700 ${Math.round(scale * 0.19)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
               ctx.textAlign = "center";
@@ -2155,12 +2555,45 @@
         ctx.fillStyle = borderColor;
         ctx.fill();
         if (scale >= 14) {
-          ctx.fillStyle = previewMode ? "#ffffff" : opStyle.darkText;
+          ctx.fillStyle = previewMode ? "#ffffff" : (isError ? "#ffffff" : opStyle.darkText);
           ctx.font = `800 ${Math.round(scale * 0.42)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(opStyle.symbol, midX, midY + scale * 0.02);
         }
+
+        ctx.restore();
+      }
+
+      /** Duran makinelerin üstünde yüksek kontrastlı Türkçe durma nedeni etiketi çizer */
+      function renderStallBanner(proc, scale, halfW, halfH) {
+        if (!proc.stalled || !proc.stallReason || scale < 18) return;
+        const minX = Math.min(proc.x, proc.bx);
+        const maxX = Math.max(proc.x, proc.bx) + 1;
+        const minY = Math.min(proc.y, proc.by);
+        const cx = ((minX + maxX) * 0.5 - camera.x) * scale + halfW;
+        const cy = (minY - camera.y) * scale + halfH - Math.max(12, scale * 0.34);
+
+        const text = `⚠ ${proc.stallReason}`;
+        const fontSize = clamp(Math.round(scale * 0.23), 10, 13);
+        ctx.save();
+        ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        const metrics = ctx.measureText(text);
+        const padX = 8;
+        const bw = metrics.width + padX * 2;
+        const bh = fontSize + 10;
+
+        drawRoundedRectPath(cx - bw * 0.5, cy - bh * 0.5, bw, bh, bh * 0.5);
+        ctx.fillStyle = "rgba(48, 12, 22, 0.96)";
+        ctx.fill();
+        ctx.strokeStyle = CONFIG.COLORS.procErrorBorder;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = "#fecdd3";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, cx, cy + 0.5);
         ctx.restore();
       }
 
@@ -2315,6 +2748,13 @@
           }
         }
 
+        // Çıkarıcılar (yatak üzerine kurulu)
+        for (const ext of extractors.values()) {
+          if (ext.x >= minWorldX && ext.x <= maxWorldX && ext.y >= minWorldY && ext.y <= maxWorldY) {
+            renderExtractor(ext, scale, halfW, halfH, null);
+          }
+        }
+
         // İşlemciler
         for (const proc of processors.values()) {
           if (
@@ -2332,12 +2772,27 @@
           if (topTrack.item) renderBeltItem(topTrack, scale, halfW, halfH, false);
         }
 
-        // İşlemci hayalet önizlemesi
-        if (isProcessorTool(activeTool) && previewCell) {
+        // Duran makine uyarı etiketleri (çip ve bantların üstünde okunaklı)
+        for (const proc of processors.values()) {
+          if (proc.stalled) {
+            renderStallBanner(proc, scale, halfW, halfH);
+          }
+        }
+
+        // Yerleştirme hayalet önizlemesi (çıkarıcı veya işlemci)
+        if (activeTool === "extractor" && previewCell) {
+          renderExtractor(
+            { x: previewCell.x, y: previewCell.y, dir: placementDir, value: getSourceAt(previewCell.x, previewCell.y) },
+            scale,
+            halfW,
+            halfH,
+            { valid: canPlaceExtractor(previewCell.x, previewCell.y) }
+          );
+        } else if (isProcessorTool(activeTool) && previewCell) {
           const fp = getProcessorFootprint(previewCell.x, previewCell.y, placementDir);
           const valid = canPlaceProcessor(previewCell.x, previewCell.y, placementDir);
           renderProcessor(
-            { op: activeTool, x: fp.ax, y: fp.ay, bx: fp.bx, by: fp.by, dir: placementDir, slotA: null, slotB: null, errorFlash: 0 },
+            { op: activeTool, x: fp.ax, y: fp.ay, bx: fp.bx, by: fp.by, dir: placementDir, swapped: placementSwapped, slotA: null, slotB: null, stalled: false, errorFlash: 0 },
             scale,
             halfW,
             halfH,
@@ -2460,12 +2915,13 @@
             lastStepDir: -1,
             eraseAxis: null,
           };
-          if (isProcessorTool(activeTool)) {
+          if (isRotatableTool(activeTool)) {
             previewCell = startCell;
             requestRender();
           }
           return;
         }
+
         syncGestureMode();
       });
 
@@ -2474,7 +2930,7 @@
         const entry = activePointers.get(e.pointerId);
 
         if (!entry) {
-          if (e.pointerType === "mouse" && isProcessorTool(activeTool)) {
+          if (e.pointerType === "mouse" && isRotatableTool(activeTool)) {
             const cell = screenToCell(pt.x, pt.y);
             if (!previewCell || previewCell.x !== cell.x || previewCell.y !== cell.y) {
               previewCell = cell;
@@ -2503,7 +2959,7 @@
           const movedDist = Math.hypot(pt.x - toolDragState.startX, pt.y - toolDragState.startY);
           const changedCell = currCell.x !== toolDragState.lastCell.x || currCell.y !== toolDragState.lastCell.y;
 
-          if (isProcessorTool(toolDragState.tool)) {
+          if (isRotatableTool(toolDragState.tool)) {
             if (changedCell) {
               toolDragState.lastCell = currCell;
               previewCell = currCell;
@@ -2563,17 +3019,36 @@
 
       function handlePointerEnd(e, isCancel) {
         if (!activePointers.has(e.pointerId)) return;
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+
+        // Nötr modda kısa dokunuşla bir makineyi seç / denetle (durma nedeni + A⇄B değiştir)
+        if (!isCancel && activeTool === null && panState && panState.pointerId === e.pointerId && !pinchState) {
+          const moved = Math.hypot(pt.x - panState.startScreenX, pt.y - panState.startScreenY);
+          if (moved < 8) {
+            const cell = screenToCell(pt.x, pt.y);
+            const hit = getProcessorAt(cell.x, cell.y);
+            inspectedProcessor = hit || null;
+            updateInspectorUI();
+            requestRender();
+          }
+        }
+
         if (!isCancel && toolDragState && toolDragState.pointerId === e.pointerId) {
           const { x, y } = toolDragState.lastCell;
-          if (isProcessorTool(toolDragState.tool)) {
-            placeProcessor(toolDragState.tool, x, y, placementDir);
+          if (toolDragState.tool === "extractor") {
+            const placed = placeExtractor(x, y, placementDir);
+            if (!placed) showHint("Çıkarıcı yalnızca sayı yatağına kurulur");
+            if (e.pointerType !== "mouse") previewCell = null;
+            requestRender();
+          } else if (isProcessorTool(toolDragState.tool)) {
+            placeProcessor(toolDragState.tool, x, y, placementDir, placementSwapped);
             if (e.pointerType !== "mouse") previewCell = null;
             requestRender();
           } else if (!toolDragState.committed) {
             if (toolDragState.tool === "belt") placeSmartSingleBelt(x, y);
             else if (toolDragState.tool === "eraser") eraseAt(x, y, null);
           }
-        } else if (isCancel && toolDragState && toolDragState.pointerId === e.pointerId && isProcessorTool(toolDragState.tool)) {
+        } else if (isCancel && toolDragState && toolDragState.pointerId === e.pointerId && isRotatableTool(toolDragState.tool)) {
           previewCell = null;
           requestRender();
         }
@@ -2650,7 +3125,14 @@
         getCamera: () => ({ x: camera.x, y: camera.y, zoom: camera.zoom }),
         getActiveTool: () => activeTool,
         getPlacementDir: () => placementDir,
+        getPlacementSwapped: () => placementSwapped,
+        getInspectedProcessor: () => inspectedProcessor,
         getSourceAt,
+        getExtractorAt,
+        getExtractorCount: () => extractors.size,
+        canPlaceExtractor,
+        placeExtractor,
+        removeExtractor,
         getBeltCell,
         getBeltAt,
         getBeltCount: () => beltCells.size,
@@ -2662,6 +3144,9 @@
         getProcessorCount: () => processors.size,
         canPlaceProcessor,
         placeProcessor,
+        swapProcessorInputs,
+        clearProcessorBuffers,
+        computeProcessorOp,
         placeBelt,
         ensureBridge,
         eraseAt,
